@@ -10,7 +10,8 @@ import { Banner } from '@/components/ui/Banner';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Change, ChangeSummary } from '@/components/ui/ChangeSummary';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { Field, Select } from '@/components/ui/Field';
+import { Combobox } from '@/components/ui/Combobox';
+import { Field } from '@/components/ui/Field';
 import { Stepper } from '@/components/ui/Stepper';
 import { useToast } from '@/components/ui/Toast';
 
@@ -51,19 +52,16 @@ export function ReplaceWizard({
                 label={`Who replaces ${oldPerson.name} at ${lab.name}?`}
                 help="Only Lab Associates without a lab are listed."
               >
-                <Select
+                <Combobox
                   id="replace-new"
                   aria-describedby="replace-new-help"
+                  searchable
+                  searchPlaceholder="Search people"
+                  placeholder="Choose a person"
                   value={newId}
-                  onChange={(e) => setNewId(e.target.value)}
-                >
-                  <option value="">Choose a person</option>
-                  {candidates.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </Select>
+                  onChange={setNewId}
+                  options={candidates.map((c) => ({ value: c.id, label: c.name }))}
+                />
               </Field>
             ) : (
               <Banner

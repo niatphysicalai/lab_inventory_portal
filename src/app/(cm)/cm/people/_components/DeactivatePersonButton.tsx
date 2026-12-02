@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { deactivateStaff } from '@/data-access/client';
@@ -16,9 +17,12 @@ import { useToast } from '@/components/ui/Toast';
 export function DeactivatePersonButton({
   person,
   size = 'md',
+  handOverHref,
 }: {
   person: { id: string; name: string; version: number; labs: string[]; responsibleUnits?: number };
   size?: 'sm' | 'md';
+  /** Where to hand the lab and its items to someone else first (shown when obligations exist). */
+  handOverHref?: string;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -76,8 +80,17 @@ export function DeactivatePersonButton({
         />
         {obligations.length ? (
           <Banner tone="warning" title="Check before deactivating" className="mt-3">
-            {person.name} is {obligations.join(' and ')}. Deactivating doesn&apos;t move anything:
-            use Replace… to hand the lab and its items to someone else.
+            {person.name} is {obligations.join(' and ')}. Deactivating doesn&apos;t move anything.{' '}
+            {handOverHref ? (
+              <>
+                <Link href={handOverHref} className="font-medium text-accent underline">
+                  Hand over to someone else first
+                </Link>{' '}
+                so the lab and its items always have a responsible person.
+              </>
+            ) : (
+              'Hand the lab and its items to someone else first.'
+            )}
           </Banner>
         ) : null}
       </ConfirmDialog>

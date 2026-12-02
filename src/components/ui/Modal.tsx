@@ -75,13 +75,13 @@ export function Modal({
         'flex-col overflow-hidden bg-surface p-0 text-ink shadow-overlay open:flex',
         width,
         variant === 'drawer'
-          ? 'animate-drawer-in fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh max-w-none'
-          : 'm-auto max-h-[80vh] rounded-md',
+          ? 'animate-drawer-in fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh max-w-[calc(100vw-48px)] border-l border-line'
+          : 'm-auto max-h-[calc(100dvh-64px)] max-w-[calc(100vw-48px)] rounded-md',
       )}
     >
       <header
         className={cn(
-          'flex items-start gap-3 px-5',
+          'flex shrink-0 items-start gap-3 px-5',
           variant === 'drawer' ? 'h-[52px] items-center border-b border-line' : 'pt-4 pb-2',
         )}
       >
@@ -107,14 +107,16 @@ export function Modal({
       </header>
       <div
         className={cn(
-          'min-h-0 flex-1 overflow-y-auto px-5 text-sm',
+          'min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-5 text-sm',
           variant === 'drawer' ? 'py-5' : 'pb-4',
         )}
       >
         {open ? children : null}
       </div>
       {footer ? (
-        <footer className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</footer>
+        <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line bg-surface px-5 py-3">
+          {footer}
+        </footer>
       ) : null}
     </dialog>
   );

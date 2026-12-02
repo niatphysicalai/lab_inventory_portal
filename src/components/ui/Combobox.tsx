@@ -205,7 +205,7 @@ export function Combobox({
             top: pos.top,
             bottom: pos.bottom,
           }}
-          className="z-[80] flex max-h-80 flex-col overflow-hidden rounded-md border border-line bg-surface shadow-lg focus:outline-none"
+          className="z-[80] flex max-h-80 flex-col overflow-hidden rounded-md border border-line bg-surface shadow-overlay focus:outline-none"
         >
           {searchable ? (
             <div className="flex items-center gap-2 border-b border-line px-2.5">

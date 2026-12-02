@@ -9,9 +9,11 @@ export const dynamic = 'force-dynamic';
 export default async function CentralManagerLayout({ children }: { children: React.ReactNode }) {
   const user = await requireCentralManager();
   const data = getDataSource();
-  const [incoming, waiting] = await Promise.all([
+  const [incoming, waiting, problems] = await Promise.all([
     data.listShipments({ kind: 'LAB_HANDBACK', state: 'IN_TRANSIT', page: 1, pageSize: 1 }),
     data.listTransferRequests({ state: 'WAITING', page: 1, pageSize: 1 }),
+    // Problem records are never resolved in the portal, so every record is open (Q-02, Q-31).
+    data.listProblems({ page: 1, pageSize: 1 }),
   ]);
   return (
     <ToastProvider>
@@ -26,11 +28,16 @@ export default async function CentralManagerLayout({ children }: { children: Rea
           <Sidebar
             incoming={incoming.page.total}
             transferRequests={waiting.page.total}
+            problems={problems.page.total}
             user={user}
           />
           <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
             <Header userName={user.name} />
-            <main id="main" tabIndex={-1} className="flex-1 px-6 pt-5 pb-12 focus:outline-none">
+            <main
+              id="main"
+              tabIndex={-1}
+              className="min-w-0 flex-1 px-6 pt-5 pb-12 focus:outline-none"
+            >
               {children}
             </main>
           </div>

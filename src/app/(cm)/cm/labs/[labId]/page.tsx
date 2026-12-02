@@ -283,7 +283,14 @@ export default async function LabPage({
         crumbs={[{ label: 'Labs', href: '/cm/labs' }, { label: lab.name }]}
         title={lab.name}
         badge={<LabStatusBadge lifecycle={lab.lifecycle} />}
-        description={`${lab.collegeName} · ${lab.location}`}
+        description={
+          <>
+            {lab.collegeName} · {lab.location}
+            {lab.collegeKey ? null : (
+              <span className="ml-2 text-ink-3">SSO college mapping: pending</span>
+            )}
+          </>
+        }
         actions={
           <>
             <LabFormDrawer
@@ -292,7 +299,6 @@ export default async function LabPage({
                 id: lab.id,
                 version: lab.version,
                 name: lab.name,
-                collegeKey: lab.collegeKey ?? '',
                 collegeName: lab.collegeName,
                 location: lab.location,
               }}
@@ -332,9 +338,11 @@ export default async function LabPage({
             lab.lifecycle !== 'ACTIVE' ? '—' : lab.dayClosedToday ? 'Closed' : 'Not closed',
           ],
         ].map(([k, v]) => (
-          <div key={k} className="border-r border-line px-4 py-3 last:border-r-0">
+          <div key={k} className="min-w-0 border-r border-line px-4 py-3 last:border-r-0">
             <dt className="text-xs text-ink-2">{k}</dt>
-            <dd className="mt-0.5 font-medium">{v}</dd>
+            <dd className="mt-0.5 truncate font-medium" title={v}>
+              {v}
+            </dd>
           </div>
         ))}
       </dl>

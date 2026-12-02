@@ -10,7 +10,8 @@ import type { LabOption } from '@/data-access/views';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { CommandErrorBanner } from '@/components/ui/CommandErrorBanner';
-import { Field, Select, TextInput, describedBy } from '@/components/ui/Field';
+import { Combobox } from '@/components/ui/Combobox';
+import { Field, TextInput, describedBy } from '@/components/ui/Field';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { TemporaryPasswordDialog } from '@/app/(cm)/cm/people/_components/TemporaryPasswordDialog';
@@ -193,22 +194,25 @@ export function PersonFormDrawer({
                   : 'An Instructor can look after several labs.'
               }
             >
-              <Select
+              <Combobox
                 id="person-lab"
                 aria-describedby="person-lab-help"
+                searchable
+                searchPlaceholder="Search labs"
                 value={labId}
-                onChange={(e) => setLabId(e.target.value)}
-              >
-                <option value="">Assign later</option>
-                {labChoices.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                    {role === 'INSTRUCTOR' && l.instructor
-                      ? ` (replaces ${l.instructor.name})`
-                      : ''}
-                  </option>
-                ))}
-              </Select>
+                onChange={setLabId}
+                options={[
+                  { value: '', label: 'Assign later' },
+                  ...labChoices.map((l) => ({
+                    value: l.id,
+                    label: l.name,
+                    hint:
+                      role === 'INSTRUCTOR' && l.instructor
+                        ? `Replaces ${l.instructor.name}`
+                        : l.collegeName,
+                  })),
+                ]}
+              />
             </Field>
             <Banner tone="info" title="Sign-in details">
               After you add them, the portal shows a temporary password once. Give it to them in
