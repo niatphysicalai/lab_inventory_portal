@@ -1,0 +1,23 @@
+# Replit configuration for the NxtWave Robotics Lab Inventory Portal.
+# See docs/deployment/REPLIT_DEPLOYMENT.md. Secrets are NEVER put in this file: use Replit Secrets.
+modules = ["nodejs-22", "postgresql-16"]
+
+# Workspace "Run" button: development server.
+run = "npm run dev"
+
+[nix]
+channel = "stable-24_05"
+
+[deployment]
+deploymentTarget = "autoscale"
+# Build tools (Tailwind, TypeScript) are devDependencies, so they are installed explicitly.
+# Database migrations are NOT run here: they are applied by the operator before publishing
+# (docs/deployment/REPLIT_DEPLOYMENT.md §5), because Replit's own Publish step does not copy the
+# triggers, functions and grants that protect history and photos.
+build = ["sh", "-c", "npm ci --include=dev && npm run build"]
+run = ["sh", "-c", "npm run start"]
+
+# One external port only. `next start` listens on $PORT (Replit sets it) or 3000, on 0.0.0.0.
+[[ports]]
+localPort = 3000
+externalPort = 80

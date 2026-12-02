@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| Current milestone | Milestone 2 — Central Manager module (security audit stage) |
-| Current phase | **Application security audit** — complete, **stopped after reporting findings**. **Not release-ready** (S2 backups, TD-03 photo store) |
-| Responsible agent | Application Security Engineer role, performed by the main Claude Code session (Opus 5.5), plus one independent read-only static review by the `security-engineer` subagent (Opus 5.5) that actually ran. |
-| Approval status | **Security audit: the product owner approved all fix groups (S1, S3–S10); fixed and verified; S2 backups open (release blocker); D-027.** UI/UX audit: results presented; product owner approved the accessibility, layout and efficiency fixes (applied and verified); the 4 High content issues H1–H4 were left out of scope and remain open.** Integration: awaiting review; D-026 decisions given 2026-12-02 (database, mock scope), engineering items proposed.** API and authentication: awaiting review; D-025 product decisions given 2026-12-02, engineering items proposed.** Backend: awaiting review; D-024 product decisions given 2026-12-02, engineering items proposed.** Database foundation: awaiting review; D-023 proposed. CM frontend: awaiting review; D-022 and CA-01 – CA-15 proposed. CM design treated as approved when the frontend phase was assigned. Architecture D-006 – D-020 **approved by the product owner 2026-12-01** (custom auth confirmed; production photo driver deferred). D-021 recorded at initialization. Product analysis is still awaiting review. **Next phase not assigned.** |
+| Current milestone | Milestone 2 — Central Manager module (**final review complete; awaiting product-owner sign-off**) |
+| Current phase | **Central Manager release review** — complete, **stopped**. Classification: **Ready for sign-off with documented limitations** for the CM milestone as a base for the next role; **not** a production release (blockers RB-1 to RB-5 in `docs/release/CENTRAL_MANAGER_RELEASE_REPORT.md`). Lab Associate work must not start until the product owner approves. Deployment readiness: prepared, not committed or deployed. QA: paused before browser and performance runs |
+| Responsible agent | Principal Product Reviewer role (main session, Opus 5.5), plus an independent `final-product-reviewer` subagent (Opus 5.5) that actually ran: 88 requirements, `docs/reviews/final-cm-independent-review.md` |
+| Approval status | **Deployment readiness: product owner decisions 2026-12-02 (D-028): Replit App Storage for photos; our own migrations on the Replit production database before Publish; fix CI typecheck; repository to be made private by the product owner. Awaiting deployment review.** **Security audit: the product owner approved all fix groups (S1, S3–S10); fixed and verified; S2 backups open (release blocker); D-027.** UI/UX audit: results presented; product owner approved the accessibility, layout and efficiency fixes (applied and verified); the 4 High content issues H1–H4 were left out of scope and remain open.** Integration: awaiting review; D-026 decisions given 2026-12-02 (database, mock scope), engineering items proposed.** API and authentication: awaiting review; D-025 product decisions given 2026-12-02, engineering items proposed.** Backend: awaiting review; D-024 product decisions given 2026-12-02, engineering items proposed.** Database foundation: awaiting review; D-023 proposed. CM frontend: awaiting review; D-022 and CA-01 – CA-15 proposed. CM design treated as approved when the frontend phase was assigned. Architecture D-006 – D-020 **approved by the product owner 2026-12-01** (custom auth confirmed; production photo driver deferred). D-021 recorded at initialization. Product analysis is still awaiting review. **Next phase not assigned.** |
 | Review status | Not reviewed |
 | Last updated | 2026-12-02 |
 
@@ -88,7 +88,34 @@
   - `npm run verify` 276/276 and build.
 - Docs: `docs/audits/{SECURITY_AUDIT,AUTHORIZATION_MATRIX,DATA_INTEGRITY_AUDIT}.md`. Decision D-027.
 
+### Central Manager release review (2026-12-02)
+- Read the PRD from the PDF (fresh `pdftotext -layout`; page images couldn't be rendered).
+- **Independent review:** 88 requirements. 53 verified, 9 implemented but not verified, 3 partial, 1 not implemented, 7 blocked, 15 dependent on a later role. High findings: F-01, F-02, F-03; each High and Medium finding was re-checked in the code.
+- **Production mock audit:** clean. No fake responses, bypasses, role switching, dead buttons or silent catches in the running app.
+- **Tests re-run:** `npm run test:db` 4 files, 9 tests pass. Earlier the same day: verify 290/290 and a clean-clone verify.
+- **Report:** `docs/release/CENTRAL_MANAGER_RELEASE_REPORT.md`.
+- **No code changed in this phase.** Fixes are proposed for approval.
+
+### Deployment readiness (2026-12-02)
+- **Audit:** repository is public (product owner to make it private); CI on `043fb81` failed at typecheck (fixed); no Replit config existed; production couldn't start (no photo driver); Replit Publish doesn't copy triggers, functions or grants.
+- **Built:**
+  - Replit App Storage photo driver;
+  - start-up environment check that exits on unsafe settings;
+  - `https` required in production; HSTS in every production build;
+  - `typecheck` runs `next typegen`; `next start -H 0.0.0.0`;
+  - `.replit`; expanded `.env.example`; `*.dump` ignored;
+  - test-harness fix for undici unhandled errors.
+- **Docs:** `README.md`, `docs/deployment/{LOCAL_SETUP,GITHUB_WORKFLOW,REPLIT_DEPLOYMENT,BACKUP_AND_RECOVERY,RELEASE_CHECKLIST}.md`. Decision D-028.
+- **Verified:** see HANDOFF (local verify, clean clone, production start on port 3100 against the fictional QA database, local backup and restore drill). **Not verified:** anything on Replit.
+
 ## Pending tasks
+- **Product-owner decision on the CM milestone** (`docs/release/CENTRAL_MANAGER_RELEASE_REPORT.md` §13), including:
+  - RB-3: release before the Lab Associate module, or hide ship, transfer and deactivate;
+  - proposed fixes: F-08 (deactivated Lab Associate), Labs Sort, H1–H4, unused endpoints;
+  - confirmation of the encoded defaults Q-09, Q-20, Q-24 and Q-33.
+- **Deployment review by the product owner.** Then, only with authorization: commit and push the deployment changes, import into Replit, run the Replit-side checklist (`docs/deployment/RELEASE_CHECKLIST.md`).
+- **Make the GitHub repository private** (product owner).
+- **QA phase to finish:** browser E2E and performance runs, TEST_RESULTS, BUG_REPORT, PERFORMANCE_REPORT (needs port 3000 free).
 - **Release blockers:** S2 backups (TD-04) with a restore drill; production photo store (TD-03); confirm Replit supports the restricted role (TD-05) and the proxy hop count (`TRUSTED_PROXY_HOPS`).
 - **Decide on H1–H4** (open UI/UX issues; fixes are small and listed in the audit).
 - **Integration review by the product owner.** Next (not started): security review, QA conversion of the E2E scripts, deployment readiness (TD-03 photo driver before first deployment).
@@ -107,8 +134,8 @@
 | Q-18 (first CM account) | M2.1 staff sign-in |
 | Q-02 / Q-16 (Flagged resolution) | M2.5 Problems actions; finishing a lab deactivation with flagged hand-backs |
 | Q-11 (NxtWave SSO spec, external) | Student module only |
-| GitHub connector didn't connect in this session | Any future push (not needed yet) |
-| TD-03 production photo driver not chosen | First deployment |
+| S2 backups (TD-04): Replit PITR/scheduled backups, photo backup script, restore test on Replit | Release |
+| Replit-side verification (first publish order, protections in production, TD-05, proxy hops) | Release |
 | No local PostgreSQL | Running migrations and DB tests locally (needed from M2.1) |
 
 ## Dependencies

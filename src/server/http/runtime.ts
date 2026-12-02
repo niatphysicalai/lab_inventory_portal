@@ -7,6 +7,7 @@ import type { ServiceDeps } from '@/server/services';
 import type { SessionPolicy } from '@/server/auth/session';
 import { ServiceError } from '@/server/services/shared/errors';
 import { createLocalPhotoStore, type PhotoStore } from '@/server/storage/photo-store';
+import { connectAppStoragePhotoStore } from '@/server/storage/replit-photo-store';
 
 export interface HttpConfig {
   /** Expected `Origin` of every state-changing request (CSRF, AUTHENTICATION.md §3). */
@@ -35,7 +36,7 @@ export function setHttpRuntimeForTests(runtime: HttpRuntime | null) {
   override = runtime;
 }
 
-/** Production photo driver is TD-03 (decided before first deployment); until then it refuses clearly. */
+/** Used only if no driver is configured (the environment check normally prevents this); refuses clearly. */
 const notConfiguredStore: PhotoStore = {
   put() {
     throw new ServiceError(
@@ -73,9 +74,11 @@ export async function getHttpRuntime(): Promise<HttpRuntime> {
         trustedProxyHops: env.TRUSTED_PROXY_HOPS,
       },
       photoStore:
-        env.PHOTO_STORAGE_DRIVER === 'local' && env.LOCAL_PHOTO_DIR
-          ? createLocalPhotoStore(env.LOCAL_PHOTO_DIR)
-          : notConfiguredStore,
+        env.PHOTO_STORAGE_DRIVER === 'replit'
+          ? await connectAppStoragePhotoStore(env.REPLIT_OBJECT_STORAGE_BUCKET_ID)
+          : env.PHOTO_STORAGE_DRIVER === 'local' && env.LOCAL_PHOTO_DIR
+            ? createLocalPhotoStore(env.LOCAL_PHOTO_DIR)
+            : notConfiguredStore,
     };
   })();
   return production;

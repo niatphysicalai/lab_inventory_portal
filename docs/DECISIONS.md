@@ -206,3 +206,31 @@ Product-owner selections at approval: **D-015 custom auth confirmed** (not Bette
      - migration `0002`: one active Central Manager;
      - the unused server-side sign-in path is disabled.
 - Open: **S2 backups (TD-04)** and the production photo store (TD-03). The module is **not release-ready** until both are done.
+
+## D-028 — Deployment on Replit: photo store, production migrations, start-up checks (deployment-readiness phase)
+- Date: 2026-12-02 · Proposed by: deployment and DevOps engineer role (main session, Opus 5.5) · Product owner decisions given 2026-12-02: photo store = **Replit App Storage**; production schema = **our own migrations on the Replit production database**; fix the CI typecheck; the product owner will make the GitHub repository private.
+- Decisions applied:
+  1. **TD-03 resolved: production photos in Replit App Storage.**
+     - Driver `PHOTO_STORAGE_DRIVER=replit` (`src/server/storage/replit-photo-store.ts`, `@replit/object-storage@1.0.0`, exact pin);
+     - keys under `photos/`; write-once; no delete;
+     - the optional `REPLIT_OBJECT_STORAGE_BUCKET_ID` selects a bucket, otherwise the App's default bucket;
+     - `s3` stays reserved and is refused by the config.
+     - **Limit:** App Storage has no versioning or retention lock, so the Replit App's owners can delete objects; mitigated by off-Replit photo backups (`docs/deployment/BACKUP_AND_RECOVERY.md`).
+  2. **Production schema comes only from this project's migrations.**
+     - Replit's Publish step copies tables from development to production but **not functions, triggers or grants**, which hold the history and photo protections and the quantity check.
+     - So `npm run db:migrate` is applied to production (owner connection string, one command, from the Replit Shell) **before** every Publish, and Publish's schema-change list must be empty.
+     - The first publish happens with an empty development database.
+     - **Supersedes D-020's plan** to migrate inside the build: Replit says the build must not change the database.
+  3. **Build and start:**
+     - `.replit`: Node 22, PostgreSQL 16 tools, Autoscale, build `npm ci --include=dev && npm run build`, run `npm run start` (`next start -H 0.0.0.0`, `$PORT`), port 3000 → 80.
+     - `typecheck` runs `next typegen` first, so a fresh clone type-checks; this fixes the CI failure on `043fb81`.
+  4. **Start-up checks:**
+     - `src/instrumentation.ts` validates the environment when the server starts and **exits** on invalid settings (Next.js alone only logs and keeps serving);
+     - production also requires an `https` `APP_ORIGIN`;
+     - every production build sends HSTS (headers are fixed at build time, when `APP_ORIGIN` may be absent).
+  5. **Test harness:** API tests serialise multipart bodies before building the Request. This avoids an undici bug that raised unhandled `ERR_INVALID_STATE` errors when the server cancels an oversized body; server code is unchanged.
+- Open:
+  - **TD-05:** a restricted login on Replit production; until confirmed, the app uses Replit's owner login and the triggers are the protection.
+  - `TRUSTED_PROXY_HOPS` value on Replit.
+  - **S2 / TD-04 backups** (release blocker).
+  - Retention (Q-13).

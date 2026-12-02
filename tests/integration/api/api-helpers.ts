@@ -103,8 +103,14 @@ export async function call(handler: RouteHandler, o: CallOptions = {}): Promise<
     if (o.key !== null) headers.set('Idempotency-Key', o.key ?? randomUUID());
   }
   let body: BodyInit | undefined;
-  if (o.form) body = o.form;
-  else if (o.rawBody !== undefined) {
+  if (o.form) {
+    // Serialise the multipart body up front. A Request built directly from FormData streams it through
+    // undici, which keeps pushing into the stream after the server cancels it at the size limit and then
+    // raises an unhandled ERR_INVALID_STATE. Real network requests don't take that path.
+    const encoded = new Response(o.form);
+    headers.set('content-type', encoded.headers.get('content-type')!);
+    body = new Uint8Array(await encoded.arrayBuffer());
+  } else if (o.rawBody !== undefined) {
     body = o.rawBody;
     headers.set('content-type', 'application/json');
   } else if (o.body !== undefined) {

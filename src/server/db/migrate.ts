@@ -16,6 +16,12 @@ async function main(): Promise<void> {
   if (!url) {
     throw new Error('MIGRATION_DATABASE_URL or DATABASE_URL is required to run migrations.');
   }
+  // Say where the migration goes (host and database only, never the password), so an operator running it
+  // against production from the Replit Shell can see the target before anything changes.
+  const target = new URL(url);
+  console.log(
+    `Migrating ${target.hostname}${target.pathname} as ${target.username || '(default user)'}`,
+  );
   const pool = new Pool({ connectionString: url, max: 1 });
   try {
     await migrate(drizzle(pool), { migrationsFolder: 'db/migrations' });

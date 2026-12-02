@@ -14,6 +14,8 @@ const EnvSchema = z
     SESSION_ABSOLUTE_DAYS: z.coerce.number().int().positive().default(7),
     PHOTO_STORAGE_DRIVER: z.enum(['local', 'replit', 's3']),
     LOCAL_PHOTO_DIR: z.string().optional(),
+    /** Replit App Storage bucket id. Optional: without it the Replit App's default bucket is used. */
+    REPLIT_OBJECT_STORAGE_BUCKET_ID: z.string().optional(),
     MAX_PHOTO_BYTES: z.coerce
       .number()
       .int()
@@ -38,6 +40,20 @@ const EnvSchema = z
         path: ['PHOTO_STORAGE_DRIVER'],
         message:
           'Local photo storage is not allowed in production: deployment disks are not persistent (D-017, TD-03).',
+      });
+    }
+    if (env.PHOTO_STORAGE_DRIVER === 's3') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PHOTO_STORAGE_DRIVER'],
+        message: "The 's3' photo driver is not implemented. Use 'replit' (D-028).",
+      });
+    }
+    if (env.NODE_ENV === 'production' && !env.APP_ORIGIN.startsWith('https://')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['APP_ORIGIN'],
+        message: 'APP_ORIGIN must be the https address of the deployment in production.',
       });
     }
     if (env.PHOTO_STORAGE_DRIVER === 'local' && !env.LOCAL_PHOTO_DIR) {

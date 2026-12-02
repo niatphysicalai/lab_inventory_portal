@@ -59,7 +59,9 @@ No secret has a default value. Secrets are set in Replit **Secrets** (Workspace 
 | `verify` | format:check + lint + typecheck + test + build | Run before every handoff |
 | `bootstrap:cm` | `tsx scripts/bootstrap-cm.ts` | **HOLD (Q-18)**; not created |
 
-**Replit deployment configuration (proposed):**
+> **Superseded in part by D-028 (2026-12-02):** photos use Replit App Storage; migrations run before Publish, not in the build. The current procedure is in `docs/deployment/REPLIT_DEPLOYMENT.md`.
+
+**Replit deployment configuration (original proposal; see D-028):**
 - Build: `npm ci && npm run db:migrate && npm run build`
 - Run: `npm run start`
 - Type: **Autoscale**. The app is stateless, so it's suitable. Consider a Reserved VM if cold starts matter to Lab Associates (cost trade-off).

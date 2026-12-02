@@ -119,7 +119,7 @@ All transitions (including LA, Instructor and Student ones) are implemented in t
 |---|---|---|---|
 | TD-01 | NxtWave SSO protocol and adapter implementation (Q-11). Only the interface is defined now. | Student module | NxtWave spec |
 | TD-02 | ~~TypeScript 7.0 vs 6.0.x~~ **Resolved: 6.0.3** (7.0 lacks the compiler API that typescript-eslint and Next need) | — | Done |
-| TD-03 | Production photo driver: Replit Object Storage vs S3-compatible (R2). **Deferred by the product owner; must be decided before the first deployment.** Dev and test use the local driver. | **First deployment** | Product owner + Replit check |
+| TD-03 | ~~Production photo driver~~ **Resolved 2026-12-02 (D-028): Replit App Storage.** Dev and test use the local driver. | — | Done (on-Replit check pending) |
 | TD-04 | Backup mechanism and schedule (Q-13) | M2.6 | Product owner |
 | TD-05 | Whether the managed Replit Postgres allows a separate restricted app role (privilege-based immutability) | NB (triggers suffice) | Replit check |
 | TD-06 | Spreadsheet formats (Q-23): `.xlsx` and `.csv` supported by the default parser choice | M2.2 | Product owner |

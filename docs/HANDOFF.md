@@ -18,6 +18,86 @@ Newest entry first. Every agent and every phase ends with an entry in this forma
 
 ---
 
+### 2026-12-02 — Central Manager release review — Principal Product Reviewer role (main session, Opus 5.5) + independent `final-product-reviewer` subagent (Opus 5.5, actually ran)
+- **Summary:** independent review of the CM milestone against the PRD (PDF text extraction) and the code.
+  - **Classification:** **Ready for sign-off with documented limitations**, as the base for the next role. **Not** a production release.
+  - **Disclosure:** the reviewing session also wrote most of the implementation. The product owner decides.
+- **Files created:** `docs/release/CENTRAL_MANAGER_RELEASE_REPORT.md`; `docs/reviews/final-cm-independent-review.md` (by the subagent).
+- **Files modified:** `docs/PHASE_STATUS.md`, `docs/HANDOFF.md`. **No code changes.**
+- **Decisions:** none made. Proposed for product-owner approval:
+  - F-08: refuse sending to a lab whose Lab Associate is deactivated;
+  - the Labs Sort control: implement or remove;
+  - H1–H4 content fixes;
+  - the unused `POST /staff/:id/reassign` and `/stock/overview`: remove or use;
+  - RB-3: hide ship, transfer and deactivate until the Lab Associate module exists, or don't release before it.
+- **Tests run and actual results:**
+  - `npm run test:db`: 4 files, 9 tests pass.
+  - Relied on runs earlier the same day: `npm run verify` 290/290 and build; clean-clone verify; concurrency stress 5×; production start; backup drill.
+  - Browser E2E and performance were **not run** in QA or this phase.
+  - Grep audits for mocks, bypasses, TODOs, empty handlers, silent catches and UI → route coverage (22 command endpoints, all exist).
+- **Corrected during review:** a draft claim that H3 was fixed was wrong. The fallback exists but misses images that fail before the page becomes interactive. H3 stays open.
+- **Unresolved:**
+  - release blockers RB-1 to RB-5;
+  - F-01 (cross-role work can't finish in production);
+  - F-02 (₹5,000 rule has no contract; Q-05);
+  - F-07 (encoded defaults for open questions);
+  - F-09 (Q-19);
+  - §11 Speed not measured.
+- **Dependencies for the next step:** the product owner's explicit approval of the CM milestone before any Lab Associate development.
+- **Manual verification:**
+  - From `/cm`, use Find an item and confirm an item's holder is reached in 3 clicks or fewer.
+  - Deactivate a test lab holding stock and see that nothing can finish or undo it.
+  - Upload a `.xlsx` file and see the 415 error.
+- **Status:** Complete. Stopped for product-owner sign-off.
+
+### 2026-12-02 — Deployment readiness (Replit) — Deployment and DevOps Engineer role (main session, Opus 5.5) + one `web-fetch` subagent (read 3 Replit docs pages; actually ran)
+- **Summary:** prepared the CM module for GitHub → Replit deployment. Not deployed: no Replit access, and no authorization to deploy.
+  - **Audit found:**
+    - the repository is public;
+    - CI failed at typecheck on `043fb81`;
+    - production couldn't start (no photo driver);
+    - Replit Publish would create production tables **without** the protection triggers.
+  - **Product owner decided** (D-028): Replit App Storage; own migrations before Publish; fix CI; the owner makes the repo private.
+- **Files created:**
+  - `.replit`, `README.md`;
+  - `src/server/storage/replit-photo-store.ts`, `src/instrumentation.ts`, `src/instrumentation-node.ts`;
+  - `tests/unit/deployment/deployment-config.test.ts`;
+  - `docs/deployment/{LOCAL_SETUP,GITHUB_WORKFLOW,REPLIT_DEPLOYMENT,BACKUP_AND_RECOVERY,RELEASE_CHECKLIST}.md`.
+- **Files modified:**
+  - `package.json` and `package-lock.json` (`@replit/object-storage@1.0.0`; `typecheck` = `next typegen && tsc --noEmit`; `start` = `next start -H 0.0.0.0`);
+  - `.env.example`, `.gitignore` (`*.dump`, `*.sql.gz`; `/storage/`, `/uploads/`, `/tmp/` anchored), `src/server/storage/photo-store.ts` (formatting only), `next.config.ts` (HSTS in production builds);
+  - `src/server/config/env.ts` (bucket id; https required in production; `s3` refused), `src/server/http/runtime.ts` (replit driver), `src/server/db/migrate.ts` (prints the target, no password);
+  - `tests/integration/api/api-helpers.ts` (multipart serialised first);
+  - `docs/DECISIONS.md` (D-028), `docs/database/MIGRATION_GUIDE.md` §5, `docs/architecture/{DEPLOYMENT_ARCHITECTURE,SYSTEM_ARCHITECTURE}.md`, `docs/PHASE_STATUS.md`.
+- **Tests run and actual results:**
+  - **`npm run verify` (local, idle machine):** 26 files, 290 tests passed; build OK.
+    - A first run while the machine was busy had 6 setup timeouts (the first test of 6 files: PGlite cold start > 60 s). It passed when re-run idle. Load sensitivity is recorded as a test-infrastructure risk.
+    - An earlier run showed 2 unhandled `ERR_INVALID_STATE` errors (undici, test harness only). Fixed and confirmed in 2 runs.
+  - **Deployment tests:** 9/9 (env validation and App Storage driver against a fake client).
+  - **Production server** (`next start`, port 3100, `NODE_ENV=production`, QA database as `lab_portal_app`, driver `replit`, https origin):
+    - starts, binds `0.0.0.0`, honours `PORT`, logs the start-up check;
+    - sign-in page 200; security headers including HSTS; `/cm` without a session → 307 to sign-in;
+    - API sign-in 200 (cookie HttpOnly, SameSite=Lax, Secure); 11 CM pages 200; home API 200; foreign Origin 403;
+    - session and a created test lab survived two restarts.
+  - **Photo upload off Replit:** generic 500 "Nothing was saved". `photos` row count unchanged (224). The SDK can't reach Replit's local service (127.0.0.1:1106) and logs 2 unhandled rejections; **check on Replit.**
+  - **Refused start-up:** production with local photos plus an http origin → `startup.refused`, exit 1, nothing listening. Missing `DATABASE_URL` → same.
+  - **Backup drill (local, QA database):** `pg_dump -Fc` and `pg_restore` into a scratch database. Counts identical (1035 history, 224 photos, 145 items, 6067 units), same history MD5, triggers 49/49, migrations 3/3, UPDATE on restored history refused. Scratch database deleted.
+  - **Clean clone** of exactly the would-be commit (no `.env.local`, `node_modules`, `.next`): `npm ci` OK, then `npm run verify` OK: format, lint, typecheck (with `next typegen`), 26 files and 290 tests, build. Three runs were needed.
+    - **Run 1** found that `.gitignore`'s unanchored `storage/` rule also ignored `src/server/storage/`, so the new driver file would never have been committed. The rules are now anchored to the root (`/storage/`, `/uploads/`, `/tmp/`).
+    - **Run 2** found that Prettier had also been skipping that folder (it honours `.gitignore`), so `photo-store.ts` had unchecked formatting drift. It's now formatted.
+    - **Run 3:** all green.
+- **Unresolved:**
+  - Everything Replit-side (RELEASE_CHECKLIST §3–5): first-publish order, protections in production, TD-05 restricted login, `TRUSTED_PROXY_HOPS`, App Storage on Replit.
+  - **S2 backups** (PITR window, scheduled backups, photo backup script) — release blocker.
+  - The repository is still public.
+  - 6 moderate npm advisories (`uuid` via `@google-cloud/storage`).
+  - The QA phase is paused; the UI/UX H1–H4 decisions are still open.
+- **Dependencies for the next step:**
+  - product-owner deployment review;
+  - authorization to commit and push these changes, and later to import and publish on Replit.
+- **Manual verification:** follow `docs/deployment/LOCAL_SETUP.md` on a second machine; read `REPLIT_DEPLOYMENT.md` §2 and §5 before any Publish.
+- **Status:** Complete for local preparation. Partial overall (Replit-side work not possible without access and authorization).
+
 ### 2026-12-02 — Application security audit — Application Security Engineer role (main session, Opus 5.5) + independent `security-engineer` subagent (read-only review, actually ran)
 - Summary: reviewed authentication, authorization, input handling, inventory integrity and history protection. Dynamic attacks ran against the real routes on throwaway databases and real PostgreSQL. All product-owner-approved fixes are applied and verified. **Not release-ready: S2 backups open.**
 - Files created:

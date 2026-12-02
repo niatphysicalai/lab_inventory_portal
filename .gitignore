@@ -18,9 +18,9 @@ next-env.d.ts
 *.key
 
 # Local uploads / photo storage during development
-uploads/
-storage/
-tmp/
+/uploads/
+/storage/
+/tmp/
 
 # Testing
 coverage/
@@ -44,3 +44,7 @@ Thumbs.db
 # Replit local state
 .cache/
 .upm/
+
+# Database backups (contain personal data) — never commit
+*.dump
+*.sql.gz

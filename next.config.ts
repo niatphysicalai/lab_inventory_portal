@@ -1,14 +1,17 @@
 import type { NextConfig } from 'next';
 
 const isDev = process.env.NODE_ENV !== 'production';
-const https = (process.env.APP_ORIGIN ?? '').startsWith('https://');
+// Headers are fixed at build time. Production builds always send HSTS: production must be served over https
+// (the start-up check refuses a non-https APP_ORIGIN), and the build environment may not have APP_ORIGIN at all.
+// Browsers ignore HSTS on plain-http responses, so a local `next start` over http is unaffected.
+const https = !isDev || (process.env.APP_ORIGIN ?? '').startsWith('https://');
 
 /**
  * Security headers on every response (security audit S5).
  * CSP: same-origin only; no plugins, no foreign scripts, no framing. Next.js injects inline bootstrap scripts
  * and styles, so 'unsafe-inline' is still allowed for them (a nonce-based policy is a recorded follow-up).
  * Development adds 'unsafe-eval' and websocket connections for hot reload. Camera is allowed for this origin
- * only (photo steps, PRD §5). HSTS only when served over https.
+ * only (photo steps, PRD §5). HSTS in every production build (see `https` above).
  */
 const csp = [
   "default-src 'self'",

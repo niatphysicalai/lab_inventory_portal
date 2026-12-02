@@ -40,7 +40,7 @@ Integration tests don't need any of these: they use PGlite (PostgreSQL 17 compil
 6. Run `npm test`, plus `npm run test:db` when a real PostgreSQL is available, and `npx drizzle-kit check` before handing off.
 
 ## 5. Deployment (Replit)
-The approved build command runs `npm run db:migrate` before `next build` (D-020). A failed migration fails the build, and the previous deployment keeps serving. Back up the production database before any migration that isn't purely additive (TD-04).
+**Changed by D-028 (2026-12-02):** migrations are **not** run in the build. Replit's Publish step copies tables but not the triggers, functions and grants these migrations create, and Replit says the build must not change the database. Instead, the operator runs `MIGRATION_DATABASE_URL='<production connection string>' npm run db:migrate` from the Replit Shell **before** every Publish, so Publish finds nothing to change. Full procedure: `docs/deployment/REPLIT_DEPLOYMENT.md` §5–6. Take a logical dump before every migration (`docs/deployment/BACKUP_AND_RECOVERY.md` §2).
 
 ## 6. Status of this phase's verification
 | Check | Result |
