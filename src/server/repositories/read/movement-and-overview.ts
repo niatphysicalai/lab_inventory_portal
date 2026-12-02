@@ -2,7 +2,7 @@
  * Read models for shipments, transfer requests, problems, audits, day-end and Home (FR-08 – FR-11,
  * FR-16 – FR-19, FR-22). Read-only. Added in the backend phase at backend-engineer's request (HANDOFF).
  */
-import { and, asc, desc, eq, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type {
   AuditGroup,
@@ -43,6 +43,9 @@ const and_ = (c: (SQL | undefined)[]) => {
 
 /* ---------------- Shipments ---------------- */
 
+/** Matches no row: keeps `inArray` valid when an explicit id list is empty. */
+const NO_ID = '00000000-0000-0000-0000-000000000000';
+
 export interface ShipmentFilter {
   kind?: ShipmentKind;
   state?: ShipmentState;
@@ -50,6 +53,9 @@ export interface ShipmentFilter {
   labId?: string;
   direction?: 'INCOMING' | 'OUTGOING';
   id?: string;
+  /** Movements view (D-029): several shipments or kinds at once. */
+  ids?: string[];
+  kinds?: ShipmentKind[];
 }
 
 export interface ShipmentSummaryRecord {
@@ -65,6 +71,11 @@ export interface ShipmentSummaryRecord {
   lineCount: number;
   units: number;
   unitsReceived: number;
+  /** Units accepted / flagged on received lines (D-029 Movements in progress). */
+  unitsAccepted: number;
+  unitsFlagged: number;
+  /** The receiving lab's current Lab Associate (who accepts), if any. */
+  receiver: Ref | null;
   itemsSummary: string;
   createdAt: Date;
   shippedAt: Date | null;
@@ -80,6 +91,7 @@ export async function listShipmentSummaries(
   const fromLab = alias(labs, 'from_lab');
   const toLab = alias(labs, 'to_lab');
   const sender = alias(users, 'sender');
+  const receiver = alias(users, 'receiver');
   const labCond = f.labId
     ? f.direction === 'INCOMING'
       ? eq(shipments.toLabId, f.labId)
@@ -105,6 +117,16 @@ export async function listShipmentSummaries(
         sql<number>`(select coalesce(sum(l.quantity_accepted + l.quantity_flagged), 0) from shipment_lines l where l.shipment_id = "shipments"."id" and l.received_at is not null)`.mapWith(
           Number,
         ),
+      unitsAccepted:
+        sql<number>`(select coalesce(sum(l.quantity_accepted), 0) from shipment_lines l where l.shipment_id = "shipments"."id" and l.received_at is not null)`.mapWith(
+          Number,
+        ),
+      unitsFlagged:
+        sql<number>`(select coalesce(sum(l.quantity_flagged), 0) from shipment_lines l where l.shipment_id = "shipments"."id" and l.received_at is not null)`.mapWith(
+          Number,
+        ),
+      receiverId: receiver.id,
+      receiverName: receiver.name,
       itemsSummary: sql<string>`(select coalesce(string_agg(l.quantity_sent || ' × ' || i.name, ', ' order by i.name), '') from shipment_lines l join items i on i.id = l.item_id where l.shipment_id = "shipments"."id")`,
       total: sql<number>`count(*) over ()`.mapWith(Number),
     })
@@ -112,10 +134,13 @@ export async function listShipmentSummaries(
     .leftJoin(fromLab, eq(fromLab.id, shipments.fromLabId))
     .leftJoin(toLab, eq(toLab.id, shipments.toLabId))
     .innerJoin(sender, eq(sender.id, shipments.senderId))
+    .leftJoin(receiver, eq(receiver.id, toLab.labAssociateId))
     .where(
       and_([
         f.id ? eq(shipments.id, f.id) : undefined,
+        f.ids ? inArray(shipments.id, f.ids.length ? f.ids : [NO_ID]) : undefined,
         f.kind ? eq(shipments.kind, f.kind) : undefined,
+        f.kinds?.length ? inArray(shipments.kind, f.kinds) : undefined,
         f.state ? eq(shipments.state, f.state) : undefined,
         f.states?.length ? inArray(shipments.state, f.states) : undefined,
         labCond,
@@ -139,6 +164,9 @@ export async function listShipmentSummaries(
       lineCount: r.lineCount,
       units: r.units,
       unitsReceived: r.unitsReceived,
+      unitsAccepted: r.unitsAccepted,
+      unitsFlagged: r.unitsFlagged,
+      receiver: r.receiverId && r.receiverName ? { id: r.receiverId, name: r.receiverName } : null,
       itemsSummary: r.itemsSummary,
       createdAt: r.s.createdAt,
       shippedAt: r.s.shippedAt,
@@ -227,6 +255,69 @@ export async function listTransferRequests(
         .map((l) => ({ description: l.description, itemId: l.itemId, quantity: l.quantity })),
     })),
   };
+}
+
+/* ---------------- Request review (D-029) ---------------- */
+
+/** Units With Central Manager in the Central Store (no lab), per item id. */
+export async function centralAvailabilityByItem(
+  db: DbExecutor,
+  itemIds: readonly string[],
+): Promise<Map<string, number>> {
+  if (!itemIds.length) return new Map();
+  const rows = await db
+    .select({
+      itemId: allocations.itemId,
+      units: sql<number>`coalesce(sum(${allocations.quantity}), 0)`.mapWith(Number),
+    })
+    .from(allocations)
+    .where(
+      and(
+        inArray(allocations.itemId, [...itemIds]),
+        eq(allocations.status, 'WITH_CENTRAL_MANAGER'),
+        isNull(allocations.labId),
+      ),
+    )
+    .groupBy(allocations.itemId);
+  return new Map(rows.map((r) => [r.itemId, r.units]));
+}
+
+export interface InLabHolderRecord {
+  itemId: string;
+  lab: Ref & { lifecycle: LabLifecycle };
+  labAssociate: Ref | null;
+  quantity: number;
+}
+
+/** Campuses holding each item In lab (read-only; never student-held, reserved or moving stock). */
+export async function inLabHoldersByItem(
+  db: DbExecutor,
+  itemIds: readonly string[],
+): Promise<InLabHolderRecord[]> {
+  if (!itemIds.length) return [];
+  const la = alias(users, 'holder_la');
+  const rows = await db
+    .select({
+      itemId: allocations.itemId,
+      labId: labs.id,
+      labName: labs.name,
+      lifecycle: labs.lifecycle,
+      laId: la.id,
+      laName: la.name,
+      quantity: sql<number>`coalesce(sum(${allocations.quantity}), 0)`.mapWith(Number),
+    })
+    .from(allocations)
+    .innerJoin(labs, eq(labs.id, allocations.labId))
+    .leftJoin(la, eq(la.id, labs.labAssociateId))
+    .where(and(inArray(allocations.itemId, [...itemIds]), eq(allocations.status, 'IN_LAB')))
+    .groupBy(allocations.itemId, labs.id, labs.name, labs.lifecycle, la.id, la.name)
+    .orderBy(asc(labs.name));
+  return rows.map((r) => ({
+    itemId: r.itemId,
+    lab: { id: r.labId, name: r.labName, lifecycle: r.lifecycle },
+    labAssociate: r.laId && r.laName ? { id: r.laId, name: r.laName } : null,
+    quantity: r.quantity,
+  }));
 }
 
 /* ---------------- Problems ---------------- */

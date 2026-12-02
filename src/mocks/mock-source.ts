@@ -43,6 +43,7 @@ import {
   type User,
 } from '@/contracts';
 import type { CentralManagerDataSource } from '@/data-access/types';
+import type { InLabHolderView, MovementView } from '@/data-access/views-movement';
 import type {
   CommandResult,
   DayEndRowView,
@@ -603,6 +604,49 @@ export function createMockDataSource(
     /* ===== end agent2-stock ===== */
 
     /* ===== mock reads: agent3-movement (only this agent edits between these markers) ===== */
+    async getCentralAvailability(itemIds) {
+      const out: Record<UUID, number> = {};
+      for (const a of db.allocations)
+        if (itemIds.includes(a.itemId) && a.status === 'WITH_CENTRAL_MANAGER' && a.labId === null)
+          out[a.itemId] = (out[a.itemId] ?? 0) + a.quantity;
+      return out;
+    },
+    async listInLabHolders(itemIds) {
+      const byKey = new Map<string, InLabHolderView>();
+      for (const a of db.allocations) {
+        if (!itemIds.includes(a.itemId) || a.status !== 'IN_LAB' || !a.labId) continue;
+        const l = lab(a.labId);
+        if (!l) continue;
+        const k = `${a.itemId}:${l.id}`;
+        const row = byKey.get(k) ?? {
+          itemId: a.itemId,
+          lab: { id: l.id, name: l.name, lifecycle: l.lifecycle },
+          labAssociate: person(user(l.labAssociateId)),
+          quantity: 0,
+        };
+        row.quantity += a.quantity;
+        byKey.set(k, row);
+      }
+      return [...byKey.values()].sort((x, y) => x.lab.name.localeCompare(y.lab.name));
+    },
+    async listMovements(q) {
+      return db.shipments
+        .filter(
+          (s) =>
+            (s.kind === 'CENTRAL_TO_LAB' || s.kind === 'LAB_TO_LAB') &&
+            (!q.open || s.state !== 'COMPLETED') &&
+            (!q.ids || q.ids.includes(s.id)),
+        )
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map((s): MovementView => ({
+          ...shipmentSummary(s),
+          note: s.note ?? null,
+          transferRequestId: s.transferRequestId,
+          unitsAccepted: s.lines.reduce((t, l) => t + l.quantityAccepted, 0),
+          unitsFlagged: s.lines.reduce((t, l) => t + l.quantityFlagged, 0),
+          receiver: person(user(lab(s.toLabId)?.labAssociateId)),
+        }));
+    },
     /* ===== end agent3-movement ===== */
 
     /* ===== mock reads: agent4-audits-day-end (only this agent edits between these markers) ===== */

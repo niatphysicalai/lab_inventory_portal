@@ -49,7 +49,14 @@ export default async function IncomingPage() {
                 </Td>
                 <Td>{s.sender.name}</Td>
                 <Td>{formatDateTime(s.shippedAt ?? s.createdAt)}</Td>
-                <Td className="max-w-[320px]">{s.itemsSummary}</Td>
+                <Td className="max-w-[320px]">
+                  {s.itemsSummary}
+                  {s.note ? (
+                    <span className="mt-1 block text-xs break-words text-ink-2">
+                      <span className="font-medium">Note:</span> {s.note}
+                    </span>
+                  ) : null}
+                </Td>
                 <Td align="right">{formatCount(s.units)}</Td>
                 <Td align="right">{formatCount(s.unitsReceived)}</Td>
               </Tr>

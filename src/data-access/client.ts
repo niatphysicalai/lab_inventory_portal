@@ -181,8 +181,14 @@ export const declineTransferRequest = (
   input: DeclineTransferRequestRequest,
   key: string,
 ) => send<TransferRequest>('POST', `/transfer-requests/${id}/decline`, { json: input }, key);
-export const startTransfer = (input: StartTransferRequest, key: string) =>
-  send<Shipment>('POST', '/transfers', { json: input }, key);
+/**
+ * The service also accepts the request's version when a transfer fulfils a Lab Associate's request, so a
+ * request changed or decided since it was read is refused (first decision wins).
+ */
+export const startTransfer = (
+  input: StartTransferRequest & { transferRequestVersion?: number },
+  key: string,
+) => send<Shipment>('POST', '/transfers', { json: input }, key);
 
 /* ---------------- Checklist and photos ---------------- */
 
