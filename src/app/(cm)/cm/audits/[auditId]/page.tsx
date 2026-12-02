@@ -87,7 +87,7 @@ export default async function AuditPage({ params }: { params: Promise<{ auditId:
   return (
     <>
       <PageHeader
-        crumbs={[{ label: 'Audits and day-end', href: '/cm/audits' }, { label: title }]}
+        crumbs={[{ label: 'Audits', href: '/cm/audits' }, { label: title }]}
         title={title}
         description={
           audit.submittedAt

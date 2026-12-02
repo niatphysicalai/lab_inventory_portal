@@ -3,7 +3,8 @@
  * Read-only: nothing here changes data. Pages refresh on load; there are no live updates (§2).
  */
 import type { AuthContext } from '@/contracts/auth/context';
-import { AuditListQuery, DayEndQuery } from '@/contracts/api/audit';
+import { z } from 'zod';
+import { AuditListQuery as BaseAuditListQuery, DayEndQuery } from '@/contracts/api/audit';
 import { ProblemListQuery } from '@/contracts/api/overview';
 import { INVENTORY_STATUSES, type InventoryStatus } from '@/contracts/domain/enums';
 import { istDay } from '@/domain/time';
@@ -36,7 +37,19 @@ import {
 import { forbidden } from '@/server/services/shared/errors';
 import { inLabScope } from '@/domain/inventory/transitions';
 import { iso, isoRequired, parseInput, toList } from '@/server/services/shared/mappers';
+import {
+  dayEndChecklistRows,
+  listSubmittedAudits,
+} from '@/server/repositories/read/audits-day-end';
 import type { DbExecutor } from '@/server/repositories/types';
+
+/** Audits page filters: the contract's lab and date range, plus "only audits with missing items" (D-029). */
+const AuditListQuery = BaseAuditListQuery.extend({
+  missing: z
+    .enum(['1', 'true'])
+    .optional()
+    .transform((v) => v !== undefined),
+});
 
 const ALERT_MESSAGE: Record<string, string> = {
   SHIPMENT_SENT: 'Items are on the way to your lab.',
@@ -231,7 +244,11 @@ export const monitoringService = {
         q.labId = own[0];
       }
     }
-    const { rows, total } = await listAuditSummaries(deps.db, q, q);
+    const { rows, total } = await listSubmittedAudits(
+      deps.db,
+      { labId: q.labId, from: q.date ?? q.from, to: q.date ?? q.to, missingOnly: q.missing },
+      q,
+    );
     return toList(rows.map(auditSummaryView), total, q);
   },
 
@@ -244,14 +261,19 @@ export const monitoringService = {
     return { ...auditSummaryView(rows[0]), lines: lines.map((l) => ({ ...l, photoUrl: null })) };
   },
 
-  /** FR-17 / FR-19: which labs closed the given day, with the checklist version each used. */
+  /**
+   * FR-17 / FR-19: which labs closed the given IST day. A lab closed the day only if a day-end record exists
+   * (it keeps the checklist version it used). Deactivated labs are left out. Each closed row carries the
+   * historical checklist (version in force for that record) with what was ticked.
+   */
   async dayEnd(deps: ServiceDeps, ctx: AuthContext, query: unknown) {
     requirePermission(ctx, 'dayEnd.read');
     const q = parseInput(DayEndQuery, query ?? {});
-    const rows = await dayEndRows(deps.db, q.day, q.labId);
+    const rows = await dayEndChecklistRows(deps.db, q.day, q.labId);
     return rows.map((r) => ({
       lab: r.lab,
       closed: !!r.record,
+      answers: r.answers,
       ...(r.record
         ? {
             record: {

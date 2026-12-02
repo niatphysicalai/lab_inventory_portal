@@ -635,6 +635,28 @@ export function createMockDataSource(
     /* ===== end agent3-movement ===== */
 
     /* ===== mock reads: agent4-audits-day-end (only this agent edits between these markers) ===== */
+    async listAuditsFiltered(q) {
+      const all = await this.listAudits({ ...q, page: 1, pageSize: 100 } as never);
+      const rows = q.missing ? all.data.filter((a) => a.missingCount > 0) : all.data;
+      return paginate(rows, { page: q.page ?? 1, pageSize: q.pageSize ?? 25 } as never);
+    },
+    async listDayEndChecklist(q) {
+      const rows = await this.listDayEnd(q);
+      return rows.map((r) => {
+        const version = r.record
+          ? db.checklists.find((c) => c.id === r.record!.checklistVersionId)
+          : undefined;
+        return {
+          ...r,
+          answers: (version?.items ?? []).map((i) => ({
+            id: i.id,
+            label: i.label,
+            position: i.position,
+            ticked: r.record!.tickedItemIds.includes(i.id),
+          })),
+        };
+      });
+    },
     /* ===== end agent4-audits-day-end ===== */
 
     /* ===== mock reads: agent5-admin-shell (only this agent edits between these markers) ===== */
