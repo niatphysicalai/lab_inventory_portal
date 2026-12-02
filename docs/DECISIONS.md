@@ -180,3 +180,29 @@ Product-owner selections at approval: **D-015 custom auth confirmed** (not Bette
      - **Lab history:** `labsService.history` added.
   8. **Database pool:** an `error` listener so a dropped idle connection can't crash the server.
   9. **Test runner:** Vitest `maxWorkers: 6`.
+
+## D-027 — Security hardening (security audit phase)
+- Date: 2026-12-02 · Proposed by: application security engineer role (main session, Opus 5.5), with an independent static review by the `security-engineer` subagent · The product owner approved all four fix groups (S1, S3–S4, S5–S8, S9–S10) on 2026-12-02.
+- Decisions applied:
+  1. **Two database logins (S1):**
+     - migrations run as the owner (`MIGRATION_DATABASE_URL`);
+     - the app runs as `lab_portal_app`, with no UPDATE, DELETE or TRUNCATE on append-only tables and no ownership;
+     - `db:migrate` re-applies `db/roles/restricted-app-role.sql`, which was rewritten because the old script failed.
+     - Replit support is TD-05.
+  2. **Sign-in throttling (S3):**
+     - the client IP comes only from `TRUSTED_PROXY_HOPS` trusted proxies (default 0);
+     - attempts are serialized per email with an advisory lock;
+     - after 5 failures, a progressive delay of 1 to 60 s replaces the 15-minute lockout;
+     - change-password allows 5 wrong attempts per 15 minutes.
+     - All values are engineering defaults pending Q-42.
+  3. **Request bodies (S4):** streamed with a hard byte limit; route-level `permission` checked before any body is read.
+  4. **Security headers (S5):** CSP (`'unsafe-inline'` scripts still needed; a nonce-based CSP is a follow-up), X-Frame-Options DENY, Referrer-Policy same-origin, Permissions-Policy (camera self), HSTS on https.
+  5. **Smaller fixes (S6–S10):**
+     - a malformed cookie counts as no session;
+     - logs never include error messages or query parameters (`safeErrorDetail`);
+     - photos are `no-store`;
+     - evidence photos must belong to the uploader and are used once;
+     - dev seed needs `ALLOW_DEV_SEED=1`;
+     - migration `0002`: one active Central Manager;
+     - the unused server-side sign-in path is disabled.
+- Open: **S2 backups (TD-04)** and the production photo store (TD-03). The module is **not release-ready** until both are done.

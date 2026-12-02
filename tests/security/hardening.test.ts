@@ -312,7 +312,7 @@ describe('S9 evidence binding and S10 single Central Manager, dev seed opt-in', 
             PATH: process.env.PATH ?? '',
             DATABASE_URL: 'postgres://nobody@127.0.0.1:1/none',
             ...extra,
-          },
+          } as unknown as NodeJS.ProcessEnv, // a minimal env on purpose (no NODE_ENV)
           encoding: 'utf8',
         },
       );

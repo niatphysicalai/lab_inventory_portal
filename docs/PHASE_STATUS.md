@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| Current milestone | Milestone 2 — Central Manager module (UI/UX audit stage) |
-| Current phase | **UI/UX and accessibility audit** — complete, **stopped after presenting results** |
-| Responsible agent | Senior UX Auditor role, performed by the main Claude Code session (Opus 5.5), the same session that built the UI (not independent; stated in the audit). No subagent invoked. |
-| Approval status | **UI/UX audit: results presented; product owner approved the accessibility, layout and efficiency fixes (applied and verified); the 4 High content issues H1–H4 were left out of scope and remain open.** Integration: awaiting review; D-026 decisions given 2026-12-02 (database, mock scope), engineering items proposed.** API and authentication: awaiting review; D-025 product decisions given 2026-12-02, engineering items proposed.** Backend: awaiting review; D-024 product decisions given 2026-12-02, engineering items proposed.** Database foundation: awaiting review; D-023 proposed. CM frontend: awaiting review; D-022 and CA-01 – CA-15 proposed. CM design treated as approved when the frontend phase was assigned. Architecture D-006 – D-020 **approved by the product owner 2026-12-01** (custom auth confirmed; production photo driver deferred). D-021 recorded at initialization. Product analysis is still awaiting review. **Next phase not assigned.** |
+| Current milestone | Milestone 2 — Central Manager module (security audit stage) |
+| Current phase | **Application security audit** — complete, **stopped after reporting findings**. **Not release-ready** (S2 backups, TD-03 photo store) |
+| Responsible agent | Application Security Engineer role, performed by the main Claude Code session (Opus 5.5), plus one independent read-only static review by the `security-engineer` subagent (Opus 5.5) that actually ran. |
+| Approval status | **Security audit: the product owner approved all fix groups (S1, S3–S10); fixed and verified; S2 backups open (release blocker); D-027.** UI/UX audit: results presented; product owner approved the accessibility, layout and efficiency fixes (applied and verified); the 4 High content issues H1–H4 were left out of scope and remain open.** Integration: awaiting review; D-026 decisions given 2026-12-02 (database, mock scope), engineering items proposed.** API and authentication: awaiting review; D-025 product decisions given 2026-12-02, engineering items proposed.** Backend: awaiting review; D-024 product decisions given 2026-12-02, engineering items proposed.** Database foundation: awaiting review; D-023 proposed. CM frontend: awaiting review; D-022 and CA-01 – CA-15 proposed. CM design treated as approved when the frontend phase was assigned. Architecture D-006 – D-020 **approved by the product owner 2026-12-01** (custom auth confirmed; production photo driver deferred). D-021 recorded at initialization. Product analysis is still awaiting review. **Next phase not assigned.** |
 | Review status | Not reviewed |
 | Last updated | 2026-12-02 |
 
@@ -79,7 +79,17 @@
 - After: axe 2 → 0 violations; no horizontal scroll or overflow at any viewport; targeted checks 9/9; `npm run verify` 250/250 and build.
 - Docs: `docs/audits/{UI_UX_AUDIT,ACCESSIBILITY_AUDIT,VISUAL_REGRESSION}.md`, `docs/audits/screenshots/`.
 
+### Application security audit (2026-12-02)
+- Findings: 0 Critical, 2 High (S1 fixed: the app login could alter history, and the restricted-role script was broken; **S2 open: backups**), 3 Medium (S3 throttling, S4 unbounded bodies, S5 headers: fixed), 5 Low (S6–S10: fixed), dev-only advisories (accepted).
+- Verified:
+  - 26 security regression tests (`tests/security/*`) and 5 real-PostgreSQL tests (incl. `restricted-role`), all passing;
+  - live headers and restricted-role operation on the dev server;
+  - Edge pages under the CSP: no violations;
+  - `npm run verify` 276/276 and build.
+- Docs: `docs/audits/{SECURITY_AUDIT,AUTHORIZATION_MATRIX,DATA_INTEGRITY_AUDIT}.md`. Decision D-027.
+
 ## Pending tasks
+- **Release blockers:** S2 backups (TD-04) with a restore drill; production photo store (TD-03); confirm Replit supports the restricted role (TD-05) and the proxy hop count (`TRUSTED_PROXY_HOPS`).
 - **Decide on H1–H4** (open UI/UX issues; fixes are small and listed in the audit).
 - **Integration review by the product owner.** Next (not started): security review, QA conversion of the E2E scripts, deployment readiness (TD-03 photo driver before first deployment).
 - **API and authentication review by the product owner.** Next phase (not started): frontend integration (switch `src/data-access` and the `/cm` page guard to the real services and API).

@@ -26,7 +26,7 @@ const EnvSchema = z
       .default(5 * 1024 * 1024),
     APP_TIMEZONE: z.string().default('Asia/Kolkata'),
     /**
-     * Number of reverse proxies in front of the app that append to X-Forwarded-For (e.g. 1 on Replit).
+     * Number of reverse proxies in front of the app that append to X-Forwarded-For (to be confirmed for Replit before deploying).
      * 0 (default) = trust no client IP header; per-IP sign-in limits are then not applied (security audit S3).
      */
     TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),

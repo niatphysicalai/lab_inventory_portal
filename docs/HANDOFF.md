@@ -18,6 +18,31 @@ Newest entry first. Every agent and every phase ends with an entry in this forma
 
 ---
 
+### 2026-12-02 — Application security audit — Application Security Engineer role (main session, Opus 5.5) + independent `security-engineer` subagent (read-only review, actually ran)
+- Summary: reviewed authentication, authorization, input handling, inventory integrity and history protection. Dynamic attacks ran against the real routes on throwaway databases and real PostgreSQL. All product-owner-approved fixes are applied and verified. **Not release-ready: S2 backups open.**
+- Files created:
+  - `tests/security/{attacks,hardening}.test.ts`;
+  - `tests/db/{restricted-role.test.ts,shared-cm.ts}`;
+  - `db/migrations/0002_one_active_central_manager.sql` (+ meta);
+  - `docs/audits/{SECURITY_AUDIT,AUTHORIZATION_MATRIX,DATA_INTEGRITY_AUDIT}.md`.
+- Files modified:
+  - **Database:** `db/roles/restricted-app-role.sql` (rewritten), `src/server/db/migrate.ts` (owner login + grants), `src/server/db/schema/access.ts` (one-active-CM index), `src/server/db/seed/cli.ts` (opt-in).
+  - **Auth:** `src/server/auth/sign-in.ts` (atomic, delay-based throttle; change-password limit), `src/server/repositories/access/auth-records.ts` (`lockKey`, `lastFailureAt`).
+  - **HTTP:** `src/server/http/{handler,endpoints,runtime}.ts` (streamed limits, permission-before-body, trusted-proxy IP, safe cookies, safe logs, photo no-store).
+  - **Services:** `src/server/services/shared/{errors,command}.ts`, `src/server/services/movement/{shared,shipments-service}.ts`, `src/server/repositories/read/photos.ts`.
+  - **Config:** `src/server/config/env.ts` (`TRUSTED_PROXY_HOPS`), `src/data-access/service-source.ts` (sign-in path disabled), `next.config.ts` (headers), `vitest.config.ts` (`tests/security` included; db files run serially), `.env.example`.
+  - **Tests:** `tests/db/{concurrency,services-concurrency}.test.ts` (reuse the CM), `tests/integration/api/api-helpers.ts`.
+  - **Docs:** `docs/database/MIGRATION_GUIDE.md`, DECISIONS (D-027), PHASE_STATUS, this file.
+  - **Local only (untracked):** `.env.local` now has `MIGRATION_DATABASE_URL` (owner) and `DATABASE_URL` (`lab_portal_app`), plus `ALLOW_DEV_SEED=1`.
+  - **Development database:** migration 0002 applied as owner; role `lab_portal_app` created with grants. Your data is unchanged.
+- Tests and actual results:
+  - `npm run verify`: Prettier ✔, ESLint ✔, tsc ✔, Vitest **276 passed** (24 files), `next build` ✔;
+  - real PostgreSQL `--project db`: **5/5** on a fresh test database and on a re-run;
+  - Edge under the CSP: 11 screens plus a drawer and search, no violations;
+  - live: headers present; dev server connected only as `lab_portal_app`; sign-in, Home, page and sign-out OK.
+- Open: S2 backups (TD-04); TD-03 photo store; TD-05 Replit restricted role; Replit proxy hop count; nonce-based CSP (S12); dev-tool advisories (S11).
+- Status: **Complete, stopped after reporting findings.**
+
 ### 2026-12-02 — UI/UX and accessibility audit — Senior UX Auditor role (main session, Opus 5.5; not independent; no subagent invoked)
 - Summary: audited the integrated Central Manager app in a real browser (Edge) at 1280/1366/1440/1920. The product owner approved the accessibility, layout and efficiency fixes; the 4 High content issues (H1–H4) were left open by choice. All approved fixes were verified in a second full inspection plus targeted checks.
 - Files created:
