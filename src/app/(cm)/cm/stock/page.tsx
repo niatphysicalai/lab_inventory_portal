@@ -1,33 +1,34 @@
-import { Boxes, Plus, Send } from 'lucide-react';
+import { Boxes, Plus, Send, Upload } from 'lucide-react';
 import type { Metadata } from 'next';
-import { INVENTORY_STATUSES, INVENTORY_STATUS_LABEL, StockListQuery } from '@/contracts';
+import { INVENTORY_STATUSES, INVENTORY_STATUS_LABEL } from '@/contracts';
 import { getDataSource } from '@/data-access/server';
+import { CENTRAL_STORE, StockGroupsQuery } from '@/data-access/views-stock';
 import { formatCount } from '@/client/format';
-import { first, parseQuery, type RawSearchParams } from '@/client/search-params';
-import { StockTable } from '@/app/(cm)/cm/stock/StockTable';
+import { parseQuery, type RawSearchParams } from '@/client/search-params';
+import { StockFilters } from '@/app/(cm)/cm/stock/StockFilters';
+import { StockGroupsTable } from '@/app/(cm)/cm/stock/StockGroupsTable';
 import { LinkButton } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { FilterSelect, SearchField, Toolbar } from '@/components/ui/ListToolbar';
+import { SearchField, Toolbar } from '@/components/ui/ListToolbar';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
 
 export const metadata: Metadata = { title: 'Stock' };
 
-/** S-04 Stock: every item, where it is and who is responsible (FR-07). One row per tracked quantity. */
+/**
+ * S-04 Stock (FR-07), grouped by product (CM refinement). One row per product with totals; the breakdown lists
+ * every allocation with its quantity, place, exact status and the one responsible person.
+ */
 export default async function StockPage({
   searchParams,
 }: {
   searchParams: Promise<RawSearchParams>;
 }) {
   const sp = await searchParams;
-  const central = first(sp.labId) === 'central';
-  const query = parseQuery(StockListQuery, central ? { ...sp, labId: undefined } : sp);
+  const query = parseQuery(StockGroupsQuery, sp);
   const data = getDataSource();
-  const [stock, labs] = await Promise.all([
-    data.listStock({ ...query, central }),
-    data.listLabOptions(),
-  ]);
-  const filtered = Boolean(query.q || query.labId || query.status || central);
+  const [stock, labs] = await Promise.all([data.listStockGroups(query), data.listLabOptions()]);
+  const total = stock.page.total;
   return (
     <>
       <PageHeader
@@ -35,45 +36,56 @@ export default async function StockPage({
         description="Every item, where it is and who is responsible."
         actions={
           <>
-            <LinkButton icon={Send} href="/cm/send">
-              Send to lab
+            <LinkButton icon={Send} href="/cm/send?source=central">
+              Send from Central Store
             </LinkButton>
-            <LinkButton variant="primary" icon={Plus} href="/cm/stock/upload">
+            <LinkButton icon={Upload} href="/cm/stock/upload">
+              Upload stock
+            </LinkButton>
+            <LinkButton variant="primary" icon={Plus} href="/cm/stock/upload?tab=one">
               Add stock
             </LinkButton>
           </>
         }
       />
-      <Toolbar
-        count={`${formatCount(stock.page.total)} ${stock.page.total === 1 ? 'row' : 'rows'}`}
-      >
-        <SearchField label="Search stock" placeholder="Search name or serial number" />
-        <FilterSelect
-          label="Lab"
-          param="labId"
-          options={[
-            { value: 'central', label: 'Central store' },
-            ...labs
-              .filter((l) => l.lifecycle !== 'DEACTIVATED')
-              .map((l) => ({ value: l.id, label: l.name })),
-          ]}
+      <Toolbar count={`${formatCount(total)} ${total === 1 ? 'item' : 'items'}`}>
+        <SearchField
+          label="Search stock"
+          placeholder="Search item name, serial or tag"
+          className="max-w-full"
         />
-        <FilterSelect
-          label="Status"
-          param="status"
-          options={INVENTORY_STATUSES.map((s) => ({ value: s, label: INVENTORY_STATUS_LABEL[s] }))}
+        <StockFilters
+          locations={[
+            { value: CENTRAL_STORE, label: 'Central Store' },
+            ...labs.map((l) => ({
+              value: l.id,
+              label: l.name,
+              ...(l.lifecycle === 'ACTIVE' ? {} : { hint: 'Not active' }),
+            })),
+          ]}
+          statuses={INVENTORY_STATUSES.map((s) => ({ value: s, label: INVENTORY_STATUS_LABEL[s] }))}
         />
       </Toolbar>
+      <p className="mb-3 text-sm text-ink-2">
+        <strong className="font-medium text-ink">Available</strong> counts units With Central
+        Manager in the Central Store and units In lab. Units reserved for a student or a transfer,
+        handed over, with a student, returned, in transit or flagged are not available. Open an item
+        to see each quantity, its status and who is responsible.
+      </p>
       {stock.data.length ? (
-        <StockTable
+        <StockGroupsTable
           key={JSON.stringify(sp)}
-          rows={stock.data}
-          caption={`Stock${filtered ? ', filtered' : ''}`}
+          groups={stock.data}
+          filtered={stock.filtered}
+          caption={`Stock by item${stock.filtered ? ', filtered' : ''}`}
         />
       ) : (
-        <EmptyState icon={Boxes} title={filtered ? 'No items match these filters' : 'No stock yet'}>
-          {filtered
-            ? 'Clear the search or choose another lab or status.'
+        <EmptyState
+          icon={Boxes}
+          title={stock.filtered ? 'No items match these filters' : 'No stock yet'}
+        >
+          {stock.filtered
+            ? 'Clear the search or choose another location or status.'
             : 'Upload stock to start.'}
         </EmptyState>
       )}

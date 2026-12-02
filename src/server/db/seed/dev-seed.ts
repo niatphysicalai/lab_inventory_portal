@@ -1,5 +1,5 @@
 /**
- * DEVELOPMENT SEED ONLY. Loads the fictional fixtures (src/mocks/fixtures.ts: 40 campus labs, staff, stock in all
+ * DEVELOPMENT SEED ONLY. Loads the fictional fixtures (src/mocks/fixtures.ts: five demo campus labs (D-029), staff, stock in all
  * nine statuses, shipments, transfers, audits, day-end, history) into PostgreSQL inside ONE transaction, so every
  * constraint and the commit-time quantity-conservation check apply to the whole data set.
  * Never run against production: the CLI refuses NODE_ENV=production.
@@ -95,6 +95,10 @@ export async function seedDevelopmentData(
     for (const part of chunk(f.items)) {
       await tx.insert(items).values(part.map((i) => ({ ...i, createdAt: dd(i.createdAt) })));
     }
+    // Photos before shipment lines (flag photos) and history lines.
+    for (const part of chunk(f.photos)) {
+      await tx.insert(photos).values(part.map((p) => ({ ...p, createdAt: dd(p.createdAt) })));
+    }
     if (f.studentRequests.length) {
       await tx.insert(studentRequests).values(
         f.studentRequests.map((r) => ({
@@ -139,9 +143,6 @@ export async function seedDevelopmentData(
       .values(
         f.shipments.flatMap((s) => s.lines.map((l) => ({ ...l, receivedAt: d(l.receivedAt) }))),
       );
-    for (const part of chunk(f.photos)) {
-      await tx.insert(photos).values(part.map((p) => ({ ...p, createdAt: dd(p.createdAt) })));
-    }
     // Audit lines can only be added before submission (trigger), so audits go in open and are submitted after.
     await tx
       .insert(audits)

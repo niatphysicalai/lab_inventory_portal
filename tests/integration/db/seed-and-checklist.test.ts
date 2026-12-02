@@ -15,12 +15,12 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => close());
 
-describe('development seed (40 fictional campuses)', () => {
+describe('development seed (five fictional campuses, D-029)', () => {
   it('loads every fixture through all constraints, triggers and the commit-time quantity check', async () => {
     const hash = await hashPassword('dev-password-for-tests');
     const result = await seedDevelopmentData(db, { centralManagerPasswordHash: hash });
-    expect(result.labs).toBe(40);
-    expect((await db.select({ n: count() }).from(labs))[0]?.n).toBe(40);
+    expect(result.labs).toBe(5);
+    expect((await db.select({ n: count() }).from(labs))[0]?.n).toBe(5);
     const mismatched = await db.execute(sql`
       select i.id from items i left join allocations a on a.item_id = i.id
       group by i.id, i.total_quantity having coalesce(sum(a.quantity), 0) <> i.total_quantity`);

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createMockDb } from '@/mocks/fixtures';
 import { createMockDataSource } from '@/mocks/mock-source';
-import type { MockDb } from '@/mocks/db';
+import { mockId, type MockDb } from '@/mocks/db';
 
 let db: MockDb;
 let source: ReturnType<typeof createMockDataSource>;
@@ -12,6 +12,57 @@ beforeEach(() => {
   db = createMockDb();
   source = createMockDataSource(db);
 });
+
+/**
+ * TEST-ONLY simulation of other roles' steps: the five demo campuses are all Active (D-029), so a hand-back is
+ * not in the fixtures. Here Jaipur Lab begins closing and its Lab Associate ships three shelf allocations back.
+ */
+function closingLabWithHandback(d: MockDb) {
+  const lab = d.labs.find((l) => l.name === 'Jaipur Lab')!;
+  lab.lifecycle = 'CLOSING';
+  lab.closingStartedAt = new Date().toISOString();
+  lab.version += 1;
+  const shelf = d.allocations.filter((a) => a.labId === lab.id && a.status === 'IN_LAB');
+  const serialIds = new Set(d.items.filter((i) => i.serialOrTag).map((i) => i.id));
+  const picks = [
+    ...shelf.filter((a) => !serialIds.has(a.itemId)).slice(0, 2),
+    shelf.find((a) => serialIds.has(a.itemId))!,
+  ];
+  const id = mockId('ship', 0xfff00);
+  const now = new Date().toISOString();
+  for (const a of picks)
+    Object.assign(a, { status: 'IN_TRANSIT', shipmentId: id, version: a.version + 1 });
+  d.shipments.push({
+    id,
+    kind: 'LAB_HANDBACK',
+    state: 'IN_TRANSIT',
+    fromLabId: lab.id,
+    toLabId: null,
+    createdById: lab.labAssociateId!,
+    senderId: lab.labAssociateId!,
+    transferRequestId: null,
+    note: null,
+    createdAt: now,
+    shippedAt: now,
+    completedAt: null,
+    version: 1,
+    lines: picks.map((a, k) => ({
+      id: mockId('line', 0xfff00 + k),
+      shipmentId: id,
+      itemId: a.itemId,
+      allocationId: a.id,
+      quantitySent: a.quantity,
+      quantityAccepted: 0,
+      quantityFlagged: 0,
+      receivedById: null,
+      receivedAt: null,
+      flagReason: null,
+      flagNote: null,
+      flagPhotoId: null,
+    })),
+  });
+  return lab;
+}
 
 describe('mock data source: commands behave like the API contract', () => {
   it('refuses a second lab for the same college', async () => {
@@ -77,6 +128,7 @@ describe('mock data source: commands behave like the API contract', () => {
   });
 
   it('requires accepted + flagged to equal what was sent on a hand-back', async () => {
+    closingLabWithHandback(db);
     const s = db.shipments.find((x) => x.kind === 'LAB_HANDBACK')!;
     const line = s.lines[0]!;
     const r = await source.receiveShipment(
@@ -92,6 +144,7 @@ describe('mock data source: commands behave like the API contract', () => {
   });
 
   it('accepts a hand-back: CM becomes responsible, flagged part stays with the sender, the lab stays Closing while it still holds items', async () => {
+    closingLabWithHandback(db);
     const s = db.shipments.find((x) => x.kind === 'LAB_HANDBACK')!;
     const sender = s.senderId;
     const [first, ...rest] = s.lines;
@@ -141,7 +194,7 @@ describe('mock data source: commands behave like the API contract', () => {
   });
 
   it('deactivates a closing lab when the CM accepts the last item it held', async () => {
-    const lab = db.labs.find((l) => l.lifecycle === 'CLOSING')!;
+    const lab = closingLabWithHandback(db);
     // Simulate the other roles' steps directly in the fixture data (test-only): the lab now holds only the hand-back.
     db.allocations = db.allocations.filter((a) => a.labId !== lab.id || a.status === 'IN_TRANSIT');
     const s = db.shipments.find((x) => x.kind === 'LAB_HANDBACK' && x.fromLabId === lab.id)!;

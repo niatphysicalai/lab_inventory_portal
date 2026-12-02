@@ -630,6 +630,95 @@ export function createMockDataSource(
     /* ===== end agent1-home ===== */
 
     /* ===== mock reads: agent2-stock (only this agent edits between these markers) ===== */
+    /** Minimal test double of the grouped Stock read; same grouping and matching rules as the service. */
+    async listStockGroups(query) {
+      type View = import('@/data-access/views-stock').StockGroupView;
+      type Place = import('@/data-access/views-stock').StockPlaceView;
+      const q = query.q?.trim().toLowerCase();
+      const page = Number(query.page ?? 1);
+      const pageSize = Number(query.pageSize ?? 25);
+      const keyOf = (it: Item) =>
+        it.serialOrTag === null
+          ? `item:${it.id}`
+          : `serial:${it.name.trim().replace(/\s+/g, ' ').toLowerCase()}|${it.unitCostPaise}`;
+      const placeOf = (id: UUID | null): Place => {
+        const l = lab(id);
+        return l ? { kind: 'LAB', id: l.id, name: l.name } : { kind: 'CENTRAL' };
+      };
+      const matches = (a: Allocation, it: Item) => {
+        if (q && !it.name.toLowerCase().includes(q) && !contains(it.serialOrTag, q)) return false;
+        if (query.location === 'central') {
+          if (a.labId !== null && !(a.status === 'IN_TRANSIT' && a.destinationLabId === null))
+            return false;
+        } else if (
+          query.location &&
+          a.labId !== query.location &&
+          a.destinationLabId !== query.location
+        )
+          return false;
+        return !query.status || a.status === query.status;
+      };
+      const groups = new Map<string, View>();
+      for (const a of db.allocations) {
+        const it = item(a.itemId) as Item;
+        const key = keyOf(it);
+        const holder = user(a.responsibleUserId) as User;
+        const moving = a.status === 'IN_TRANSIT';
+        const g = groups.get(key) ?? {
+          key,
+          name: it.name,
+          unitCostPaise: it.unitCostPaise,
+          serialized: it.serialOrTag !== null,
+          itemId: it.serialOrTag === null ? it.id : null,
+          totalQuantity: 0,
+          availableQuantity: 0,
+          locationCount: 0,
+          matchingQuantity: 0,
+          allocationCount: 0,
+          matchedBySerial: false,
+          allocations: [],
+        };
+        groups.set(key, g);
+        g.totalQuantity += a.quantity;
+        g.allocationCount += 1;
+        if (a.status === 'WITH_CENTRAL_MANAGER' || a.status === 'IN_LAB')
+          g.availableQuantity += a.quantity;
+        if (!matches(a, it)) continue;
+        g.matchingQuantity += a.quantity;
+        if (q && contains(it.serialOrTag, q)) g.matchedBySerial = true;
+        g.allocations.push({
+          allocationId: a.id,
+          itemId: it.id,
+          serialOrTag: it.serialOrTag,
+          quantity: a.quantity,
+          status: a.status,
+          place: placeOf(moving ? a.destinationLabId : a.labId),
+          from: moving ? placeOf(a.labId) : null,
+          to: moving || a.status === 'RESERVED_FOR_TRANSFER' ? placeOf(a.destinationLabId) : null,
+          responsible: { id: holder.id, name: holder.name, role: holder.role },
+          version: a.version,
+        });
+      }
+      for (const a of db.allocations) {
+        const g = groups.get(keyOf(item(a.itemId) as Item)) as View;
+        const where = a.status === 'IN_TRANSIT' ? a.destinationLabId : a.labId;
+        (g as View & { places?: Set<string> }).places ??= new Set();
+        (g as View & { places: Set<string> }).places.add(where ?? 'central');
+      }
+      const rows = [...groups.values()]
+        .map(({ places, ...g }: View & { places?: Set<string> }) => ({
+          ...g,
+          locationCount: places?.size ?? 0,
+        }))
+        .filter((g) => g.allocations.length > 0)
+        .sort((x, y) => x.name.toLowerCase().localeCompare(y.name.toLowerCase()));
+      const total = rows.length;
+      return {
+        data: rows.slice((page - 1) * pageSize, page * pageSize),
+        page: { page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) },
+        filtered: Boolean(q || query.location || query.status),
+      };
+    },
     /* ===== end agent2-stock ===== */
 
     /* ===== mock reads: agent3-movement (only this agent edits between these markers) ===== */
