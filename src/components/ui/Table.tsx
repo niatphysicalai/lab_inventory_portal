@@ -21,7 +21,8 @@ export function Table({
     <div
       className={cn(
         // The wrapper scrolls sideways only when a table truly cannot fit; the page never does.
-        'max-w-full min-w-0 overflow-x-auto rounded-md border border-line bg-surface',
+        // relative: keeps absolutely positioned children (sr-only labels) inside the scroll container.
+        'relative max-w-full min-w-0 overflow-x-auto rounded-md border border-line bg-surface',
         stickyHeader && 'max-h-[calc(100dvh-240px)] overflow-y-auto',
         className,
       )}

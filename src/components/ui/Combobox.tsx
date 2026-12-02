@@ -182,8 +182,10 @@ export function Combobox({
           }
         }}
         className={cn(
-          'inline-flex h-[34px] w-full min-w-0 items-center justify-between gap-2 rounded-sm border border-line-strong bg-surface px-2.5 text-left text-base text-ink',
+          'inline-flex h-[34px] max-w-full min-w-0 items-center justify-between gap-2 rounded-sm border border-line-strong bg-surface px-2.5 text-left text-base text-ink',
           'focus:border-accent focus:ring-2 focus:ring-accent focus:outline-none disabled:bg-subtle disabled:text-ink-disabled',
+          // Full width by default; a width class from the caller wins (both would otherwise conflict).
+          !/(^|\s)w-/.test(className ?? '') && 'w-full',
           invalid && 'border-danger-fg',
           className,
         )}

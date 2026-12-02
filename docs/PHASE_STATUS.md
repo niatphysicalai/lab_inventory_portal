@@ -3,13 +3,19 @@
 | Field | Value |
 |---|---|
 | Current milestone | Milestone 2 — Central Manager module (**final review complete; awaiting product-owner sign-off**) |
-| Current phase | **Central Manager release review** — complete, **stopped**. Classification: **Ready for sign-off with documented limitations** for the CM milestone as a base for the next role; **not** a production release (blockers RB-1 to RB-5 in `docs/release/CENTRAL_MANAGER_RELEASE_REPORT.md`). Lab Associate work must not start until the product owner approves. Deployment readiness: prepared, not committed or deployed. QA: paused before browser and performance runs |
-| Responsible agent | Principal Product Reviewer role (main session, Opus 5.5), plus an independent `final-product-reviewer` subagent (Opus 5.5) that actually ran: 88 requirements, `docs/reviews/final-cm-independent-review.md` |
+| Current phase | **CM refinement (UI/UX, five-campus data, Requests, Send to lab, Audits / Day-End split)** — complete on branch `feature/cm-refinement`, **stopped**, awaiting product-owner review. Not pushed, not merged into `main`, not deployed. Decisions D-029 |
+| Responsible agent | Orchestrator (main session, Opus 5.5) + five subagents that actually ran in git worktrees: Agent 1 Home (Sonnet), Agent 2 Stock + seed (Opus), Agent 3 Send + Requests (Opus), Agent 4 Audits + Day-End (Sonnet), Agent 5 Labs, People, shell, design system (Sonnet). Antigravity was not used by Claude Code |
 | Approval status | **Deployment readiness: product owner decisions 2026-12-02 (D-028): Replit App Storage for photos; our own migrations on the Replit production database before Publish; fix CI typecheck; repository to be made private by the product owner. Awaiting deployment review.** **Security audit: the product owner approved all fix groups (S1, S3–S10); fixed and verified; S2 backups open (release blocker); D-027.** UI/UX audit: results presented; product owner approved the accessibility, layout and efficiency fixes (applied and verified); the 4 High content issues H1–H4 were left out of scope and remain open.** Integration: awaiting review; D-026 decisions given 2026-12-02 (database, mock scope), engineering items proposed.** API and authentication: awaiting review; D-025 product decisions given 2026-12-02, engineering items proposed.** Backend: awaiting review; D-024 product decisions given 2026-12-02, engineering items proposed.** Database foundation: awaiting review; D-023 proposed. CM frontend: awaiting review; D-022 and CA-01 – CA-15 proposed. CM design treated as approved when the frontend phase was assigned. Architecture D-006 – D-020 **approved by the product owner 2026-12-01** (custom auth confirmed; production photo driver deferred). D-021 recorded at initialization. Product analysis is still awaiting review. **Next phase not assigned.** |
 | Review status | Not reviewed |
-| Last updated | 2026-12-02 |
+| Last updated | 2026-12-03 |
 
 ## Completed tasks
+### CM refinement (2026-12-02/03)
+- D-029 (product-owner overrides): Central Store fulfilment of requests, immutable shipment note, College ID removed from Create lab (nullable `college_key`, SSO mapping pending), Requests rename, Audits / Day-End split, Replace action removed, five-campus seed, Antigravity review-only.
+- Migration `0003_cm_refinement`; shared `Combobox`, `NotificationBadge`, `Card`, `Tooltip`, `Disclosure`; shared request classification `src/domain/movement/fulfilment.ts`.
+- Pages: Home dashboard (7 components), grouped Stock with expandable breakdown, Send to lab (Location → Items → Review, both movement types, note), Requests (Waiting / Decided / Movements in progress + review page), Audits, Day-End Checklist, Labs, People, sidebar with badges.
+- Fixed: session timestamps used the DB clock (time-of-day test failure); sr-only header labels escaping table scroll containers; body min-width lowered 1024 → 768 px.
+- Verified: `npm run verify` 332/332 + build; five-campus seed on real PostgreSQL 17; 26/26 live integration checks; 6 viewports × 19 pages with no page-level horizontal overflow at 800–1920 px.
 ### Initialization (2026-12-01)
 - Workspace inspected; PRD read; git initialised (no commits); `CLAUDE.md`, coordination docs and 13 agent definitions created.
 

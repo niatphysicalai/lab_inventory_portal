@@ -77,7 +77,8 @@
     color-scheme: light;
   }
   body {
-    min-width: 1024px; /* desktop-only product (PRD §1, §11) */
+    /* Desktop browser product (PRD §1, §11): layouts adapt down to compact windows; no phone layouts. */
+    min-width: 768px;
     background: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);

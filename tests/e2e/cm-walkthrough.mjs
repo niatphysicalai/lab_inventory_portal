@@ -67,13 +67,13 @@ const routes = [
   '/cm/send',
   '/cm/send?tab=open',
   '/cm/incoming',
-  '/cm/transfers',
+  '/cm/requests',
   '/cm/transfers?tab=decided',
   '/cm/transfers?tab=progress',
   '/cm/transfers/new',
   '/cm/problems',
   '/cm/audits',
-  '/cm/audits?tab=day-end',
+  '/cm/day-end',
   '/cm/settings/checklist',
 ];
 for (const r of routes) {
@@ -244,7 +244,7 @@ if (await page.locator('tbody a').count()) {
   );
 
 // --- Transfers: decline needs note; go ahead starts transfer ---
-await go('/cm/transfers');
+await go('/cm/requests');
 const waitingCount = await page.getByRole('button', { name: 'Decline' }).count();
 if (waitingCount >= 2) {
   await page.getByRole('button', { name: 'Decline' }).first().click();
@@ -258,7 +258,7 @@ if (waitingCount >= 2) {
   await page.waitForSelector('text=Request declined.');
   ok('request declined + toast', true);
 } else log('SKIP  decline: fewer than 2 waiting requests left in this server');
-await go('/cm/transfers');
+await go('/cm/requests');
 if (await page.getByRole('link', { name: 'Go ahead' }).count()) {
   await page.getByRole('link', { name: 'Go ahead' }).first().click();
   await page.waitForURL('**/cm/transfers/new?request=**');
@@ -363,7 +363,7 @@ if (await thumb.count()) {
   );
   await page.keyboard.press('Escape');
 }
-await go('/cm/audits?tab=day-end&status=not-closed');
+await go('/cm/day-end?status=open');
 ok('day-end not-closed filter', (await page.locator('tbody tr').count()) > 0);
 
 // --- Keyboard: skip link and "/" shortcut ---

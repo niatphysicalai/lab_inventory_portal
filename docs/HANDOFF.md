@@ -18,6 +18,28 @@ Newest entry first. Every agent and every phase ends with an entry in this forma
 
 ---
 
+### 2026-12-03 — CM refinement — Orchestrator (main session, Opus 5.5) + 5 worktree subagents (Agents 1/4/5 Sonnet, Agents 2/3 Opus; all actually ran)
+- **Summary:** CM UI/UX and workflow refinement per the product owner's brief, on `feature/cm-refinement`. Foundation (D-029, migration 0003, contracts, Combobox, fulfilment rule) first; five agents in parallel with fixed file ownership; merged without conflicts; integration fixes by the orchestrator.
+- **Files created (main):** `db/migrations/0003_cm_refinement.sql`; `src/components/ui/{Combobox,NotificationBadge,Card,Tooltip,Disclosure}.tsx`; `src/domain/movement/fulfilment.ts`; `src/data-access/views-{home,stock,movement,audits}.ts`; `src/server/services/overview/dashboard-service.ts`; `src/server/services/stock/stock-groups-service.ts`; `src/server/services/movement/movement-reads-service.ts`; `src/server/repositories/read/{dashboard,audits-day-end}.ts`; routes `cm/requests/**`, `cm/day-end/**`, `cm/_home/**`, `cm/send/load-stock.ts`, `cm/stock/StockGroupsTable.tsx`; tests `fulfilment`, `dashboard`, `movement-d029`, `audits-day-end`, `stock-groups`, `shell-primitives`; screenshots `docs/audits/screenshots/cm-refinement/`.
+- **Files modified (main):** contracts (shipments, transfers, labs, entities), schema (access, movement), services (shipments, transfers, shared, labs, monitoring), `src/mocks/fixtures.ts` (five campuses), dev seed, Sidebar, Table, Modal, PageHeader, ListToolbar, `globals.css`, CM layout, Home, Stock, Send, Incoming, Transfers (redirects), Audits, Labs, People, `session.ts`, e2e route strings.
+- **Decisions:** D-029 (accepted by the product owner in session).
+- **Tests run and actual results:**
+  - `npm run verify`: format, lint, typecheck clean; 32 files, 332/332 tests; production build OK.
+  - Seed on real PostgreSQL 17 (`lab_portal_refine`): 5 labs, 25 people, 46 items, 119 allocations, 297 history lines; commit-time conservation check passed.
+  - Live checks through `/api/v1` + pages: 26/26 (Central Store shipment with note, idempotent repeat, request fulfilment + badge, transfer reservation and responsibility, same-campus refusal, lab creation without College ID + duplicate refusal, day-end pages).
+  - Viewports 1920/1440/1366/1280/1024/900 (+800): no page-level horizontal overflow after fixes; no 404s.
+  - Lab Associate ship / accept 18 / flag 2: verified by service test fixtures only (`movement-d029.test.ts`), never through the UI.
+- **Unresolved / for the product owner:**
+  - No hand-back in the dev seed (only a Closing lab can ship one; all five labs Active) — Incoming is empty in the demo.
+  - Q-09 (must Closing labs close their day?), Q-02 (problems never resolve, so the Problems badge never decreases).
+  - Removed text "how these are handled is awaiting a product decision" from the lab deactivation summary (Agent 5); the underlying question is still open.
+  - Manual e2e scripts (`tests/e2e/*.mjs`) assume the old 40-lab data and screens: outdated, not run.
+  - Hydration warning on the global search input comes from the browser (`caret-color` injected), not app code.
+  - Dev-only Next.js indicator appears only under `next dev`.
+- **Dependencies for next step:** product-owner review of the refined CM module; decision on a Closing lab in the demo data.
+- **Manual verification:** migrate + seed a fresh DB (`npm run db:migrate`, `ALLOW_DEV_SEED=1 npm run db:seed`), sign in as the dev Central Manager; Send to lab → Central Store → Hyderabad → 20 Arduino Uno R4 with a note → confirm; check Stock (Arduino breakdown), Requests › Movements, Home recent activity; open Requests › Waiting › Chennai to see Central Store vs campus availability; create a lab without a College ID.
+- **Status:** Complete. Stopped for product-owner review.
+
 ### 2026-12-02 — Central Manager release review — Principal Product Reviewer role (main session, Opus 5.5) + independent `final-product-reviewer` subagent (Opus 5.5, actually ran)
 - **Summary:** independent review of the CM milestone against the PRD (PDF text extraction) and the code.
   - **Classification:** **Ready for sign-off with documented limitations**, as the base for the next role. **Not** a production release.

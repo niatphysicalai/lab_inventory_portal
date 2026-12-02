@@ -24,22 +24,19 @@ export default async function HomePage() {
   return (
     <>
       <PageHeader title="Home" description={`${formatDate(d.today)} · IST · ${overview}`} />
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-        <TransferRequestsCard
-          total={d.transferRequests.total}
-          items={d.transferRequests.items}
-          className="lg:col-span-2"
-        />
-        <ProblemsCard total={d.problems.total} items={d.problems.items} />
-        <StockRequestsCard
-          total={d.stockRequests.total}
-          items={d.stockRequests.items}
-          className="lg:col-span-2"
-        />
-        <IncomingCard total={d.incoming.total} items={d.incoming.items} />
-        <YesterdayCard data={d.yesterday} />
-        <LabOperationsCard ops={d.labOperations} />
-        <RecentActivityCard entries={d.recent} />
+      {/* Two independent columns so cards of different heights never leave gaps. Actionable work first. */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <TransferRequestsCard total={d.transferRequests.total} items={d.transferRequests.items} />
+          <StockRequestsCard total={d.stockRequests.total} items={d.stockRequests.items} />
+          <RecentActivityCard entries={d.recent} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <ProblemsCard total={d.problems.total} items={d.problems.items} />
+          <IncomingCard total={d.incoming.total} items={d.incoming.items} />
+          <LabOperationsCard ops={d.labOperations} />
+          <YesterdayCard data={d.yesterday} />
+        </div>
       </div>
     </>
   );
