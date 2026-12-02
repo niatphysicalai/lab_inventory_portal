@@ -1,0 +1,152 @@
+/**
+ * The Central Manager data-access interface.
+ *
+ * Screens depend ONLY on these interfaces. Implemented by `src/data-access/service-source.ts` (application
+ * services, integration phase); `src/mocks/**` implements them only for tests. (Reads: services; commands: the
+ * `/api/v1` client) without touching visual components. Method names mirror docs/architecture/API_CONTRACTS.md §9.
+ */
+import type {
+  ApiList,
+  AssignLabStaffRequest,
+  AuditDetail,
+  AuditListQuery,
+  AuditSummary,
+  ChecklistQuery,
+  ChecklistVersion,
+  CreateItemRequest,
+  CreateLabRequest,
+  CreateShipmentRequest,
+  CreateStaffRequest,
+  CreateStaffResponse,
+  DayEndQuery,
+  DeactivateStaffRequest,
+  DeclineTransferRequestRequest,
+  HistoryLineView,
+  ImportResult,
+  Item,
+  ItemDetail,
+  Lab,
+  LabDetail,
+  LabLifecycleCommand,
+  LabListQuery,
+  LabSummary,
+  ListQuery,
+  PhotoUploadResponse,
+  ProblemListQuery,
+  ProblemView,
+  ReceiveShipmentRequest,
+  SessionUser,
+  Shipment,
+  ShipmentListQuery,
+  SignInRequest,
+  StaffListQuery,
+  StaffSummary,
+  StartTransferRequest,
+  StockRow,
+  TransferRequestListQuery,
+  UpdateChecklistRequest,
+  UpdateLabRequest,
+  UpdateStaffRequest,
+  UUID,
+} from '@/contracts';
+import type {
+  CommandResult,
+  CorrectItemRequest,
+  DayEndRowView,
+  HomeView,
+  ImportPreview,
+  LabOption,
+  ReceiveResult,
+  ShipmentSummaryView,
+  ShipmentView,
+  StaffDetailView,
+  StockQueryView,
+  StudentLogView,
+  TransferRequestView,
+} from '@/data-access/views';
+
+export interface CentralManagerReads {
+  getSessionUser(sessionToken: string | undefined): Promise<SessionUser | null>;
+  getHome(): Promise<HomeView>;
+  listLabs(query: LabListQuery): Promise<ApiList<LabSummary>>;
+  listLabOptions(): Promise<LabOption[]>;
+  getLab(id: UUID): Promise<LabDetail | null>;
+  listStaff(query: StaffListQuery): Promise<ApiList<StaffSummary>>;
+  getStaff(id: UUID): Promise<StaffDetailView | null>;
+  listStock(query: StockQueryView): Promise<ApiList<StockRow>>;
+  getItem(id: UUID): Promise<ItemDetail | null>;
+  listItemHistory(id: UUID, query: ListQuery): Promise<ApiList<HistoryLineView>>;
+  /** CA-15: history lines involving a lab (design S-02b History tab). */
+  listLabHistory(labId: UUID, query: ListQuery): Promise<ApiList<HistoryLineView>>;
+  listShipments(query: ShipmentListQuery): Promise<ApiList<ShipmentSummaryView>>;
+  getShipment(id: UUID): Promise<ShipmentView | null>;
+  listTransferRequests(query: TransferRequestListQuery): Promise<ApiList<TransferRequestView>>;
+  getTransferRequest(id: UUID): Promise<TransferRequestView | null>;
+  listProblems(query: ProblemListQuery): Promise<ApiList<ProblemView>>;
+  listAudits(query: AuditListQuery): Promise<ApiList<AuditSummary>>;
+  getAudit(id: UUID): Promise<AuditDetail | null>;
+  getChecklist(query: ChecklistQuery): Promise<ChecklistVersion | null>;
+  listDayEnd(query: DayEndQuery): Promise<DayEndRowView[]>;
+  getStudentLog(id: UUID): Promise<StudentLogView | null>;
+  /** Calendar day in the app timezone (Asia/Kolkata, TD-09) as 'YYYY-MM-DD'. */
+  today(): string;
+}
+
+/** Every mutating command takes an idempotency key (API_CONTRACTS §6). */
+export interface CentralManagerCommands {
+  signIn(input: SignInRequest): Promise<CommandResult<{ user: SessionUser; sessionToken: string }>>;
+  createLab(input: CreateLabRequest, key: string): Promise<CommandResult<Lab>>;
+  updateLab(id: UUID, input: UpdateLabRequest, key: string): Promise<CommandResult<Lab>>;
+  assignLabStaff(id: UUID, input: AssignLabStaffRequest, key: string): Promise<CommandResult<Lab>>;
+  deactivateLab(id: UUID, input: LabLifecycleCommand, key: string): Promise<CommandResult<Lab>>;
+  reactivateLab(id: UUID, input: LabLifecycleCommand, key: string): Promise<CommandResult<Lab>>;
+  createStaff(input: CreateStaffRequest, key: string): Promise<CommandResult<CreateStaffResponse>>;
+  updateStaff(
+    id: UUID,
+    input: UpdateStaffRequest,
+    key: string,
+  ): Promise<CommandResult<StaffSummary>>;
+  deactivateStaff(
+    id: UUID,
+    input: DeactivateStaffRequest,
+    key: string,
+  ): Promise<CommandResult<StaffSummary>>;
+  previewStockImport(
+    file: { name: string; text: string },
+    key: string,
+  ): Promise<CommandResult<ImportPreview>>;
+  importStock(
+    file: { name: string; text: string },
+    destinationLabId: UUID | undefined,
+    key: string,
+  ): Promise<CommandResult<ImportResult>>;
+  createItem(input: CreateItemRequest, key: string): Promise<CommandResult<Item>>;
+  correctItem(id: UUID, input: CorrectItemRequest, key: string): Promise<CommandResult<Item>>;
+  createShipment(input: CreateShipmentRequest, key: string): Promise<CommandResult<Shipment>>;
+  receiveShipment(
+    id: UUID,
+    input: ReceiveShipmentRequest,
+    key: string,
+  ): Promise<CommandResult<ReceiveResult>>;
+  declineTransferRequest(
+    id: UUID,
+    input: DeclineTransferRequestRequest,
+    key: string,
+  ): Promise<CommandResult<TransferRequestView>>;
+  startTransfer(input: StartTransferRequest, key: string): Promise<CommandResult<Shipment>>;
+  updateChecklist(
+    input: UpdateChecklistRequest,
+    key: string,
+  ): Promise<CommandResult<ChecklistVersion>>;
+  uploadPhoto(
+    file: { name: string; type: string; size: number },
+    step: 'FLAG',
+    key: string,
+  ): Promise<CommandResult<PhotoUploadResponse>>;
+}
+
+export type CentralManagerDataSource = CentralManagerReads &
+  CentralManagerCommands & {
+    /** Identifies the implementation: 'api' in the app; 'mock' only in tests. */
+    readonly kind: 'mock' | 'api';
+  };

@@ -1,0 +1,48 @@
+/** Borrowing module (shared foundation for the Student and Instructor milestones): student requests. */
+import { sql } from 'drizzle-orm';
+import { check, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { labs, users } from '@/server/db/schema/access';
+import { requestStatusEnum } from '@/server/db/schema/enums';
+import { items } from '@/server/db/schema/inventory';
+
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+
+/** FR-12/13. Reason required; Instructor note required on rejection. */
+export const studentRequests = pgTable(
+  'student_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    studentId: uuid('student_id')
+      .notNull()
+      .references(() => users.id),
+    labId: uuid('lab_id')
+      .notNull()
+      .references(() => labs.id),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => items.id),
+    quantity: integer('quantity').notNull(),
+    reason: text('reason').notNull(),
+    status: requestStatusEnum('status').notNull().default('WAITING'),
+    instructorId: uuid('instructor_id').references(() => users.id),
+    decisionNote: text('decision_note'),
+    createdAt: ts('created_at').notNull().defaultNow(),
+    decidedAt: ts('decided_at'),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    index('student_requests_lab_status_idx').on(t.labId, t.status),
+    index('student_requests_student_idx').on(t.studentId),
+    check('student_requests_quantity_positive', sql`${t.quantity} > 0`),
+    check('student_requests_reason_present', sql`length(trim(${t.reason})) > 0`),
+    check(
+      'student_requests_reject_has_note',
+      sql`${t.status} <> 'REJECTED' or length(trim(coalesce(${t.decisionNote}, ''))) > 0`,
+    ),
+    check(
+      'student_requests_decided_at',
+      sql`${t.status} in ('WAITING', 'CANCELLED') or ${t.decidedAt} is not null`,
+    ),
+    check('student_requests_version_positive', sql`${t.version} >= 1`),
+  ],
+);

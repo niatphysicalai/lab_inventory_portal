@@ -1,0 +1,845 @@
+# EXTRACTED TEXT OF 'Lab Inventory Portal — PRD.pdf' (pdftotext -layout, converted to UTF-8)
+# The PDF in the repo root is AUTHORITATIVE. This copy exists so sessions without PDF tooling can read the PRD.
+# WARNING: table layouts on PDF pages 3-4 (status table) and 13-14 (screens table) are garbled by extraction.
+# Reconstructed versions are in docs/PROJECT_CONTEXT.md and must be verified against the PDF (OPEN_QUESTIONS Q-14).
+# The amount '5,000' in FR-16/W6/§12 is Indian Rupees (₹); the symbol was lost in extraction.
+# Arrow symbols (→) in the "Normal/Transfer/Lab deactivation path" lines and bullet glyphs were dropped by extraction.
+
+Lab Inventory Portal -- PRD
+
+Lab Inventory Portal -- PRD
+
+ D ec 1, 2026 · P SM
+A browser-based portal that shows where every lab item is and who is responsible for it.
+Everything in this document is approved. Build it as written.
+
+1. Overview
+
+Purpose. The organisation runs about 40 robotics labs. Items move between the Central
+Manager, the labs and students. This portal gives one clear record of where every item is
+and who is responsible for it.
+How it works, in simple terms. Think of a library. A book is on the shelf, in the librarian's
+care, or issued to a student. Lab items work the same way:
+
+     Every item has one holder and one status at any time.
+     An item moves to a new holder only when that person accepts it.
+     Every hand-over leaves a permanent record, with a photo where required.
+Main goal. The Central Manager opens the portal and sees what each lab has, who holds
+each item, and what is missing.
+Users. Central Manager, Lab Associate, Instructor and Student (section 3). Everyone uses
+the portal in a web browser on a computer. There is no mobile app and no phone-specific
+design.
+How the organisation is arranged
+     Central Lab: the Central Manager.
+     Campus Labs: one per college, each with a Lab Associate and an Instructor. The
+     students of that college use that lab.
+Setup order. The portal is set up in three steps: (1) campus lab setup, (2) lab staff setup,
+(3) central stock setup. See workflow W1.
+
+2. What is included and what is not
+
+Included
+     Sign-in: staff with email and password, students through NxtWave SSO.
+     Labs: create, edit, assign people, deactivate and reactivate. Labs are never deleted.
+     Staff accounts managed by the Central Manager. Student accounts created
+     automatically from NxtWave SSO.
+     Stock upload and stock viewing.
+
+                                                                                                                                                                                                                                            Page 1 of 20
+Lab Inventory Portal -- PRD
+
+     Shipments from the Central Manager to a lab, accepted by the Lab Associate.
+     Student requests with a reason, Instructor approval, hand-over and return, with
+     photos.
+     Transfers between labs, decided by the Central Manager, with two-step hand-over.
+     Audits on any day the Lab Associate selects, covering items in the lab and items held
+     by students.
+     Day-end checklist that the Central Manager can edit.
+     A home screen for each role showing pending work.
+     A permanent history of every change of hands.
+
+Not included
+
+     Buying, vendors, prices and procurement.
+     Issue tickets.
+     Live screen updates (screens refresh when the page loads).
+     A second approval after the Instructor.
+     Fines or penalties.
+     Charts, analytics and reports beyond the home screens.
+     Mobile app or phone layouts.
+     Email, WhatsApp or SMS messages.
+     Barcode or QR scanning.
+     Students raising transfer requests.
+     Editing of student profiles.
+
+3. Roles
+
+Each person has one role and sees only what that role needs.
+
+Role                         What they do                         What they can see
+                                                                  All labs, stock and history
+Central Manager (1           Creates labs and staff accounts.
+person)                      Uploads stock and ships it to labs.
+                             Decides transfers. Deactivates and
+                             reactivates labs. Edits the day-end
+                             checklist. Monitors every lab.
+
+                                                                  Page 2 of 20
+Lab Inventory Portal -- PRD
+
+Role                         What they do                           What they can see
+
+Lab Associate (1 per         Accepts shipments. Hands items to      Own lab only
+lab)                         students and takes them back, with
+                             photos. Ships and accepts
+                             transfers. Runs audits. Closes the
+                             day-end checklist. Hands all items
+                             back to the Central Manager when
+                             a lab is deactivated. Not a technical
+                             person.
+
+Instructor (1 per 4 to       Approves or rejects student            Assigned labs only
+5 labs)                      requests for the labs they look
+                             after.
+
+Student (many per            Browses the lab's stock. Requests      Own college's lab, own
+lab)                         items with a reason. Accepts and       requests, own items
+                             returns items. Views their own SSO
+                             details and history.
+
+Access rules
+
+     A person sees and changes only what their role and lab allow. The system checks this
+     on every request.
+     Role and lab come from the account, never from anything the person types.
+     Only the Central Manager creates staff accounts and assigns people to labs.
+     Students reach the portal through the NxtWave learning portal and see only their own
+     college's lab.
+
+4. Item status and responsibility
+
+Every item has one status and one responsible person. The sender stays responsible until
+the receiver accepts. Every screen, alert and history line uses these status names.
+
+Status                       Where the item is  Who is responsible  What moves it on
+With Central                 Central store      Central Manager
+Manager                                                             Central Manager sends
+                             Moving between     The sender          it to a lab (In transit)
+In transit                   places
+                                                                    Receiver accepts (In lab,
+                                                                    or With Central
+                                                                    Manager) or flags
+                                                                    (Flagged)
+
+                                                                                            Page 3 of 20
+Lab Inventory Portal -- PRD
+
+Status                       Where the item is      Who is responsible     What moves it on
+In lab                       On the lab shelf       Lab Associate
+                                                                           Request approved
+Reserved for                 In the lab, set aside  Lab Associate          (Reserved for student);
+student                      for one student        Lab Associate          transfer started
+Handed over                                         Student                (Reserved for transfer);
+                             With the student,                             lab handed back (In
+With student                 not yet accepted                              transit)
+
+                             Student's hands                               Lab Associate hands it
+                                                                           over (Handed over)
+Returned                     Coming back, not       Student
+                             yet accepted                                  Student accepts (With
+Reserved for                                                               student)
+transfer                     In the source lab,     Source Lab Associate
+                             chosen for another                            Student chooses Return
+Flagged                      lab                                           (Returned)
+
+                             Reported missing or    The sender, until the  Lab Associate accepts
+                             damaged on receipt     Central Manager        (In lab)
+                                                    decides
+                                                                           Source Lab Associate
+                                                                           ships it (In transit)
+
+                                                                           Central Manager
+                                                                           decides what to do
+
+Rules for every status change
+     Items move only in the steps above. No step can be skipped.
+     Only the person named in the last column can make the change.
+     Every change creates one history line.
+     Items that are Reserved for student, Handed over, With student or Returned cannot
+     be moved to another lab.
+
+Normal path: With Central Manager  In transit  In lab  Reserved for student 
+Handed over  With student  Returned  In lab.
+Transfer path: In lab  Reserved for transfer  In transit  In lab (other lab).
+
+Lab deactivation path: In lab  In transit  With Central Manager.
+
+                                                                           Page 4 of 20
+Lab Inventory Portal -- PRD
+
+5. Features
+
+Each feature says who uses it, what happens, the rules, and how a tester checks it. A
+photo is added from the computer's camera or by choosing an image file.
+
+Access, labs and people
+
+FR-01 Sign in (everyone)
+     Students sign in through NxtWave SSO. Staff sign in with email and password.
+     After sign-in the person lands on their home screen and sees only what their role
+     allows.
+     A deactivated account cannot sign in.
+     Check: a Lab Associate cannot open another lab's stock. A Student cannot open
+     Central Manager screens. A deactivated person cannot sign in.
+
+FR-02 Create and edit labs (Central Manager)
+     The Central Manager enters lab name, college and location, and saves the lab. The Lab
+     Associate and Instructor are created next (FR-04) and assigned to the lab.
+     The college is the link to students: the lab is matched to the college ID or name that
+     NxtWave SSO provides.
+     Any detail or assigned person can be changed at any time.
+     There is one lab per college. One Lab Associate per lab. One Instructor can look after
+     several labs.
+     Check: a lab can be created first and its Lab Associate and Instructor assigned
+     afterwards. Students of that college see the lab's stock with no manual step.
+
+FR-03 Deactivate and reactivate a lab (Central Manager, Lab Associate)
+Labs are never deleted. A lab is either Active or Deactivated, and the Central Manager can
+see both kinds in the Labs list.
+
+     The Central Manager chooses Deactivate on a lab. The lab shows as Closing.
+     Items With student must be returned first. Deactivation cannot finish while any item
+     is with a student.
+     The Lab Associate ships every item In lab back to the Central Manager (status In
+     transit).
+     The Central Manager checks the items and accepts each one. Anything missing or
+     damaged is flagged and stays with the Lab Associate.
+     When the Central Manager has accepted every item, the lab becomes Deactivated.
+     Its history stays viewable.
+
+                                                                                                                                                                                                                                            Page 5 of 20
+Lab Inventory Portal -- PRD
+
+     A Deactivated lab has no stock, no open requests, and students see a message that
+     the lab is not active.
+     The Central Manager can reactivate a lab at any time. Stock is then shipped to it again
+     in the normal way (FR-08).
+     Check: a lab cannot become Deactivated while it still holds items or has items with
+     students. The Central Manager's acceptance of the last item is what deactivates it.
+FR-04 Staff accounts (Central Manager)
+     The Central Manager adds a person with name, email and role (Lab Associate or
+     Instructor), and can edit or deactivate them.
+     Each email is used once. Accounts are deactivated, never deleted, so history keeps
+     the person's name.
+     When a Lab Associate is replaced, the Central Manager assigns the new person and
+     reassigns the old person's items and tasks.
+     Check: a duplicate email is refused. A deactivated person's history is still visible.
+FR-05 Student accounts and profile (system, Student)
+     A student's account is created automatically the first time they sign in through
+     NxtWave SSO. The Central Manager never adds students.
+     SSO provides the student's name, email or ID, and college ID and name. The college ID
+     or name links the student to their lab.
+     The student can open My profile to see these details. They are display only. A student
+     cannot edit them.
+     A student sees only their own college's lab. If the college has no active lab, the
+     student sees an empty stock and a short message.
+     Check: no screen lets a student change their details. A student never sees another
+     college's lab.
+
+Stock
+
+FR-06 Upload stock (Central Manager)
+     The Central Manager uploads a spreadsheet or adds one item at a time. The system
+     checks every row and lists problems row by row.
+     Name, quantity and unit cost are required. Other columns, such as serial or tag
+     number, are optional.
+     A repeated serial or tag number is refused. Nothing is saved until every row is valid.
+     The Central Manager may pick a destination lab, which sends the items straight to
+     shipment (FR-08). Otherwise they stay With Central Manager.
+
+                                                                                                                                                                                                                                            Page 6 of 20
+Lab Inventory Portal -- PRD
+
+     Check: a file with a missing name saves nothing and shows the row. A valid file creates
+     the items.
+FR-07 View and correct stock (Central Manager; Lab Associate, Instructor and Student
+for their lab)
+     The list shows name, quantity, lab, status and holder, and can be searched. The Central
+     Manager can also filter by lab.
+     Students see only items that are In lab.
+     The Central Manager can correct an item. Every correction is written to history.
+     Check: a Student does not see an item that is still In transit.
+
+Moving items
+
+FR-08 Ship stock to a lab (Central Manager)
+     The Central Manager picks items and quantity that are With Central Manager, picks a
+     lab, and sends. Items become In transit and the Central Manager stays responsible.
+     The Lab Associate of that lab sees them under Incoming.
+     Check: after sending, the Central Manager is still shown as responsible. Other labs do
+     not see the shipment.
+
+FR-09 Receive items (receiving Lab Associate, or Central Manager when a lab hands
+items back)
+
+     For each item the receiver chooses Accept, or Flag as missing or damaged with a note.
+     A photo on a flag is optional. For items sent in quantity, the receiver enters how many
+     were accepted and the rest are flagged.
+     Accepted items become In lab (or With Central Manager) and the receiver becomes
+     responsible.
+     Flagged items stay with the sender. The Central Manager decides what to do and
+     sees them in Problems.
+     Check: accepted plus flagged equals the quantity sent. A student sees an item only
+     after it is accepted.
+FR-10 Ask for a transfer (Lab Associate)
+     A Lab Associate can ask the Central Manager to move items to their lab by entering
+     the items, how many, and why.
+     A request moves nothing. Students cannot raise transfer requests.
+     Check: the request appears in the Central Manager's pending list and no item status
+     changes.
+FR-11 Decide and send a transfer (Central Manager, both Lab Associates)
+
+                                                                                                                                                                                                                                            Page 7 of 20
+Lab Inventory Portal -- PRD
+
+     The Central Manager can start a transfer on their own or from a request. They decline
+     a request with a note, or open the supplying lab's stock, choose Move, pick the
+     receiving lab and send.
+     Items become Reserved for transfer. The source Lab Associate packs them and marks
+     them shipped (In transit).
+     The receiving Lab Associate accepts or flags each item (FR-09).
+     The source Lab Associate stays responsible until the receiver accepts.
+     Check: only the Central Manager can start a transfer. Items that are with a student
+     cannot be moved.
+
+Borrowing
+
+FR-12 Request an item (Student)
+
+     The Student picks an In lab item, enters how many and a reason, and submits. The
+     reason is required.
+     The request goes to the lab's Instructor as Waiting for approval. The Student can
+     cancel until it is approved.
+     There is no limit on items or requests. A Student can request any quantity up to what
+     is In lab. There is no fixed borrowing period.
+     Check: a request without a reason cannot be submitted. A request reserves nothing
+     until approved.
+FR-13 Approve or reject a request (Instructor)
+
+     The Instructor sees requests from students of their assigned labs, reads the reason,
+     and chooses Approve or Reject. A rejection needs a short note the Student can see.
+     On approval the item is set aside for the Student and the Lab Associate sees it under
+     Ready to hand over.
+     Only the Instructor approves. There is no second approval. If the Instructor does not
+     respond, the request stays waiting.
+     Check: an Instructor cannot see or decide requests from other labs. An approved item
+     no longer shows as available to others.
+FR-14 Hand over an item (Lab Associate; Student accepts)
+
+     The Lab Associate opens Ready to hand over, adds one photo of the item and chooses
+     Hand over. The item becomes Handed over and the Lab Associate stays responsible.
+     The Student opens the request and chooses Accept. The item becomes With student
+     and the Student is responsible.
+     Check: hand-over cannot finish without a photo. The photo is saved in the item's
+     history.
+
+                                                                                                                                                                                                                                            Page 8 of 20
+Lab Inventory Portal -- PRD
+
+FR-15 Take back an item (Student; Lab Associate)
+
+     The Student chooses Return. The item becomes Returned and the Student stays
+     responsible.
+     The Lab Associate checks the item, adds one photo and chooses Accept return. The
+     item becomes In lab.
+     If the item comes back missing or damaged, the Lab Associate records it with a note
+     and photo and it shows in Problems. There is no fine.
+     Check: a return cannot be accepted without a photo. History shows the hand-over
+     and return photos together.
+
+Audit and day-end
+
+FR-16 Audit on any selected day (Lab Associate; Central Manager watches)
+An audit checks that everything the lab is responsible for is accounted for, both the items
+on the lab shelf and the items students are holding.
+
+     The Lab Associate chooses any date and starts an audit. The Central Manager can see
+     all audits.
+     The audit lists two groups: items In lab, and items With student (shown with the
+     student's name).
+     For each item the Lab Associate marks Present or Missing. For an item With student,
+     Present means the Lab Associate has confirmed with the student that they still hold
+     it.
+     An item costing more than 5,000 needs a photo to be marked Present, in both
+     groups.
+     The audit cannot be submitted while any item is unmarked. A submitted audit is saved
+     with the lab, date and name.
+     Items marked Missing appear in Problems.
+     Check: both groups appear in the audit. An item above 5,000 cannot be marked
+     Present without a photo. The Central Manager can open any lab's audits by date.
+FR-17 Day-end checklist (Lab Associate)
+
+     At the end of the day the Lab Associate ticks each item and chooses Close day. A day
+     can be closed only when every item is ticked.
+     There is one checklist per lab per day. The Lab Associate can tick items but cannot
+     change the list. One list is used for all labs.
+     Check: a closed day is saved with the date and name. The Central Manager can see
+     which labs closed their day.
+
+FR-18 Edit the checklist (Central Manager)
+
+                                                                                                                                                                                                                                            Page 9 of 20
+Lab Inventory Portal -- PRD
+
+     The Central Manager adds, renames, reorders or removes items. The change applies
+     from the next day. Closed days keep the list they used.
+     Check: a change made today does not alter a closed day. A Lab Associate cannot open
+     checklist settings.
+
+Overview, alerts and records
+
+FR-19 Home screens and lab overview
+     After sign-in each person sees a short list of pending work. Each line opens the
+     screen where the work is done.
+     Central Manager: transfer requests to decide, flagged items, labs closing, labs that
+     have not closed the day.
+     Lab Associate: incoming shipments, items ready to hand over, returns to accept,
+     transfers to ship, today's checklist, and items to hand back if the lab is closing.
+     Instructor: requests waiting for approval.
+     Student: own requests and their status, items held.
+     The Central Manager's Labs screen lists every lab, Active or Deactivated, with its Lab
+     Associate, Instructor, item count and latest audit date. Opening a lab shows each
+     item's holder and status.
+     Check: the Central Manager can find any item and its holder in no more than three
+     clicks from the home screen.
+
+FR-20 Item history (everyone within their access)
+     Every shipment, acceptance, flag, hand-over, return, transfer, audit result and stock
+     correction creates a history line with date and time, who did it, from whom, to whom,
+     the status change, and any photo or note.
+     History cannot be edited or deleted by anyone. History and photos are kept with no
+     end date.
+     A Student sees only their own history. Lab Associate and Instructor see their lab. The
+     Central Manager sees all.
+
+FR-21 Student log (Student; Lab Associate and Instructor for their students; Central
+Manager)
+
+     My items shows what a Student holds now and what they borrowed before, with
+     dates, status and photos. No scores or penalties.
+     A Student cannot see another student's log.
+FR-22 Problems list (Central Manager)
+
+                                                                                                                                                                                                                                          Page 10 of 20
+Lab Inventory Portal -- PRD
+
+     Problems shows items flagged on receipt, marked Missing in an audit, or returned
+     missing or damaged, each with the lab, item, who reported it and when. Each line
+     opens the item's history.
+     The portal shows the problem and the Central Manager decides what to do.
+
+6. Workflows
+
+Each workflow lists the steps in order. The person named at the start of a step is the only
+person who can do it.
+W1. Set up a lab
+
+  1. Campus lab setup. Central Manager creates each campus lab with name, college and
+     location.
+
+  2. Lab staff setup. Central Manager creates the Lab Associate and Instructor accounts
+     and assigns them to the lab. Students of that college then sign in through NxtWave
+     SSO, and their accounts are created and linked to the lab automatically.
+
+  3. Central stock setup. Central Manager uploads the stock. Items are With Central
+     Manager until they are shipped to a lab (W2).
+
+W2. Add stock and send it to a lab
+  1. Central Manager uploads the stock file. Items are With Central Manager.
+  2. Central Manager picks items and a lab and sends. Items are In transit and the Central
+     Manager is still responsible.
+  3. Lab Associate accepts each item or flags it as missing or damaged.
+  4. Accepted items become In lab and the Lab Associate is responsible. Flagged items
+     stay with the Central Manager. Students can now see the accepted items.
+
+W3. Student borrows an item
+  1. Student picks an item and sends a request with a reason.
+  2. Instructor approves or rejects. If rejected, the Student sees the note and the
+     workflow ends.
+  3. Lab Associate sees the approved request, adds a photo and hands the item over.
+  4. Student accepts. The item is With student and the Student is responsible.
+
+W4. Student returns an item
+  1. Student chooses Return. The Student stays responsible.
+  2. Lab Associate checks the item, adds a photo and accepts the return.
+  3. The item is In lab and the Lab Associate is responsible again.
+
+W5. Move items between labs
+
+                                                                                                                                                                                                                                          Page 11 of 20
+Lab Inventory Portal -- PRD
+
+  1. A Lab Associate may ask for items (optional). The Central Manager reviews the
+     request and declines it with a note, or goes ahead.
+
+  2. Central Manager opens the supplying lab's stock, chooses Move, picks the receiving
+     lab and sends. Items are Reserved for transfer.
+
+  3. Source Lab Associate packs and ships the items. They are In transit and the source
+     Lab Associate stays responsible.
+
+  4. Receiving Lab Associate accepts or flags each item.
+  5. Accepted items join the receiving lab and its Lab Associate becomes responsible.
+W6. Audit on a selected day
+  1. Lab Associate chooses a date and starts an audit.
+  2. The audit lists items In lab and items With student.
+  3. Lab Associate marks each item Present or Missing. Items above 5,000 need a photo
+
+     to be marked Present.
+  4. Lab Associate submits. The Central Manager sees the result, and Missing items
+
+     appear in Problems.
+W7. Day-end checklist
+
+  1. Central Manager keeps the checklist items up to date.
+  2. Lab Associate ticks each item at the end of the day and closes the day.
+  3. Central Manager sees which labs closed their day.
+W8. Deactivate a lab
+  1. Central Manager chooses Deactivate. The lab shows as Closing.
+  2. Students return any items they hold (W4). Deactivation cannot continue until none
+
+     are With student.
+  3. Lab Associate ships every item back to the Central Manager. Items are In transit.
+  4. Central Manager checks and accepts each item. Anything missing or damaged is
+
+     flagged and stays with the Lab Associate.
+  5. When every item is accepted, the lab becomes Deactivated. Its history stays viewable.
+W9. Reactivate a lab
+  1. Central Manager chooses Reactivate on a Deactivated lab. The lab is Active again and
+
+     its students can see it.
+  2. Central Manager ships stock to the lab (W2).
+W10. Replace a Lab Associate or Instructor
+  1. Central Manager creates the new account and assigns it to the lab.
+  2. Central Manager deactivates the old account. History keeps the old name.
+
+                                                                                                                                                                                                                                          Page 12 of 20
+Lab Inventory Portal -- PRD
+
+3. Central Manager reassigns the old Lab Associate's items and open tasks to the new
+   person.
+
+7. Screens and menus
+
+This lists what each screen is for, not how it looks. Everything runs in a web browser on a
+computer.
+
+Rules for the Lab Associate screens
+
+     Each screen has one main job and one main button.
+     Plain words only, using the status names in section 4. No codes or technical terms.
+     The home screen shows today's tasks first, so the Lab Associate never has to search
+     for work.
+     Before any hand-over, acceptance or submit, the screen shows what will change and
+     asks for one confirmation.
+     An error says what is wrong and what to do next.
+
+Screen                       Purpose                              Who sees it
+Sign in                      Enter the portal                     Everyone
+Home                         Pending work for the role            Everyone
+My profile                   SSO details, display only            Student
+Labs                         All labs, create, edit, deactivate,  Central Manager
+                             reactivate
+People                       Staff accounts                       Central Manager
+Stock                        Search and view items; correct       Everyone for their lab; Central
+                             an item                              Manager for all
+Upload stock                 Upload a file or add one item        Central Manager
+Item page                    Details, holder, status, history     Everyone within their access
+Send to lab                  Pick items and a lab                 Central Manager
+Incoming                     Accept or flag arriving items        Lab Associate; Central Manager
+                                                                  when a lab hands items back
+Ask for transfer             Request items for a lab              Lab Associate
+                             Review and start transfers           Central Manager
+Transfer
+requests
+
+                                                                  Page 13 of 20
+Lab Inventory Portal -- PRD
+
+Screen                       Purpose                            Who sees it
+To ship                                                         Lab Associate
+                             Items reserved for transfer or to
+Request                      hand back                          Student
+Requests to                                                     Instructor
+approve                      Request an item
+Hand over                                                       Lab Associate
+Returns                      Approve or reject student          Lab Associate
+                             requests
+My items                                                        Student; read by Lab Associate and
+                             Approved requests, with photo      Instructor for their students
+Audit                                                           Lab Associate; results seen by
+                             Accept returned items, with        Central Manager
+Day-end                      photo                              Lab Associate
+checklist
+Checklist                    What a student holds and has
+settings                     borrowed
+Problems
+                             Choose a date, mark items
+                             Present or Missing
+
+                             Tick and close the day
+
+                             Edit checklist items               Central Manager
+
+                             Flagged and missing items          Central Manager
+
+Menus
+
+     Each role has a short menu showing only its own screens.
+     Every task on the Home screen opens the screen where it is done.
+     A Student sees only Home, Stock, Request, My items and My profile.
+
+8. Information stored
+
+Information                  What it holds                      Notes
+Person                       Name, email, role, active or
+                             deactivated                        Students also hold college ID,
+Lab                                                             college name and student ID from
+                             Name, college, location, Lab       NxtWave SSO. Students cannot
+                             Associate, Instructor, Active or   edit these.
+                             Deactivated
+                                                                One lab per college. Never
+                                                                deleted.
+
+                                                                                 Page 14 of 20
+Lab Inventory Portal -- PRD
+
+Information                  What it holds                         Notes
+
+Item                         Name, quantity, unit cost, lab,       Serial or tag number and other
+                             status, holder                        columns are optional
+
+Shipment or                  Items, quantity, from, to, who sent,  Covers shipments, transfers and
+transfer                     who accepted, dates                   items handed back from a closing
+                                                                   lab
+
+Student request Student, item, quantity, reason,                   Waiting, approved, rejected,
+                            Instructor decision and note           cancelled, handed over, closed
+
+Transfer request Lab Associate, items, quantity,                   Decided by the Central Manager
+                            reason, decision and note
+
+Photo                        Image, item, step (hand-over,         One photo per step
+                             return, audit, flag), who, when
+
+Audit                        Lab, selected date, each item         Any number of audits per lab
+                             marked Present or Missing,
+                             whether the item was In lab or
+                             With student, photo where
+                             required, who submitted
+
+Checklist                    List of items and their order         Used by all labs
+
+Day-end record               Lab, date, ticked items, who closed One per lab per day
+                             it
+
+History line                 Date and time, who, item, from, to,   Cannot be edited or deleted
+                             status change, note, photo
+
+Data rules
+
+     A serial or tag number is used once.
+     Cost is held in rupees and drives the 5,000 audit rule.
+     People are deactivated, never deleted. Labs are deactivated, never deleted.
+     Every item always has one status and one holder.
+     Photos and history are kept with no end date.
+
+9. Alerts and history
+
+Alerts appear on the person's Home screen after the next page load. The portal sends no
+email, WhatsApp or SMS.
+
+                                                                                                Page 15 of 20
+Lab Inventory Portal -- PRD
+
+When this happens                           Who is alerted
+Central Manager sends items to a lab        Receiving Lab Associate
+Items are flagged on receipt                Central Manager
+Student sends a request                     Instructor
+Instructor approves a request               Student and Lab Associate
+Instructor rejects a request                Student
+Lab Associate hands over an item            Student
+Student returns an item                     Lab Associate
+Lab Associate asks for a transfer           Central Manager
+Central Manager starts a transfer           Source Lab Associate, then receiving Lab
+                                            Associate once shipped
+Central Manager starts to deactivate a lab  Lab Associate of that lab
+Lab Associate ships items back from a       Central Manager
+closing lab
+Audit submitted with Missing items          Central Manager
+
+History. Every status change creates one history line (FR-20). Nobody can edit or delete a
+history line. Each role sees only the history inside its own access.
+
+10. Unusual situations
+
+Situation                                   What the portal does
+Only part of a shipment arrives
+An item arrives damaged                     Receiver accepts what arrived. The rest is
+Two students request the same item          flagged and stays with the sender.
+Student cancels before approval
+                                            Receiver flags it with a note. A photo is
+                                            optional.
+
+                                            The first approved request reserves it. The
+                                            other student is told it is no longer available.
+
+                                            The request closes and the item is
+                                            unchanged.
+
+                                            Page 16 of 20
+Lab Inventory Portal -- PRD
+
+Situation                                   What the portal does
+
+Instructor does not respond                 The request stays waiting. It is never
+                                            approved automatically.
+
+Student keeps an item a long time           No automatic action. The item stays With
+                                            student and shows in audits.
+
+Student returns an item missing or damaged Lab Associate records it with a note and
+                                                                   photo. It shows in Problems. No fine.
+
+An item is Missing in an audit              It appears in Problems for the Central
+                                            Manager.
+
+A student's college has no lab yet          The student sees an empty stock and a short
+                                            message.
+
+A student's college lab is Deactivated      The student sees a message that the lab is
+                                            not active.
+
+Central Manager deactivates a lab that has  The portal refuses to finish deactivation until
+items With student                          those items are returned.
+
+Items handed back from a closing lab are    Central Manager flags them. They stay with
+missing or damaged                          the Lab Associate and the lab stays Closing
+                                            until resolved.
+
+Transfer destination never accepts          Items stay In transit. The source Lab
+                                            Associate stays responsible and the Central
+                                            Manager sees it as open.
+
+Lab Associate leaves or is replaced         Central Manager assigns a new person and
+                                            reassigns items and tasks.
+
+Stock file has errors                       Nothing is saved. Errors are listed by row.
+
+Same item entered twice                     Refused by serial or tag number.
+
+Two people act on the same item at once     The first action wins. The second person
+                                            sees the item has changed.
+
+Camera is blocked or fails                  The person can choose an image file instead.
+                                            If neither works, the photo step cannot
+                                            complete and the screen explains why.
+
+                                                                                    Page 17 of 20
+Lab Inventory Portal -- PRD
+
+11. Quality requirements
+
+     Easy to use. A Lab Associate with no technical background can finish daily tasks after
+     a short walk-through, using the Home screen and the screens in section 7.
+     Browser only. The portal works in a current web browser on a computer. No mobile
+     app is built and no phone layout is required.
+     Plain language. All text uses the status names in section 4 and everyday words.
+     Access control. The system checks on every request what the person's role and lab
+     allow. Hiding a menu is not enough.
+     Record keeping. History and photos cannot be changed or removed by anyone.
+     Accuracy. An item never shows two holders or two statuses. Two people cannot
+     complete the same step on the same item.
+     Photos. One photo per step. Photos must be clear enough to show the item.
+     Self-service. The Central Manager manages labs, staff and the checklist without a
+     developer.
+     Speed. Lists and screens open without noticeable waiting for about 40 labs.
+     Backups. Data and photos are backed up so a failure does not lose history.
+
+12. Completion checklist
+
+The portal is complete when a tester can tick every box.
+     The Central Manager creates a lab with its Lab Associate and Instructor (FR-02).
+     A student signs in through NxtWave SSO, gets an account automatically, sees their
+     college's lab, and cannot edit any detail on My profile (FR-05).
+     Uploading stock creates items With Central Manager, and a file with errors saves
+     nothing (FR-06).
+     A shipment stays In transit with the Central Manager responsible until the Lab
+     Associate accepts (FR-08, FR-09).
+     A student sees an item only after it is accepted into the lab (FR-07).
+     A student request needs a reason and goes only to the lab's Instructor (FR-12, FR-13).
+     Hand-over and return cannot finish without a photo, and responsibility changes only
+     when the receiver accepts (FR-14, FR-15).
+     Students have no way to raise a transfer request. A transfer starts only from the
+     Central Manager (FR-10, FR-11).
+     An audit can be started on any selected date and lists both items In lab and items
+     With student. An item above 5,000 cannot be marked Present without a photo (FR-
+     16).
+
+                                                                                                                                                                                                                                          Page 18 of 20
+Lab Inventory Portal -- PRD
+
+     The Lab Associate can tick and close the day-end checklist, and the Central Manager
+     can edit the list (FR-17, FR-18).
+     A lab can be deactivated only after every item is handed back and accepted by the
+     Central Manager, and it can be reactivated. No lab can be deleted (FR-03).
+     Every status change appears in the item's history and nobody can edit or delete a
+     history line (FR-20).
+     Each role sees only its own screens and data, and a direct link to another role's screen
+     is refused (FR-01).
+     A new Lab Associate completes a shipment acceptance, a hand-over, a return and a
+     checklist close in a browser after a short walk-through.
+
+13. Build and deployment
+
+     Development is done on local machines.
+     The finished portal is deployed on Replit.
+     Students sign in through NxtWave SSO. The college ID and college name that SSO
+     provides are used to match a student to a lab.
+     This document sets no other technology choices. The development team chooses
+     them, as long as section 11 is met.
+Must not be broken
+     One holder and one status per item.
+     The sender stays responsible until the receiver accepts.
+     Role and lab come from the account, not from user input.
+     History and photos are never editable or deletable.
+     Student SSO details are display only.
+     Labs and people are deactivated, never deleted.
+Do not build anything listed under Not included in section 2, and no status, role, screen or
+rule that is not described here. If something is not covered, ask the product owner.
+
+14. Build order
+
+The order starts from the Central Manager and the inventory. Each step can be reviewed
+when it is done. No dates are set.
+
+  1. Access and labs. Sign-in for staff and SSO students, labs, staff accounts, student
+     linking, lab deactivation and reactivation (FR-01 to FR-05).
+
+                                                                                                                                                                                                                                          Page 19 of 20
+Lab Inventory Portal -- PRD
+
+  2. Stock and shipments. Stock upload and view, shipments, receiving, item history (FR-
+     06 to FR-09, FR-20).
+
+  3. Borrowing. Requests, approval, hand-over and return with photos, student log (FR-12
+     to FR-15, FR-21).
+
+  4. Transfers. Transfer requests and transfers between labs (FR-10, FR-11).
+  5. Audit and day-end. Audits, day-end checklist and checklist editing (FR-16 to FR-18).
+  6. Overview. Home screens, lab overview, Problems list, alerts, and the Lab Associate
+
+     walk-through (FR-19, FR-22, section 9).
+
+                                                                                                                                                                                                                                          Page 20 of 20
+

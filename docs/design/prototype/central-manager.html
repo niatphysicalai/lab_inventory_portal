@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CM Prototype · Lab Portal</title>
+<meta name="description" content="Design prototype of the Central Manager experience. Sample data only. Not connected to any system.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.577.0/dist/umd/lucide.min.js"></script>
+<style>
+/* ===== Tokens (docs/design/DESIGN_TOKENS.md) ===== */
+:root{
+  --canvas:#F7F8FA;--surface:#FFFFFF;--subtle:#F2F4F7;--selected:#E9ECF1;
+  --border:#E3E6EB;--border-strong:#8A93A0;
+  --t1:#16191D;--t2:#4A5361;--t3:#667080;--tdis:#9AA2AE;
+  --accent:#2357C6;--accent-h:#1C489F;--accent-s:#EBF1FD;
+  --neutral-t:#3D4652;--neutral-b:#EEF0F3;--neutral-br:#D5DAE1;
+  --success-t:#116236;--success-b:#E7F5EC;--success-br:#B6DFC5;
+  --info-t:#1D4FA8;--info-b:#EAF1FC;--info-br:#BCD0F2;
+  --warning-t:#8A4B00;--warning-b:#FDF3E2;--warning-br:#F1D19C;
+  --reserved-t:#5B32A8;--reserved-b:#F2EDFB;--reserved-br:#D4C5F0;
+  --danger-t:#A61B1B;--danger-b:#FCECEC;--danger-br:#F2BFBF;--danger-solid:#B42318;
+  --shadow:0 8px 24px rgba(22,25,29,.12),0 1px 2px rgba(22,25,29,.08);
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);font-size:14px;line-height:20px;color:var(--t1);background:var(--canvas);min-width:1024px;font-feature-settings:"cv11" 1}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.num,.table td.num{font-variant-numeric:tabular-nums;text-align:right}
+.mono{font-family:var(--mono);font-size:12px;color:var(--t2)}
+.muted{color:var(--t2)}.faint{color:var(--t3)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.lucide{width:16px;height:16px;stroke-width:1.5;flex:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ===== Prototype banner ===== */
+.proto{background:#16191D;color:#fff;font-size:12px;line-height:16px;padding:6px 16px;display:flex;gap:16px;align-items:center}
+.proto strong{font-weight:600}.proto a{color:#BCD0F2}
+
+/* ===== Shell ===== */
+.app{display:grid;grid-template-columns:232px 1fr;height:calc(100vh - 28px)}
+.sidebar{background:var(--canvas);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:auto}
+.brand{height:52px;display:flex;align-items:center;gap:8px;padding:0 16px;font-weight:600;border-bottom:1px solid var(--border)}
+.brand-mark{width:20px;height:20px;border:1.5px solid var(--t1);border-radius:4px;display:grid;place-items:center;font-size:11px;font-weight:600}
+.nav{padding:8px;flex:1}
+.nav h2{font-size:12px;line-height:16px;font-weight:500;color:var(--t3);margin:16px 8px 4px}
+.nav a{display:flex;align-items:center;gap:10px;height:32px;padding:0 8px;margin:2px 0;border-radius:4px;color:var(--t2);font-size:13px;font-weight:500;position:relative}
+.nav a:hover{background:var(--subtle);text-decoration:none;color:var(--t1)}
+.nav a[aria-current=page]{background:var(--selected);color:var(--t1)}
+.nav a[aria-current=page]::before{content:"";position:absolute;left:-8px;top:6px;bottom:6px;width:2px;background:var(--accent);border-radius:2px}
+.nav .count{margin-left:auto;font-size:12px;font-weight:500;background:var(--neutral-b);border:1px solid var(--neutral-br);color:var(--neutral-t);border-radius:4px;padding:0 6px;line-height:18px}
+.userrow{border-top:1px solid var(--border);padding:12px 16px;font-size:13px;display:flex;gap:10px;align-items:center}
+.avatar{width:28px;height:28px;border-radius:4px;background:var(--selected);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--t2)}
+.main{display:flex;flex-direction:column;min-width:0;overflow:auto;background:var(--canvas)}
+.header{height:52px;flex:none;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:10}
+.crumbs{display:flex;gap:6px;font-size:13px;color:var(--t2);min-width:0;white-space:nowrap}
+.crumbs a{color:var(--t2)}.crumbs span[aria-current]{color:var(--t1)}
+.gsearch{margin-left:auto;position:relative;width:360px}
+.content{padding:20px 24px 48px}
+
+/* ===== Page header ===== */
+.ph{display:flex;align-items:flex-start;gap:16px;margin-bottom:16px}
+.ph h1{font-size:20px;line-height:28px;font-weight:600;letter-spacing:-.01em;margin:0;display:flex;align-items:center;gap:10px}
+.ph p{margin:2px 0 0;color:var(--t2);font-size:13px;line-height:18px}
+.ph .actions{margin-left:auto;display:flex;gap:8px;flex:none}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:4px;border:1px solid var(--border-strong);background:var(--surface);font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--subtle)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.primary:hover{background:var(--accent-h)}
+.btn.danger{background:var(--danger-solid);border-color:var(--danger-solid);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent}.btn.ghost:hover{background:var(--subtle)}
+.btn.sm{height:28px;padding:0 10px;font-size:13px}
+.btn.danger-text{color:var(--danger-t)}
+.btn[disabled]{background:var(--subtle);border-color:var(--border);color:var(--tdis);cursor:not-allowed}
+.btn.pending{pointer-events:none;opacity:.85}
+.spin{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ===== Forms ===== */
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.field label{font-size:13px;font-weight:500}
+.field .opt{color:var(--t3);font-weight:400}
+.input,.select,textarea.input{height:34px;padding:0 10px;border:1px solid var(--border-strong);border-radius:4px;background:var(--surface);width:100%}
+textarea.input{height:auto;padding:8px 10px;min-height:72px;resize:vertical}
+.input:focus,.select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-s)}
+.input[readonly]{background:var(--subtle);color:var(--t2)}
+.input.err{border-color:var(--danger-t)}
+.help{font-size:13px;line-height:18px;color:var(--t3)}
+.errtext{font-size:13px;line-height:18px;color:var(--danger-t);display:flex;gap:4px;align-items:center}
+.input.qty{width:88px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* ===== Toolbar / filters ===== */
+.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.search{position:relative;width:280px}.search svg{position:absolute;left:10px;top:9px;color:var(--t3)}
+.search .input{padding-left:32px}
+.toolbar .select{width:auto;min-width:150px}
+.toolbar .count{margin-left:auto;font-size:13px;color:var(--t2)}
+
+/* ===== Panels / tables ===== */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:6px}
+.panel-pad{padding:16px}
+.section{margin-top:24px}
+.section h2{font-size:16px;line-height:24px;font-weight:600;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.table{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--border);border-radius:6px;font-size:13px;line-height:18px}
+.table th{background:var(--subtle);text-align:left;font-size:12px;font-weight:500;color:var(--t2);height:36px;padding:0 12px;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:52px}
+.table th:first-child{border-top-left-radius:6px}.table th:last-child{border-top-right-radius:6px}
+.table td{height:44px;padding:0 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.table tr:last-child td{border-bottom:0}
+.table tbody tr.click{cursor:pointer}.table tbody tr.click:hover td{background:#FAFBFC}
+.table .sub{display:block;font-size:12px;color:var(--t3);line-height:16px}
+.table td.sel,.table th.sel{width:36px;padding-right:0}
+.table tr.hl td{background:var(--warning-b)}
+.pagination{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--t2)}
+.pagination .pages{margin-left:auto;display:flex;gap:4px}
+.pg{min-width:28px;height:28px;border:1px solid var(--border);background:var(--surface);border-radius:4px;cursor:pointer}
+.pg[aria-current=page]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.dl{display:grid;grid-template-columns:160px 1fr;gap:8px 16px;margin:0;font-size:13px}
+.dl dt{color:var(--t2)}.dl dd{margin:0}
+.strip{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--border);border-radius:6px;background:var(--surface)}
+.strip>div{padding:12px 16px;border-right:1px solid var(--border)}.strip>div:last-child{border-right:0}
+.strip .k{font-size:12px;color:var(--t2)}.strip .v{font-weight:500;margin-top:2px}
+
+/* ===== Badges ===== */
+.badge{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 6px;border-radius:4px;font-size:12px;font-weight:500;line-height:16px;border:1px solid;white-space:nowrap}
+.badge .m{font-size:11px;line-height:1}
+.tone-neutral{color:var(--neutral-t);background:var(--neutral-b);border-color:var(--neutral-br)}
+.tone-success{color:var(--success-t);background:var(--success-b);border-color:var(--success-br)}
+.tone-info{color:var(--info-t);background:var(--info-b);border-color:var(--info-br)}
+.tone-warning{color:var(--warning-t);background:var(--warning-b);border-color:var(--warning-br)}
+.tone-reserved{color:var(--reserved-t);background:var(--reserved-b);border-color:var(--reserved-br)}
+.tone-danger{color:var(--danger-t);background:var(--danger-b);border-color:var(--danger-br)}
+
+/* ===== Banners ===== */
+.banner{display:flex;gap:10px;padding:12px 16px;border:1px solid;border-left-width:3px;border-radius:6px;margin-bottom:16px;font-size:13px;line-height:18px}
+.banner strong{display:block;font-size:14px;line-height:20px;font-weight:600;margin-bottom:2px}
+.banner svg{margin-top:2px}
+.banner.danger{background:var(--danger-b);border-color:var(--danger-br);border-left-color:var(--danger-t);color:var(--t1)}.banner.danger svg{color:var(--danger-t)}
+.banner.warning{background:var(--warning-b);border-color:var(--warning-br);border-left-color:var(--warning-t)}.banner.warning svg{color:var(--warning-t)}
+.banner.info{background:var(--info-b);border-color:var(--info-br);border-left-color:var(--info-t)}.banner.info svg{color:var(--info-t)}
+.banner.success{background:var(--success-b);border-color:var(--success-br);border-left-color:var(--success-t)}.banner.success svg{color:var(--success-t)}
+
+/* ===== Tabs / stepper ===== */
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tabs a{padding:8px 0;color:var(--t2);font-weight:500;font-size:13px;border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;gap:6px;align-items:center}
+.tabs a:hover{color:var(--t1);text-decoration:none}
+.tabs a[aria-current=page]{color:var(--t1);border-bottom-color:var(--accent)}
+.stepper{display:flex;gap:8px;margin-bottom:16px;font-size:13px}
+.step{display:flex;align-items:center;gap:8px;color:var(--t3)}
+.step .n{width:22px;height:22px;border-radius:4px;border:1px solid var(--border-strong);display:grid;place-items:center;font-size:12px;font-weight:600}
+.step.on{color:var(--t1);font-weight:500}.step.on .n{background:var(--accent);border-color:var(--accent);color:#fff}
+.step.done .n{background:var(--success-b);border-color:var(--success-br);color:var(--success-t)}
+.step-sep{width:32px;height:1px;background:var(--border-strong);align-self:center}
+.two{display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start}
+.summary{position:sticky;top:72px}
+.summary h3{font-size:13px;font-weight:600;margin:0 0 8px}
+
+/* ===== Pending work ===== */
+.work a{display:grid;grid-template-columns:56px 1fr auto 16px;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);color:var(--t1)}
+.work a:last-child{border-bottom:0}.work a:hover{background:#FAFBFC;text-decoration:none}
+.work .n{font-size:20px;line-height:28px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.work .zero{color:var(--t3)}.work .zero .n{color:var(--t3);font-weight:500}
+.work .l{font-weight:500}.work .c{font-size:13px;color:var(--t2)}
+
+/* ===== Timeline ===== */
+.tl{list-style:none;margin:0;padding:0}
+.tl .day{font-size:12px;font-weight:600;color:var(--t2);padding:12px 0 6px;border-bottom:1px solid var(--border)}
+.tl li.ev{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.tl time{font-family:var(--mono);font-size:12px;color:var(--t3)}
+.tl .what{font-size:13px}
+.tl .chg{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--t2);flex-wrap:wrap}
+.tl .note{margin-top:6px;font-size:13px;color:var(--t2);border-left:2px solid var(--border);padding-left:8px}
+.tl li.target{background:var(--warning-b);margin:0 -8px;padding-left:8px;padding-right:8px}
+.thumbs{display:flex;gap:8px;margin-top:8px}
+.thumb{width:64px;height:64px;border:1px solid var(--border);border-radius:4px;background:repeating-linear-gradient(45deg,#EEF0F3 0 6px,#E5E8EC 6px 12px);display:grid;place-items:center;color:var(--t3);cursor:pointer;position:relative}
+.thumb small{position:absolute;bottom:-18px;left:0;font-size:11px;color:var(--t3);white-space:nowrap}
+
+/* ===== Blockers ===== */
+.blockers{border:1px solid var(--warning-br);border-left:3px solid var(--warning-t);background:var(--surface);border-radius:6px;margin-bottom:16px}
+.blockers header{padding:12px 16px;background:var(--warning-b);border-bottom:1px solid var(--warning-br)}
+.blockers header strong{display:block}
+.blockers .row{display:grid;grid-template-columns:1fr 64px 110px 150px;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);font-size:13px}
+.blockers .row:last-child{border-bottom:0}
+.state-x{color:var(--danger-t);display:flex;gap:4px;align-items:center;font-weight:500}
+.state-ok{color:var(--success-t);display:flex;gap:4px;align-items:center;font-weight:500}
+
+/* ===== Overlays ===== */
+.scrim{position:fixed;inset:0;background:rgba(22,25,29,.4);z-index:50;display:flex;align-items:center;justify-content:center}
+.dialog{background:var(--surface);border-radius:6px;box-shadow:var(--shadow);width:560px;max-height:80vh;display:flex;flex-direction:column}
+.dialog.sm{width:420px}
+.dialog header{padding:16px 20px 8px;font-size:16px;line-height:24px;font-weight:600}
+.dialog .body{padding:0 20px 16px;overflow:auto;font-size:13px;line-height:18px}
+.dialog footer,.drawer footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--border)}
+.drawer-scrim{position:fixed;inset:0;background:rgba(22,25,29,.25);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:480px;background:var(--surface);box-shadow:var(--shadow);z-index:41;display:flex;flex-direction:column;animation:slide .16s cubic-bezier(.2,0,0,1)}
+.drawer.form{width:560px}
+@keyframes slide{from{transform:translateX(24px);opacity:.6}}
+.drawer header{height:52px;display:flex;align-items:center;padding:0 20px;border-bottom:1px solid var(--border);font-weight:600}
+.drawer header button{margin-left:auto}
+.drawer .body{padding:20px;overflow:auto;flex:1}
+.cs{display:grid;grid-template-columns:120px 1fr;gap:8px 12px;margin:12px 0 0;padding:12px;background:var(--subtle);border:1px solid var(--border);border-radius:6px}
+.cs dt{color:var(--t2)}.cs dd{margin:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--t1);color:#fff;padding:10px 14px;border-radius:6px;box-shadow:var(--shadow);font-size:13px;z-index:60;display:flex;gap:8px;align-items:center}
+.pop{position:absolute;top:40px;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:6px;box-shadow:var(--shadow);z-index:30;max-height:360px;overflow:auto}
+.pop a{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 12px;border-bottom:1px solid var(--border);color:var(--t1);font-size:13px}
+.pop a:hover,.pop a.act{background:var(--subtle);text-decoration:none}
+.pop .r2{grid-column:1/-1;font-size:12px;color:var(--t2)}
+
+/* ===== Misc ===== */
+.empty{padding:40px;text-align:center;color:var(--t2)}.empty strong{display:block;color:var(--t1);margin:8px 0 2px}
+.drop{border:1px dashed var(--border-strong);border-radius:6px;height:120px;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;background:var(--surface);color:var(--t2);font-size:13px;cursor:pointer;width:100%}
+.drop:hover{border-color:var(--accent);background:var(--accent-s)}
+.selbar{display:flex;gap:12px;align-items:center;padding:8px 12px;background:var(--accent-s);border:1px solid var(--info-br);border-radius:6px;margin-bottom:12px;font-size:13px}
+.protoctl{display:flex;gap:8px;align-items:center;padding:8px 12px;border:1px dashed var(--border-strong);border-radius:6px;margin-bottom:16px;font-size:12px;color:var(--t2)}
+.cl{list-style:none;padding:0;margin:0}
+.cl li{display:grid;grid-template-columns:20px 28px 1fr auto;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--border);background:var(--surface)}
+.cl li:last-child{border-bottom:0}
+.cl .grip{color:var(--t3);cursor:grab}
+.cl .pos{font-size:12px;color:var(--t3);font-variant-numeric:tabular-nums}
+.cl .ops{display:flex;gap:2px}
+.iconbtn{width:28px;height:28px;display:grid;place-items:center;border:0;background:transparent;border-radius:4px;cursor:pointer;color:var(--t2)}
+.iconbtn:hover{background:var(--subtle);color:var(--t1)}.iconbtn[disabled]{color:var(--tdis);cursor:not-allowed;background:none}
+.signin{min-height:100%;display:grid;place-items:center}
+.kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--border);border-radius:3px;padding:0 4px;color:var(--t3);position:absolute;right:8px;top:8px;background:var(--surface)}
+</style>
+</head>
+<body>
+<div class="proto" role="note"><strong>Design prototype</strong><span>Sample data only. Not connected to any system. Actions only change what's on this screen.</span><span style="margin-left:auto">Spec: docs/design/SCREEN_SPECIFICATIONS.md</span><a href="#/sign-in">View sign-in</a></div>
+<div id="root"></div>
+<div id="overlay"></div>
+<div id="toasts" aria-live="polite"></div>
+<script>
+"use strict";
+/* ---------------- Sample data (fictional) ---------------- */
+const ME = { name: "Anjali Menon", role: "Central Manager" };
+const STATUS = {
+  WCM:["With Central Manager","neutral","●"], TRANSIT:["In transit","warning","→"], LAB:["In lab","success","●"],
+  RSTU:["Reserved for student","reserved","◆"], HANDED:["Handed over","warning","→"], WSTU:["With student","info","●"],
+  RET:["Returned","warning","←"], RTRF:["Reserved for transfer","reserved","◆"], FLAG:["Flagged","danger","▲"] };
+const LIFE = { ACTIVE:["Active","success"], CLOSING:["Closing","warning"], DEACTIVATED:["Deactivated","neutral"] };
+const labs = [
+  { id:"hyd", name:"Hyderabad Lab", college:"Hyderabad Institute of Technology", loc:"Gachibowli, Hyderabad", life:"ACTIVE", la:"Ravi Kumar", ins:"Dr. S. Prakash", items:412, audit:"28 Nov 2026", closed:true },
+  { id:"pune", name:"Pune Lab", college:"Pune College of Engineering", loc:"Hinjewadi, Pune", life:"CLOSING", la:"Meena Iyer", ins:"Dr. A. Kulkarni", items:20, audit:"25 Nov 2026", closed:false },
+  { id:"blr", name:"Bengaluru Lab", college:"Bengaluru Technical University", loc:"Whitefield, Bengaluru", life:"ACTIVE", la:"Arjun Shetty", ins:"Dr. S. Prakash", items:388, audit:"30 Nov 2026", closed:true },
+  { id:"chn", name:"Chennai Lab", college:"Chennai Institute of Science", loc:"Guindy, Chennai", life:"ACTIVE", la:"Lakshmi Narayanan", ins:"Dr. R. Iyengar", items:356, audit:"26 Nov 2026", closed:false },
+  { id:"vij", name:"Vijayawada Lab", college:"Krishna Engineering College", loc:"Benz Circle, Vijayawada", life:"ACTIVE", la:null, ins:"Dr. R. Iyengar", items:0, audit:null, closed:false },
+  { id:"kochi", name:"Kochi Lab", college:"Cochin College of Technology", loc:"Kakkanad, Kochi", life:"DEACTIVATED", la:"Thomas Varghese", ins:"Dr. A. Kulkarni", items:0, audit:"12 Sep 2026", closed:null },
+  { id:"jai", name:"Jaipur Lab", college:"Rajasthan Institute of Technology", loc:"Malviya Nagar, Jaipur", life:"ACTIVE", la:"Pooja Sharma", ins:"Dr. V. Mehta", items:301, audit:"29 Nov 2026", closed:true },
+  { id:"lko", name:"Lucknow Lab", college:"Awadh Engineering College", loc:"Gomti Nagar, Lucknow", life:"ACTIVE", la:"Imran Khan", ins:"Dr. V. Mehta", items:277, audit:"27 Nov 2026", closed:false } ];
+const people = [
+  { id:"p1", name:"Ravi Kumar", email:"ravi.kumar@example.org", role:"Lab Associate", labs:["Hyderabad Lab"], active:true, items:398 },
+  { id:"p2", name:"Meena Iyer", email:"meena.iyer@example.org", role:"Lab Associate", labs:["Pune Lab"], active:true, items:18 },
+  { id:"p3", name:"Arjun Shetty", email:"arjun.shetty@example.org", role:"Lab Associate", labs:["Bengaluru Lab"], active:true, items:371 },
+  { id:"p4", name:"Dr. S. Prakash", email:"s.prakash@example.org", role:"Instructor", labs:["Hyderabad Lab","Bengaluru Lab"], active:true, items:0 },
+  { id:"p5", name:"Dr. A. Kulkarni", email:"a.kulkarni@example.org", role:"Instructor", labs:["Pune Lab","Kochi Lab"], active:true, items:0 },
+  { id:"p6", name:"Thomas Varghese", email:"thomas.v@example.org", role:"Lab Associate", labs:["Kochi Lab"], active:false, items:0 },
+  { id:"p7", name:"Lakshmi Narayanan", email:"lakshmi.n@example.org", role:"Lab Associate", labs:["Chennai Lab"], active:true, items:340 },
+  { id:"p8", name:"Sunil Rao", email:"sunil.rao@example.org", role:"Lab Associate", labs:[], active:true, items:0 } ];
+const stock = [
+  { a:"a1", item:"i1", name:"Arduino Uno R4", serial:"—", qty:40, st:"WCM", lab:null, resp:["Anjali Menon","Central Manager"], upd:"Today" },
+  { a:"a2", item:"i2", name:"Servo motor SG90", serial:"—", qty:120, st:"WCM", lab:null, resp:["Anjali Menon","Central Manager"], upd:"Today" },
+  { a:"a3", item:"i3", name:"Raspberry Pi 5 (8 GB)", serial:"RPI5-00412", qty:1, st:"LAB", lab:"Hyderabad Lab", resp:["Ravi Kumar","Lab Associate"], upd:"3 days ago" },
+  { a:"a4", item:"i4", name:"LiDAR sensor RPLidar A1", serial:"LDR-A1-0093", qty:1, st:"WSTU", lab:"Hyderabad Lab", resp:["Kavya Reddy","Student"], upd:"Yesterday" },
+  { a:"a5", item:"i2", name:"Servo motor SG90", serial:"—", qty:30, st:"TRANSIT", lab:"Bengaluru Lab", resp:["Anjali Menon","Central Manager"], sender:true, upd:"Yesterday" },
+  { a:"a6", item:"i5", name:"Ultrasonic sensor HC-SR04", serial:"—", qty:8, st:"RTRF", lab:"Chennai Lab", resp:["Lakshmi Narayanan","Lab Associate"], upd:"2 days ago" },
+  { a:"a7", item:"i6", name:"Motor driver L298N", serial:"—", qty:2, st:"FLAG", lab:"Jaipur Lab", resp:["Anjali Menon","Central Manager"], sender:true, upd:"2 days ago" },
+  { a:"a8", item:"i3", name:"Raspberry Pi 5 (8 GB)", serial:"RPI5-00377", qty:1, st:"RSTU", lab:"Bengaluru Lab", resp:["Arjun Shetty","Lab Associate"], upd:"Today" },
+  { a:"a9", item:"i7", name:"Robotic arm kit 6-DOF", serial:"ARM6-0021", qty:1, st:"HANDED", lab:"Jaipur Lab", resp:["Pooja Sharma","Lab Associate"], upd:"Today" },
+  { a:"a10", item:"i8", name:"Jetson Orin Nano", serial:"JON-00058", qty:1, st:"RET", lab:"Lucknow Lab", resp:["Farhan Ali","Student"], upd:"Today" },
+  { a:"a11", item:"i1", name:"Arduino Uno R4", serial:"—", qty:18, st:"LAB", lab:"Pune Lab", resp:["Meena Iyer","Lab Associate"], upd:"1 week ago" },
+  { a:"a12", item:"i9", name:"3D printer filament PLA 1 kg", serial:"—", qty:60, st:"WCM", lab:null, resp:["Anjali Menon","Central Manager"], upd:"Today" } ];
+const items = {
+  i3:{ name:"Raspberry Pi 5 (8 GB)", serial:"RPI5-00412", cost:"₹8,450", total:1, added:"2 Oct 2026", by:"Anjali Menon", extra:{ Shelf:"B3", Batch:"B-2026-10" } },
+  i4:{ name:"LiDAR sensor RPLidar A1", serial:"LDR-A1-0093", cost:"₹9,200", total:1, added:"14 Sep 2026", by:"Anjali Menon", extra:{ Batch:"B-2026-09" } } };
+const history = [
+  { day:"Today, 1 Dec 2026", t:"10:12", who:"Kavya Reddy (Student)", what:"accepted the item", from:"HANDED", to:"WSTU", resp:"Ravi Kumar → Kavya Reddy" },
+  { day:"Today, 1 Dec 2026", t:"09:58", who:"Ravi Kumar (Lab Associate)", what:"handed the item over", from:"RSTU", to:"HANDED", resp:"stays with Ravi Kumar", photos:["Hand-over"] },
+  { day:"30 Nov 2026", t:"16:20", who:"Dr. S. Prakash (Instructor)", what:"approved Kavya Reddy's request", from:"LAB", to:"RSTU", resp:"stays with Ravi Kumar", note:"For the line-following robot project." },
+  { day:"18 Sep 2026", t:"11:05", who:"Ravi Kumar (Lab Associate)", what:"accepted the item into Hyderabad Lab", from:"TRANSIT", to:"LAB", resp:"Anjali Menon → Ravi Kumar", id:"acc" },
+  { day:"16 Sep 2026", t:"15:40", who:"Anjali Menon (Central Manager)", what:"sent the item to Hyderabad Lab", from:"WCM", to:"TRANSIT", resp:"stays with Anjali Menon" },
+  { day:"14 Sep 2026", t:"12:00", who:"Anjali Menon (Central Manager)", what:"added the item to the central store", from:null, to:"WCM", resp:"Anjali Menon" } ];
+const problems = [
+  { id:"pr1", when:"29 Nov 2026, 14:32", src:"Flagged on receipt", item:"Motor driver L298N", qty:2, lab:"Jaipur Lab", by:"Pooja Sharma", note:"Box arrived with 2 boards cracked.", photo:true },
+  { id:"pr2", when:"28 Nov 2026, 17:55", src:"Missing in an audit", item:"Ultrasonic sensor HC-SR04", qty:1, lab:"Lucknow Lab", by:"Imran Khan", note:"Not found on shelf B3.", photo:false },
+  { id:"pr3", when:"27 Nov 2026, 12:10", src:"Returned missing or damaged", item:"Robotic arm kit 6-DOF", qty:1, lab:"Chennai Lab", by:"Lakshmi Narayanan", note:"Gripper servo missing on return.", photo:true },
+  { id:"pr4", when:"25 Nov 2026, 10:02", src:"Flagged on receipt", item:"Servo motor SG90", qty:5, lab:"Bengaluru Lab", by:"Arjun Shetty", note:"Only 95 of 100 arrived.", photo:false } ];
+const requests = [
+  { id:"tr1", date:"29 Nov 2026", lab:"Bengaluru Lab", by:"Arjun Shetty", items:"Ultrasonic sensor HC-SR04 × 10; Jumper wires (pack) × 20", reason:"Two new robotics batches start on 8 Dec. Current stock covers one batch." },
+  { id:"tr2", date:"30 Nov 2026", lab:"Lucknow Lab", by:"Imran Khan", items:"Raspberry Pi 5 × 4", reason:"Computer-vision module needs 4 more boards." },
+  { id:"tr3", date:"1 Dec 2026", lab:"Jaipur Lab", by:"Pooja Sharma", items:"Motor driver L298N × 2", reason:"Replacement for the 2 boards flagged as damaged on receipt." } ];
+const audits = [
+  { id:"au1", date:"30 Nov 2026", lab:"Bengaluru Lab", by:"Arjun Shetty", at:"30 Nov 2026, 17:40", n:388, miss:0 },
+  { id:"au2", date:"28 Nov 2026", lab:"Lucknow Lab", by:"Imran Khan", at:"28 Nov 2026, 17:55", n:279, miss:1 },
+  { id:"au3", date:"28 Nov 2026", lab:"Hyderabad Lab", by:"Ravi Kumar", at:"28 Nov 2026, 18:10", n:412, miss:0 },
+  { id:"au4", date:"25 Nov 2026", lab:"Pune Lab", by:"Meena Iyer", at:"25 Nov 2026, 16:30", n:22, miss:0 } ];
+let checklistSaved = ["Count high-value items on display","Return borrowed tools to the cabinet","Switch off soldering stations","Charge batteries on the charging rack","Lock the components cabinet","Lights and fans off"];
+let checklistDraft = checklistSaved.map((l,i)=>({ id:"c"+i, label:l, orig:l }));
+const ui = { upload:"choose", sendStep:1, sendQty:{ a1:20, a2:0, a12:0 }, sendLab:"", receipt:[ {name:"Arduino Uno R4",serial:"—",sent:6,acc:6,reason:"",note:""}, {name:"Ultrasonic sensor HC-SR04",serial:"—",sent:4,acc:4,reason:"",note:""}, {name:"Raspberry Pi 5 (8 GB)",serial:"RPI5-00398",sent:1,acc:1,reason:"",note:""}, {name:"Robotic arm kit 6-DOF",serial:"ARM6-0017",sent:1,acc:1,reason:"",note:""} ], received:false, decided:{}, trStep:1, sel:new Set() };
+
+/* ---------------- Helpers ---------------- */
+const $ = (s, el=document) => el.querySelector(s);
+const ic = n => `<i data-lucide="${n}" aria-hidden="true"></i>`;
+const badge = k => { const [l,t,m] = STATUS[k]; return `<span class="badge tone-${t}"><span class="m" aria-hidden="true">${m}</span>${l}</span>`; };
+const lbadge = k => { const [l,t] = LIFE[k]; return `<span class="badge tone-${t}"><span class="m" aria-hidden="true">■</span>${l}</span>`; };
+const nbadge = (txt, tone="neutral") => `<span class="badge tone-${tone}">${txt}</span>`;
+const serialSub = v => v && v!=="—" ? `<span class="sub mono">${v}</span>` : "";
+const units = n => `${n} unit${n===1?"":"s"}`;
+const resp = r => `${r.resp[0]}<span class="sub">${r.resp[1]}${r.sender?" · sender":""}</span>`;
+const labById = id => labs.find(l=>l.id===id);
+const slug = n => (labs.find(l=>l.name===n)||{}).id;
+function ph(title, desc, actions="", extra="") { return `<div class="ph"><div><h1>${title}${extra}</h1>${desc?`<p>${desc}</p>`:""}</div><div class="actions">${actions}</div></div>`; }
+function tabs(list, cur) { return `<nav class="tabs" aria-label="Sections">${list.map(([k,l,h])=>`<a href="${h}" ${k===cur?'aria-current="page"':""}>${l}</a>`).join("")}</nav>`; }
+function banner(tone, icon, title, text, extra="") { return `<div class="banner ${tone}" role="${tone==="danger"?"alert":"status"}">${ic(icon)}<div><strong>${title}</strong>${text}${extra}</div></div>`; }
+function toast(msg) { const o=$("#toasts"); const d=document.createElement("div"); d.className="toast"; d.setAttribute("role","status"); d.innerHTML=ic("check")+msg; o.appendChild(d); lucide.createIcons(); setTimeout(()=>d.remove(),4000); }
+function closeOverlay(){ $("#overlay").innerHTML=""; }
+function dialog({title, body, confirm, danger=false, onConfirm, size="", info=false}) {
+  $("#overlay").innerHTML = `<div class="scrim"><div class="dialog ${size}" role="${danger?"alertdialog":"dialog"}" aria-modal="true" aria-labelledby="dlg-t"><header id="dlg-t">${title}</header><div class="body">${body}</div><footer>${info?"":`<button class="btn" data-x>Cancel</button>`}<button class="btn ${danger?"danger":"primary"}" data-ok>${confirm}</button></footer></div></div>`;
+  lucide.createIcons();
+  const ok=$("[data-ok]"); if($("[data-x]")) $("[data-x]").onclick=closeOverlay; ($("textarea,input",$(".dialog"))||$("[data-x]")||ok).focus();
+  if(info){ ok.onclick=closeOverlay; document.onkeydown=e=>{ if(e.key==="Escape") closeOverlay(); }; return; }
+  ok.onclick=()=>{ if(onConfirm && onConfirm(true)===false) return; ok.classList.add("pending"); ok.innerHTML=`<span class="spin"></span>${confirm.replace(/^(\w+)/,m=>m.replace(/e$/,"")+"ing")}…`; setTimeout(()=>{ closeOverlay(); onConfirm && onConfirm(false); },700); };
+  document.onkeydown = e => { if(e.key==="Escape" && !ok.classList.contains("pending")) closeOverlay(); };
+}
+function drawer(title, body, footer="", cls="") {
+  $("#overlay").innerHTML = `<div class="drawer-scrim" data-x></div><aside class="drawer ${cls}" role="dialog" aria-modal="true" aria-label="${title}"><header>${title}<button class="iconbtn" data-x aria-label="Close">${ic("x")}</button></header><div class="body">${body}</div>${footer?`<footer>${footer}</footer>`:""}</aside>`;
+  lucide.createIcons(); document.querySelectorAll("#overlay [data-x]").forEach(b=>b.onclick=closeOverlay);
+  document.onkeydown = e => { if(e.key==="Escape") closeOverlay(); };
+}
+function cs(rows){ return `<dl class="cs">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`; }
+const arrow = `<span aria-hidden="true">→</span><span class="sr">changes to</span>`;
+function photoViewer(label){ dialog({ title:`${label} photo`, body:`<div class="thumb" style="width:100%;height:320px;cursor:default">${ic("image")}</div><p class="faint" style="margin-top:12px">Raspberry Pi 5 (8 GB) · taken by Ravi Kumar · 1 Dec 2026, 09:58 IST. Photos can't be edited, replaced or deleted.</p>`, confirm:"Close", info:true }); }
+
+/* ---------------- Shell ---------------- */
+const NAV = [
+  [null,[["home","Home","#/","house"]]],
+  ["Inventory",[["stock","Stock","#/stock","boxes"],["upload","Upload stock","#/upload","upload"],["problems","Problems","#/problems","triangle-alert"]]],
+  ["Movement",[["send","Send to lab","#/send","send",""],["incoming","Incoming","#/incoming","inbox", "1"],["transfers","Transfer requests","#/transfers","arrow-left-right","3"]]],
+  ["Labs",[["labs","Labs","#/labs","building-2"],["audits","Audits and day-end","#/audits","clipboard-check"]]],
+  ["Administration",[["people","People","#/people","users"],["checklist","Checklist settings","#/checklist","list-checks"]]] ];
+function shell(active, crumbs, content) {
+  const nav = NAV.map(([g,list],gi)=>`${g?`<h2 id="g${gi}">${g}</h2>`:""}<div ${g?`role="group" aria-labelledby="g${gi}"`:""}>${list.map(([k,l,h,i,c])=>`<a href="${h}" ${k===active?'aria-current="page"':""}>${ic(i)}<span>${l}</span>${c?`<span class="count" aria-label="${c} waiting">${c}</span>`:""}</a>`).join("")}</div>`).join("");
+  const cr = crumbs.map((c,i)=> i===crumbs.length-1 ? `<span aria-current="page">${c[0]}</span>` : `<a href="${c[1]}">${c[0]}</a><span aria-hidden="true">/</span>`).join("");
+  return `<div class="app"><aside class="sidebar"><div class="brand"><span class="brand-mark" aria-hidden="true">L</span>NxtWave Lab Portal</div><nav class="nav" aria-label="Main">${nav}</nav><div class="userrow"><span class="avatar" aria-hidden="true">AM</span><div>${ME.name}<div class="faint" style="font-size:12px">${ME.role}</div></div></div></aside>
+  <div class="main"><header class="header"><nav class="crumbs" aria-label="Breadcrumb">${cr}</nav><div class="gsearch search" style="width:360px">${ic("search")}<input class="input" id="gsearch" type="search" role="combobox" aria-expanded="false" aria-controls="gpop" aria-label="Find an item by name or serial number" placeholder="Find an item by name or serial number" autocomplete="off"><span class="kbd" aria-hidden="true">/</span><div id="gpop"></div></div></header>
+  <main class="content" id="main">${content}</main></div></div>`;
+}
+function searchResults(q){
+  q=q.trim().toLowerCase(); if(q.length<2) return "";
+  const r=stock.filter(s=>s.name.toLowerCase().includes(q)||s.serial.toLowerCase().includes(q)).slice(0,6);
+  if(!r.length) return `<div class="pop" role="listbox"><div class="empty" style="padding:16px">No items match "${q}".</div></div>`;
+  return `<div class="pop" role="listbox">${r.map(s=>`<a role="option" href="#/items/${items[s.item]?s.item:"i3"}"><span><strong>${s.name}</strong> <span class="mono">${s.serial}</span></span>${badge(s.st)}<span class="r2">Responsible: ${s.resp[0]} (${s.resp[1]}) · ${s.lab||"Central store"}</span></a>`).join("")}<a href="#/stock" class="r2" style="display:block">See all results in Stock</a></div>`;
+}
+
+/* ---------------- Screens ---------------- */
+const screens = {
+  signin(){ return `<div class="signin"><div class="panel" style="width:400px;padding:32px"><div class="brand" style="border:0;padding:0;height:auto;margin-bottom:24px"><span class="brand-mark">L</span>NxtWave Lab Portal</div><h1 style="font-size:24px;line-height:32px;margin:0 0 20px;font-weight:600">Sign in</h1>
+    <div class="field"><label for="em">Email</label><input class="input" id="em" type="email" autocomplete="username"></div>
+    <div class="field"><label for="pw">Password</label><input class="input" id="pw" type="password" autocomplete="current-password"></div>
+    <a class="btn primary" href="#/" style="width:100%;justify-content:center">Sign in</a>
+    <p class="help" style="margin-top:16px">Students sign in through the NxtWave learning portal.</p></div></div>`; },
+
+  home(){
+    const work=[[3,"Transfer requests to decide","Oldest waiting 2 days · Bengaluru Lab, Lucknow Lab, Jaipur Lab","#/transfers"],
+      [2,"Flagged items","7 units in 2 labs · Jaipur Lab, Bengaluru Lab","#/problems?src=Flagged on receipt"],
+      [1,"Labs closing","Pune Lab: 12 items still to be shipped back, 6 waiting for your acceptance","#/labs/pune"],
+      [3,"Labs that have not closed the day","3 of 6 active labs · Chennai Lab, Lucknow Lab, Vijayawada Lab","#/audits/day-end"]];
+    return shell("home",[["Home","#/"]], ph("Home","Monday, 1 December 2026 · times in IST") +
+      `<section aria-labelledby="w"><h2 id="w" class="sr">Waiting for you</h2><div class="panel work">${work.map(([n,l,c,h])=>`<a href="${h}"><span class="n">${n}</span><span><span class="l">${l}</span><br><span class="c">${c}</span></span><span></span>${ic("chevron-right")}</a>`).join("")}</div></section>
+      <div class="two" style="grid-template-columns:3fr 2fr;margin-top:24px">
+        <section class="section" style="margin:0"><h2>Alerts since your last visit</h2><div class="panel">${[
+          ["Jaipur Lab","Pooja Sharma flagged 2 Motor driver L298N as damaged on receipt.","29 Nov, 14:32","#/problems"],
+          ["Pune Lab","Meena Iyer shipped 12 items back to you.","1 Dec, 09:15","#/incoming"],
+          ["Lucknow Lab","Audit for 28 Nov submitted with 1 missing item.","28 Nov, 17:55","#/audits/au2"],
+          ["Jaipur Lab","Pooja Sharma asked for a transfer.","1 Dec, 08:40","#/transfers"]].map(([l,t,w,h])=>`<a href="${h}" style="display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 16px;border-bottom:1px solid var(--border);color:var(--t1);font-size:13px"><span><strong style="font-weight:500">${l}</strong> · ${t}</span><span class="faint" style="font-size:12px">${w}</span></a>`).join("")}</div></section>
+        <section class="section" style="margin:0"><h2>Find an item</h2><div class="panel panel-pad"><div class="search" style="width:100%;position:relative">${ic("search")}<input class="input" id="hsearch" type="search" aria-label="Find an item" placeholder="Item name or serial number" autocomplete="off"><div id="hpop"></div></div><p class="help" style="margin:8px 0 0">Results show each item's status and who is responsible.</p></div></section>
+      </div>`); },
+
+  labs(q){
+    const f=(q.get("life")||"");
+    const rows=labs.filter(l=>!f||l.life===f);
+    return shell("labs",[["Labs","#/labs"]], ph("Labs","All campus labs, their staff and stock.",`<button class="btn primary" data-act="newlab">${ic("plus")}Create lab</button>`) +
+    `<div class="toolbar"><div class="search">${ic("search")}<input class="input" type="search" aria-label="Search labs" placeholder="Search lab or college"></div>
+     <select class="select" aria-label="Status" data-act="lifefilter"><option value="">Status: All</option>${Object.entries(LIFE).map(([k,[l]])=>`<option value="${k}" ${f===k?"selected":""}>Status: ${l}</option>`).join("")}</select>
+     <span class="count" aria-live="polite">${rows.length} of 40 labs shown (sample)</span></div>
+    <table class="table"><caption class="sr">Labs</caption><thead><tr><th>Lab</th><th>Status</th><th>Lab Associate</th><th>Instructor</th><th class="num">Items</th><th>Latest audit</th><th>Today</th></tr></thead><tbody>
+    ${rows.map(l=>`<tr class="click" data-href="#/labs/${l.id}"><td><a href="#/labs/${l.id}">${l.name}</a><span class="sub">${l.college} · ${l.loc}</span></td><td>${lbadge(l.life)}</td>
+      <td>${l.la?l.la:`<span style="color:var(--warning-t)">Not assigned</span>`}</td><td>${l.ins||"Not assigned"}</td><td class="num">${l.items}</td>
+      <td>${l.audit||`<span class="faint">No audit yet</span>`}</td><td>${l.life!=="ACTIVE"?`<span class="faint">—</span>`:l.closed?`<span class="state-ok">${ic("check")}Day closed</span>`:`<span class="muted">Not closed</span>`}</td></tr>`).join("")}
+    </tbody></table>`); },
+
+  lab(q,id){
+    const l=labById(id)||labs[0]; const sub=q.get("tab")||"items";
+    const rows=stock.filter(s=>s.lab===l.name);
+    let top="";
+    if(l.life==="CLOSING") top=`<section class="blockers" aria-labelledby="bl"><header><strong id="bl">${l.name} is closing.</strong>It becomes Deactivated when you have accepted every item handed back. There is no separate "finish" step.</header>
+      ${[["Items with students: students must return them first",2,false,"View items","#/labs/pune?tab=items"],
+         ["Items still in the lab: the Lab Associate ships these back",12,false,"View items","#/labs/pune?tab=items"],
+         ["Items handed back, waiting for your acceptance",6,false,"Open in Incoming","#/incoming/sh1"],
+         ["Items you flagged on hand-back: the lab stays Closing until these are resolved",0,true,"",""]]
+        .map(([t,n,ok,lt,h])=>`<div class="row"><span>${t}</span><span class="num">${n}</span>${ok?`<span class="state-ok">${ic("check")}Done</span>`:`<span class="state-x">${ic("x")}Blocking</span>`}<span>${lt?`<a href="${h}">${lt}</a>`:""}</span></div>`).join("")}</section>`;
+    if(l.life==="DEACTIVATED") top=banner("info","info","This lab is deactivated.","It holds no stock. Its history stays available. Students of this college see a message that the lab is not active.");
+    const acts = l.life==="DEACTIVATED" ? `<button class="btn primary" data-act="reactivate" data-lab="${l.id}">Reactivate lab</button>` :
+      `<button class="btn" data-act="editlab">Edit</button>${l.life==="ACTIVE"?`<button class="btn danger-text" data-act="deactivate" data-lab="${l.id}">Deactivate lab</button>`:""}`;
+    const body = sub==="items" ? (rows.length?`${l.life==="ACTIVE"?`<div class="toolbar"><span class="muted" style="font-size:13px">Select items that are In lab to move them to another lab.</span><a class="btn sm" href="#/transfers/new?from=${l.id}" style="margin-left:auto">${ic("arrow-left-right")}Move to another lab</a></div>`:""}
+      <table class="table"><thead><tr><th>Item</th><th class="num">Qty</th><th>Status</th><th>Responsible</th><th>Updated</th></tr></thead><tbody>${rows.map(s=>`<tr class="click" data-href="#/items/i3"><td><a href="#/items/i3">${s.name}</a>${serialSub(s.serial)}</td><td class="num">${s.qty}</td><td>${badge(s.st)}</td><td>${resp(s)}</td><td class="faint">${s.upd}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="panel empty">${ic("boxes")}<strong>No items in this lab</strong>${l.life==="DEACTIVATED"?"Reactivate the lab, then send stock to it.":"Send stock from the central store."}</div>`)
+      : sub==="staff" ? `<div class="panel panel-pad"><dl class="dl"><dt>Lab Associate</dt><dd>${l.la||"Not assigned"}</dd><dt>Instructor</dt><dd>${l.ins||"Not assigned"}</dd></dl><button class="btn sm" style="margin-top:16px" data-act="editlab">Change staff</button></div>`
+      : `<div class="panel empty">${ic("clipboard-check")}<strong>Shown in the full build</strong>This tab reuses the ${sub==="history"?"history timeline":"Audits and day-end tables"} filtered to ${l.name}.</div>`;
+    return shell("labs",[["Labs","#/labs"],[l.name]], ph(l.name,`${l.college} · ${l.loc}`,acts,lbadge(l.life)) + top +
+      `<div class="strip" style="margin-bottom:16px"><div><div class="k">Lab Associate</div><div class="v">${l.la||"Not assigned"}</div></div><div><div class="k">Instructor</div><div class="v">${l.ins||"Not assigned"}</div></div><div><div class="k">Items</div><div class="v">${l.items}</div></div><div><div class="k">Latest audit</div><div class="v">${l.audit||"No audit yet"}</div></div><div><div class="k">Today's day-end</div><div class="v">${l.life!=="ACTIVE"?"—":l.closed?"Closed":"Not closed"}</div></div></div>` +
+      tabs([["items","Items",`#/labs/${l.id}?tab=items`],["staff","Staff",`#/labs/${l.id}?tab=staff`],["audits","Audits",`#/labs/${l.id}?tab=audits`],["dayend","Day-end",`#/labs/${l.id}?tab=dayend`],["history","History",`#/labs/${l.id}?tab=history`]],sub) + body); },
+
+  people(){
+    return shell("people",[["People","#/people"]], ph("People","Lab Associate and Instructor accounts.",`<button class="btn primary" data-act="newperson">${ic("plus")}Add person</button>`) +
+    `<div class="toolbar"><div class="search">${ic("search")}<input class="input" type="search" aria-label="Search people" placeholder="Search name or email"></div><select class="select" aria-label="Role"><option>Role: All</option><option>Lab Associate</option><option>Instructor</option></select><select class="select" aria-label="Status"><option>Status: All</option><option>Active</option><option>Deactivated</option></select><span class="count">${people.length} people</span></div>
+    <table class="table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Labs</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
+    ${people.map(p=>`<tr><td><a href="#/people">${p.name}</a></td><td class="muted">${p.email}</td><td>${nbadge(p.role)}</td><td>${p.labs.length?p.labs.join(", "):`<span class="faint">Not assigned</span>`}</td><td>${p.active?nbadge("Active","success"):nbadge("Deactivated")}</td>
+      <td style="text-align:right">${p.active?`<button class="btn sm ghost" data-act="replace" data-p="${p.id}">Replace…</button><button class="btn sm ghost danger-text" data-act="deactperson" data-p="${p.id}">Deactivate…</button>`:""}</td></tr>`).join("")}
+    </tbody></table>`); },
+
+  stock(q){
+    const lab=q.get("lab")||"", st=q.get("st")||"";
+    const rows=stock.filter(s=>(!lab||(lab==="central"?!s.lab:s.lab===lab))&&(!st||s.st===st));
+    const selN=[...ui.sel].length;
+    return shell("stock",[["Stock","#/stock"]], ph("Stock","Every item, where it is and who is responsible.",`<a class="btn" href="#/send">${ic("send")}Send to lab</a><a class="btn primary" href="#/upload">${ic("plus")}Add stock</a>`) +
+    `<div class="toolbar"><div class="search">${ic("search")}<input class="input" type="search" aria-label="Search stock" placeholder="Search name or serial number"></div>
+     <select class="select" aria-label="Lab" data-act="stocklab"><option value="">Lab: All</option><option value="central" ${lab==="central"?"selected":""}>Central store</option>${labs.filter(l=>l.life!=="DEACTIVATED").map(l=>`<option ${lab===l.name?"selected":""}>${l.name}</option>`).join("")}</select>
+     <select class="select" aria-label="Status" data-act="stockst"><option value="">Status: All</option>${Object.entries(STATUS).map(([k,[l]])=>`<option value="${k}" ${st===k?"selected":""}>${l}</option>`).join("")}</select>
+     <span class="count" aria-live="polite">${rows.length} rows (sample of 3,412)</span></div>
+    ${selN?`<div class="selbar" role="status"><strong>${selN} selected</strong><span class="muted">Only items With Central Manager can be sent.</span><a class="btn sm primary" href="#/send" style="margin-left:auto">Send to lab</a><button class="btn sm ghost" data-act="clearsel">Clear</button></div>`:""}
+    <table class="table"><caption class="sr">Stock${lab?", filtered":""}</caption><thead><tr><th class="sel"><span class="sr">Select</span></th><th>Item</th><th class="num">Qty</th><th>Status</th><th>Lab</th><th>Responsible</th><th>Updated</th></tr></thead><tbody>
+    ${rows.map(s=>`<tr class="click" data-drawer="${s.a}"><td class="sel">${s.st==="WCM"?`<input type="checkbox" aria-label="Select ${s.name}" data-sel="${s.a}" ${ui.sel.has(s.a)?"checked":""}>`:""}</td><td><a href="#/items/${items[s.item]?s.item:"i3"}" data-drawer="${s.a}">${s.name}</a>${serialSub(s.serial)}</td><td class="num">${s.qty}</td><td>${badge(s.st)}</td><td>${s.lab||`<span class="muted">Central store</span>`}</td><td>${resp(s)}</td><td class="faint">${s.upd}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="pagination"><span>Showing 1–${rows.length} of 3,412</span><span class="pages"><button class="pg" aria-current="page">1</button><button class="pg">2</button><button class="pg">3</button><span>…</span><button class="pg">137</button></span></div>`); },
+
+  item(q,id){
+    const it=items[id]||items.i3; const target=q.get("h");
+    const alloc=stock.filter(s=>s.name===it.name);
+    let lastDay="";
+    const tl=history.map(h=>{ const d=h.day!==lastDay?`<li class="day">${h.day}</li>`:""; lastDay=h.day;
+      return d+`<li class="ev ${target&&h.id===target?"target":""}"><time>${h.t}</time><div><div class="what"><strong style="font-weight:500">${h.who}</strong> ${h.what}</div>
+      <div class="chg">${h.from?badge(h.from)+arrow:""}${badge(h.to)}<span>· Responsible: ${h.resp}</span></div>
+      ${h.note?`<div class="note">"${h.note}"</div>`:""}
+      ${h.photos?`<div class="thumbs" style="margin-bottom:18px">${h.photos.map(p=>`<button class="thumb" data-photo="${p}" aria-label="View ${p} photo">${ic("image")}<small>${p}</small></button>`).join("")}</div>`:""}</div></li>`; }).join("");
+    return shell("stock",[["Stock","#/stock"],[it.name]], ph(it.name,`<span class="mono">${it.serial}</span>`,`<button class="btn" data-act="correct">Correct details</button>`) +
+    `<div class="two" style="grid-template-columns:1fr 1fr"><section><h2 class="sr">Details</h2><div class="panel panel-pad"><dl class="dl"><dt>Unit cost</dt><dd class="num" style="text-align:left">${it.cost}</dd><dt>Total quantity</dt><dd>${it.total}</dd><dt>Added on</dt><dd>${it.added} by ${it.by}</dd>${Object.entries(it.extra).map(([k,v])=>`<dt>${k.replace("_"," ")}</dt><dd>${v}</dd>`).join("")}</dl></div></section>
+    <section><h2 style="font-size:16px;margin:0 0 8px">Where it is</h2><table class="table"><thead><tr><th class="num">Qty</th><th>Status</th><th>Lab</th><th>Responsible</th></tr></thead><tbody>${(alloc.length?alloc:[stock[3]]).map(s=>`<tr><td class="num">${s.qty}</td><td>${badge(s.st)}</td><td>${s.lab||"Central store"}</td><td>${resp(s)}</td></tr>`).join("")}</tbody></table></section></div>
+    <section class="section"><h2>History <span class="faint" style="font-size:13px;font-weight:400">History can't be edited or deleted. Times in IST.</span></h2><div class="panel" style="padding:0 16px"><ol class="tl">${tl}</ol></div></section>`); },
+
+  upload(q){
+    const t=q.get("tab")||"file"; const s=ui.upload;
+    const ctl=`<div class="protoctl" role="note"><strong>Prototype controls:</strong> simulate checking a file →<button class="btn sm" data-up="invalid">File with problems</button><button class="btn sm" data-up="valid">Valid file</button><button class="btn sm ghost" data-up="choose">Reset</button></div>`;
+    let body="";
+    if(t==="one") body=`<div class="panel panel-pad" style="max-width:640px">
+      <div class="field"><label for="n1">Name</label><input class="input" id="n1"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div class="field"><label for="q1">Quantity</label><input class="input" id="q1" inputmode="numeric"></div><div class="field"><label for="c1">Unit cost</label><input class="input" id="c1" placeholder="₹" inputmode="decimal"><span class="help">In rupees. Items above ₹5,000 need a photo when audited.</span></div></div>
+      <div class="field"><label for="s1">Serial or tag number <span class="opt">Optional</span></label><input class="input" id="s1"><span class="help">Must be unique.</span></div>
+      <div class="field"><label for="d1">Destination <span class="opt">Optional</span></label><select class="select" id="d1"><option>Keep at the central store</option>${labs.filter(l=>l.life==="ACTIVE"&&l.la).map(l=>`<option>${l.name}</option>`).join("")}</select></div>
+      <button class="btn primary" data-act="addone">Add item</button></div>`;
+    else if(s==="choose") body=ctl+`<div class="two"><div><button class="drop" data-up="valid">${ic("file-spreadsheet")}<span>Drop a spreadsheet here or <a>choose a file</a></span><span class="faint">Excel .xlsx or .csv, up to 5 MB</span></button>
+      <div class="field" style="margin-top:16px;max-width:400px"><label for="dest">Destination <span class="opt">Optional</span></label><select class="select" id="dest"><option>Keep at the central store</option>${labs.filter(l=>l.life==="ACTIVE"&&l.la).map(l=>`<option>${l.name}</option>`).join("")}</select><span class="help">Choosing a lab sends the items straight to it as a shipment.</span></div></div>
+      <aside class="panel panel-pad summary"><h3>What the file needs</h3><p class="help" style="margin:0">Required columns: <strong>Name</strong>, <strong>Quantity</strong>, <strong>Unit cost</strong>.<br>Optional: <strong>Serial or tag number</strong> and any other columns.<br><br>Every row is checked. Nothing is saved until every row is valid.</p></aside></div>`;
+    else if(s==="invalid") body=ctl+banner("danger","circle-alert","Nothing was saved. 3 rows have problems.","Fix these rows in <span class=\"mono\">november-stock.xlsx</span> and upload the file again.") +
+      `<table class="table" style="margin-bottom:16px"><caption class="sr">Rows with problems</caption><thead><tr><th class="num">Row</th><th>Column</th><th>Problem</th><th>How to fix</th></tr></thead><tbody>
+      <tr><td class="num">7</td><td>Name</td><td>Name is missing</td><td>Add the item's name</td></tr>
+      <tr><td class="num">14</td><td>Unit cost</td><td>Unit cost is missing</td><td>Add a cost in rupees, for example 450</td></tr>
+      <tr><td class="num">31</td><td>Serial or tag number</td><td>SN-0042 is already used by an existing item: Arduino Uno R4 (Pune Lab)</td><td>Use a different serial number or remove the row</td></tr></tbody></table>
+      <button class="btn primary" data-up="choose">${ic("upload")}Choose another file</button>`;
+    else if(s==="valid") body=ctl+banner("success","circle-check","All 1,240 rows are valid.","Nothing has been saved yet. Check the preview, then save.") +
+      `<div class="two"><div><table class="table"><caption class="sr">Preview</caption><thead><tr><th>Name</th><th>Serial or tag</th><th class="num">Qty</th><th class="num">Unit cost</th><th>Batch</th></tr></thead><tbody>
+      ${[["Arduino Uno R4","—",40,"₹1,950"],["Servo motor SG90","—",120,"₹180"],["Raspberry Pi 5 (8 GB)","RPI5-00501",1,"₹8,450"],["Raspberry Pi 5 (8 GB)","RPI5-00502",1,"₹8,450"],["Jetson Orin Nano","JON-00090",1,"₹24,500"]].map(r=>`<tr><td>${r[0]}</td><td class="mono">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td class="muted">B-2026-12</td></tr>`).join("")}</tbody></table><p class="help">Showing 5 of 1,240 rows.</p></div>
+      <aside class="panel panel-pad summary"><h3>Summary</h3><dl class="dl" style="grid-template-columns:1fr auto"><dt>Items</dt><dd class="num">1,240</dd><dt>Units</dt><dd class="num">3,906</dd><dt>Total value</dt><dd class="num">₹14,82,350</dd><dt>Destination</dt><dd>Central store</dd></dl><button class="btn primary" style="width:100%;justify-content:center;margin-top:16px" data-act="saveimport">Save 1,240 items</button></aside></div>`;
+    else body=`<div class="panel panel-pad" style="max-width:640px" tabindex="-1" id="succ"><h2 style="font-size:16px;margin:0 0 4px;display:flex;gap:8px;align-items:center;color:var(--success-t)">${ic("circle-check")}1,240 items added to the central store</h2><p class="muted" style="margin:0 0 16px">They are With Central Manager and you are responsible for them.</p><a class="btn primary" href="#/stock?lab=central">View in Stock</a> <button class="btn" data-up="choose">Upload another file</button></div>`;
+    return shell("upload",[["Stock","#/stock"],["Upload stock"]], ph("Upload stock","Add new items. Nothing is saved until every row is valid.") + tabs([["file","Upload a file","#/upload?tab=file"],["one","Add one item","#/upload?tab=one"]],t) + body); },
+
+  send(q){
+    const t=q.get("tab")||"new";
+    if(t==="open") return shell("send",[["Send to lab","#/send"],["Open shipments"]], ph("Send to lab","Ship items from the central store. You stay responsible until the Lab Associate accepts them.")+tabs([["new","New shipment","#/send"],["open","Open shipments","#/send?tab=open"]],t)+
+      `<table class="table"><thead><tr><th>Sent on</th><th>To lab</th><th class="num">Lines</th><th class="num">Units</th><th class="num">Accepted so far</th><th>Waiting since</th></tr></thead><tbody><tr><td>30 Nov 2026</td><td>Bengaluru Lab</td><td class="num">1</td><td class="num">30</td><td class="num">0</td><td>${nbadge("1 day","neutral")}</td></tr></tbody></table><p class="help">Shipments stay open until the receiving Lab Associate accepts or flags every item.</p>`);
+    const wcm=stock.filter(s=>s.st==="WCM"); const st=ui.sendStep;
+    const lines=wcm.filter(s=>(ui.sendQty[s.a]||0)>0); const units=lines.reduce((a,s)=>a+ui.sendQty[s.a],0);
+    const stepper=`<div class="stepper">${["Items","Lab","Review"].map((l,i)=>`<span class="step ${i+1===st?"on":i+1<st?"done":""}"><span class="n">${i+1<st?"✓":i+1}</span>${l}</span>${i<2?'<span class="step-sep"></span>':""}`).join("")}</div>`;
+    let body="";
+    if(st===1) body=`<table class="table"><caption class="sr">Items at the central store</caption><thead><tr><th>Item</th><th class="num">Available</th><th class="num">Quantity to send</th></tr></thead><tbody>${wcm.map(s=>`<tr><td>${s.name}${serialSub(s.serial)}</td><td class="num">${s.qty}</td><td class="num"><input class="input qty" type="number" min="0" max="${s.qty}" value="${ui.sendQty[s.a]||0}" data-sq="${s.a}" aria-label="Quantity of ${s.name} to send, up to ${s.qty}"></td></tr>`).join("")}</tbody></table>
+      <div style="margin-top:16px;display:flex;justify-content:flex-end"><button class="btn primary" data-step="2" ${units?"":"disabled"}>Continue</button></div>`;
+    if(st===2) body=`<div class="panel panel-pad" style="max-width:640px"><div class="field"><label for="lab">Lab</label><select class="select" id="lab" data-act="sendlab"><option value="">Choose a lab</option>${labs.map(l=>{const ok=l.life==="ACTIVE"&&l.la;return `<option value="${l.name}" ${ok?"":"disabled"} ${ui.sendLab===l.name?"selected":""}>${l.name} · ${LIFE[l.life][0]} · ${l.la||"no Lab Associate"}${ok?"":" (can't receive)"}</option>`;}).join("")}</select><span class="help">Labs that are closing, deactivated or have no Lab Associate can't receive stock.</span></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-step="1">Back</button><button class="btn primary" data-step="3" ${ui.sendLab?"":"disabled"}>Continue</button></div></div>`;
+    if(st===3){ const l=labs.find(x=>x.name===ui.sendLab)||labs[0];
+      body=`<div class="panel panel-pad" style="max-width:640px"><h2 style="font-size:16px;margin:0">Review shipment</h2>${cs([["Items",lines.map(s=>`${ui.sendQty[s.a]} × ${s.name}`).join("<br>")],["To",l.name],["Status",badge("WCM")+arrow+badge("TRANSIT")],["Responsible",`Stays with you until ${l.la} (Lab Associate) accepts`]])}
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-step="2">Back</button><button class="btn primary" data-act="send">Send ${units} units</button></div></div>`; }
+    if(st===4){ const l=labs.find(x=>x.name===ui.sendLab)||labs[0];
+      body=`<div class="panel panel-pad" style="max-width:640px"><h2 style="font-size:16px;margin:0 0 4px;display:flex;gap:8px;align-items:center;color:var(--success-t)">${ic("circle-check")}Sent to ${l.name}</h2><p class="muted" style="margin:0 0 16px">${units} units are In transit. ${l.la} will see them under Incoming. You stay responsible until they are accepted.</p><a class="btn primary" href="#/send?tab=open">View open shipments</a> <button class="btn" data-act="sendmore">Send more</button></div>`; }
+    return shell("send",[["Send to lab","#/send"]], ph("Send to lab","Ship items from the central store. You stay responsible until the Lab Associate accepts them.") + tabs([["new","New shipment","#/send"],["open","Open shipments","#/send?tab=open"]],t) +
+      (st<4?stepper:"") + (st<4?`<div class="two"><div>${body}</div><aside class="panel panel-pad summary"><h3>Shipment</h3><dl class="dl" style="grid-template-columns:1fr auto"><dt>Lines</dt><dd class="num">${lines.length}</dd><dt>Units</dt><dd class="num">${units}</dd><dt>To</dt><dd>${ui.sendLab||"—"}</dd></dl></aside></div>`:body)); },
+
+  incoming(q,id){
+    if(!id) return shell("incoming",[["Incoming","#/incoming"]], ph("Incoming","Items handed back from closing labs. Accept what arrived and flag anything missing or damaged.") +
+      (ui.received?`<div class="panel empty">${ic("inbox")}<strong>Nothing is waiting for you</strong>Hand-backs from closing labs appear here.</div>`:
+      `<table class="table"><thead><tr><th>From lab</th><th>Sent by</th><th>Sent on</th><th class="num">Lines</th><th class="num">Units</th><th class="num">Received so far</th></tr></thead><tbody><tr class="click" data-href="#/incoming/sh1"><td><a href="#/incoming/sh1">Pune Lab</a> ${lbadge("CLOSING")}</td><td>Meena Iyer</td><td>1 Dec 2026, 09:15</td><td class="num">4</td><td class="num">12</td><td class="num">0</td></tr></tbody></table>`));
+    const r=ui.receipt; const acc=r.reduce((a,l)=>a+l.acc,0), fl=r.reduce((a,l)=>a+(l.sent-l.acc),0);
+    if(ui.received) return shell("incoming",[["Incoming","#/incoming"],["Pune Lab hand-back"]], `<div class="panel panel-pad" style="max-width:720px"><h2 style="font-size:16px;margin:0 0 4px;display:flex;gap:8px;align-items:center;color:var(--success-t)">${ic("circle-check")}Received: ${acc} accepted${fl?`, ${fl} flagged`:""}</h2><p class="muted" style="margin:0 0 12px">Accepted items are With Central Manager and you are now responsible for them.${fl?" Flagged items stay with Meena Iyer and appear in Problems.":""}</p>
+      ${banner("warning","triangle-alert","Pune Lab stays Closing.","2 items are still with students and 12 items are still in the lab. The lab becomes Deactivated when you accept the last item.")}<a class="btn primary" href="#/labs/pune">View Pune Lab</a> <a class="btn" href="#/incoming">Back to Incoming</a></div>`);
+    return shell("incoming",[["Incoming","#/incoming"],["Pune Lab hand-back"]], ph("Pune Lab hand-back","Sent by Meena Iyer (Lab Associate) on 1 Dec 2026, 09:15 IST. For each item, enter how many arrived. The rest are flagged.",`<button class="btn" data-act="accall">Accept all as sent</button>`) +
+    `<table class="table"><caption class="sr">Items in this hand-back</caption><thead><tr><th>Item</th><th class="num">Sent</th><th class="num">Accepted</th><th class="num">Flagged</th><th style="width:44%">Details for flagged items</th></tr></thead><tbody>
+    ${r.map((l,i)=>{const f=l.sent-l.acc;return `<tr><td>${l.name}${serialSub(l.serial)}</td><td class="num">${l.sent}</td><td class="num"><input class="input qty" type="number" min="0" max="${l.sent}" value="${l.acc}" data-rq="${i}" aria-label="Accepted quantity of ${l.name}, sent ${l.sent}"></td><td class="num" ${f?'style="color:var(--danger-t);font-weight:600"':""}>${f}</td>
+      <td style="padding:8px 12px">${f?`<div style="display:grid;grid-template-columns:130px 1fr auto;gap:8px"><select class="select" aria-label="Reason" data-rr="${i}"><option value="">Reason…</option><option ${l.reason==="Missing"?"selected":""}>Missing</option><option ${l.reason==="Damaged"?"selected":""}>Damaged</option></select><input class="input" placeholder="Note (required)" aria-label="Note for flagged ${l.name}" value="${l.note}" data-rn="${i}"><button class="btn sm" title="Photo is optional">${ic("camera")}Photo</button></div>`:`<span class="faint">—</span>`}</td></tr>`;}).join("")}
+    </tbody></table><p class="help">Accepted plus flagged always equals what was sent. A photo is optional when flagging.</p>
+    <div style="position:sticky;bottom:0;background:var(--canvas);padding:12px 0;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border);margin-top:16px"><a class="btn" href="#/incoming">Cancel</a><button class="btn primary" data-act="receive">Accept ${acc}${fl?` · Flag ${fl}`:""}</button></div>`); },
+
+  transfers(q){
+    const t=q.get("tab")||"waiting";
+    const wait=requests.filter(r=>!ui.decided[r.id]);
+    let body="";
+    if(t==="waiting") body= wait.length?`<table class="table"><thead><tr><th>Requested</th><th>Lab</th><th>Requested by</th><th>Items</th><th>Reason</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${wait.map(r=>`<tr><td>${r.date}</td><td>${r.lab}</td><td>${r.by}</td><td style="max-width:260px">${r.items}</td><td class="muted" style="max-width:260px">${r.reason}</td><td style="white-space:nowrap;text-align:right"><button class="btn sm" data-act="decline" data-r="${r.id}">Decline</button> <a class="btn sm primary" href="#/transfers/new?req=${r.id}&to=${slug(r.lab)}">Go ahead</a></td></tr>`).join("")}</tbody></table>`
+      :`<div class="panel empty">${ic("arrow-left-right")}<strong>No transfer requests are waiting</strong>New requests from Lab Associates appear here.</div>`;
+    if(t==="decided") body=`<table class="table"><thead><tr><th>Requested</th><th>Lab</th><th>Items</th><th>Decision</th><th>Decided</th></tr></thead><tbody>${Object.entries(ui.decided).map(([id,d])=>{const r=requests.find(x=>x.id===id);return `<tr><td>${r.date}</td><td>${r.lab}</td><td>${r.items}</td><td>${nbadge("Declined")} <span class="muted">"${d}"</span></td><td>Today</td></tr>`;}).join("")||`<tr><td colspan="5" class="faint">No decisions yet in this session.</td></tr>`}</tbody></table>`;
+    if(t==="progress") body=`<table class="table"><thead><tr><th>From → To</th><th>Items</th><th>Where it is</th><th>Since</th></tr></thead><tbody>
+      <tr><td>Chennai Lab → Hyderabad Lab</td><td>8 × Ultrasonic sensor HC-SR04</td><td>${badge("RTRF")} <span class="muted">Waiting for Lakshmi Narayanan to ship</span></td><td>2 days</td></tr>
+      <tr><td>Jaipur Lab → Lucknow Lab</td><td>3 × Motor driver L298N</td><td>${badge("TRANSIT")} <span class="muted">On the way, waiting for Imran Khan to accept</span></td><td>6 days</td></tr></tbody></table>`;
+    return shell("transfers",[["Transfer requests","#/transfers"]], ph("Transfer requests","Requests from Lab Associates, and transfers between labs.",`<a class="btn primary" href="#/transfers/new">Start a transfer</a>`) +
+      tabs([["waiting",`Waiting <span class="badge tone-neutral">${wait.length}</span>`,"#/transfers"],["decided","Decided","#/transfers?tab=decided"],["progress","Transfers in progress","#/transfers?tab=progress"]],t) + body); },
+
+  transferNew(q){
+    const to=labById(q.get("to")||"")?.name||""; const req=requests.find(r=>r.id===q.get("req"));
+    const st=ui.trStep; const from=labs[2];
+    const src=[{n:"Ultrasonic sensor HC-SR04",av:24},{n:"Jumper wires (pack)",av:60},{n:"Raspberry Pi 5 (8 GB)",av:6}];
+    let body = st===1? `<div class="panel panel-pad"><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div class="field"><label for="fl">From lab</label><select class="select" id="fl"><option>${from.name}</option></select></div><div class="field"><label for="tl">To lab</label><select class="select" id="tl"><option>${to||"Choose a lab"}</option>${labs.filter(l=>l.life==="ACTIVE"&&l.name!==to&&l.name!==from.name).map(l=>`<option>${l.name}</option>`).join("")}</select></div></div>
+      <p class="help" style="margin:0 0 8px">Only items that are In lab are shown. Items with students or reserved can't be moved.</p>
+      <table class="table"><thead><tr><th>Item</th><th>Status</th><th class="num">Available</th><th class="num">Quantity to move</th></tr></thead><tbody>${src.map((s,i)=>`<tr><td>${s.n}</td><td>${badge("LAB")}</td><td class="num">${s.av}</td><td class="num"><input class="input qty" type="number" value="${i===0?10:0}" min="0" max="${s.av}" aria-label="Quantity of ${s.n} to move"></td></tr>`).join("")}</tbody></table>
+      <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn primary" data-tr="2">Review</button></div></div>`
+    : st===2? `<div class="panel panel-pad" style="max-width:640px"><h2 style="font-size:16px;margin:0">Review transfer</h2>${cs([["Items","10 × Ultrasonic sensor HC-SR04"],["From → To",`${from.name} → ${to||"Hyderabad Lab"}`],["Status",badge("LAB")+arrow+badge("RTRF")],["Next step",`${from.la} (Lab Associate) packs and ships them`],["Responsible",`Stays with ${from.la} until ${to||"the receiving lab"} accepts`]])}<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn" data-tr="1">Back</button><button class="btn primary" data-act="starttr" data-req="${req?req.id:""}">Start transfer</button></div></div>`
+    : `<div class="panel panel-pad" style="max-width:640px"><h2 style="font-size:16px;margin:0 0 4px;display:flex;gap:8px;align-items:center;color:var(--success-t)">${ic("circle-check")}Transfer started</h2><p class="muted" style="margin:0 0 16px">10 items are Reserved for transfer at ${from.name}. ${from.la} has been asked to ship them.</p><a class="btn primary" href="#/transfers?tab=progress">View transfers in progress</a></div>`;
+    return shell("transfers",[["Transfer requests","#/transfers"],["Start a transfer"]], ph("Start a transfer", req?`For ${req.lab}'s request: ${req.items}`:"Move items that are In lab from one lab to another.") + body); },
+
+  problems(q){
+    const src=q.get("src")||""; const rows=problems.filter(p=>!src||p.src===src);
+    return shell("problems",[["Problems","#/problems"]], ph("Problems","Items reported missing or damaged. Each line opens the item's history.") +
+    `<div class="toolbar"><select class="select" aria-label="Source" data-act="probsrc"><option value="">Source: All</option>${["Flagged on receipt","Missing in an audit","Returned missing or damaged"].map(s=>`<option ${src===s?"selected":""}>${s}</option>`).join("")}</select><select class="select" aria-label="Lab"><option>Lab: All</option></select><span class="count">${rows.length} problems</span></div>
+    <table class="table"><thead><tr><th>Reported</th><th>Source</th><th>Item</th><th class="num">Qty</th><th>Lab</th><th>Reported by</th><th>Note</th><th><span class="sr">Photo</span></th></tr></thead><tbody>
+    ${rows.map(p=>`<tr class="click" data-href="#/items/i3?h=acc"><td style="white-space:nowrap">${p.when}</td><td>${nbadge(p.src)}</td><td><a href="#/items/i3?h=acc">${p.item}</a></td><td class="num">${p.qty}</td><td>${p.lab}</td><td>${p.by}</td><td class="muted" style="max-width:240px">${p.note}</td><td>${p.photo?`<span title="Photo attached" aria-label="Photo attached">${ic("image")}</span>`:""}</td></tr>`).join("")}
+    </tbody></table>`); },
+
+  audits(q, sub){
+    if(sub && sub!=="day-end"){ const a=audits.find(x=>x.id===sub)||audits[1];
+      const inlab=[["Arduino Uno R4",42,"Present",""],["Ultrasonic sensor HC-SR04",11,"Missing",""],["Raspberry Pi 5 (8 GB)",1,"Present","photo"],["Motor driver L298N",15,"Present",""]];
+      const wstu=[["Jetson Orin Nano",1,"Farhan Ali","Present","photo"],["LiDAR sensor RPLidar A1",1,"Neha Gupta","Present","photo"],["Servo motor SG90",4,"Rohit Verma","Present",""]];
+      const res=r=>r==="Present"?`<span class="badge tone-success"><span class="m" aria-hidden="true">●</span>Present</span>`:`<span class="badge tone-danger"><span class="m" aria-hidden="true">▲</span>Missing</span> <a href="#/problems" style="font-size:12px">In Problems</a>`;
+      const ph_=p=>p?`<button class="thumb" style="width:36px;height:36px" data-photo="Audit" aria-label="View audit photo">${ic("image")}</button>`:`<span class="faint">—</span>`;
+      return shell("audits",[["Audits and day-end","#/audits"],[`${a.lab} · ${a.date}`]], ph(`${a.lab} · audit for ${a.date}`,`Submitted by ${a.by} on ${a.at} IST`) +
+      `<section><h2 style="font-size:16px;margin:0 0 8px">Items in the lab</h2><table class="table"><thead><tr><th>Item</th><th class="num">Qty</th><th>Result</th><th>Photo <span class="faint" style="font-weight:400">(required above ₹5,000)</span></th></tr></thead><tbody>${inlab.map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td>${res(r[2])}</td><td>${ph_(r[3])}</td></tr>`).join("")}</tbody></table></section>
+      <section class="section"><h2>Items with students</h2><table class="table"><thead><tr><th>Item</th><th class="num">Qty</th><th>Student</th><th>Result</th><th>Photo</th></tr></thead><tbody>${wstu.map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td><a href="#/audits/${a.id}">${r[2]}</a></td><td>${res(r[3])}</td><td>${ph_(r[4])}</td></tr>`).join("")}</tbody></table>
+      <p class="help">For items with students, Present means the Lab Associate confirmed with the student that they still hold it.</p></section>`); }
+    const t= sub==="day-end"?"dayend":"audits";
+    const body = t==="audits" ? `<div class="toolbar"><select class="select" aria-label="Lab"><option>Lab: All</option>${labs.map(l=>`<option>${l.name}</option>`).join("")}</select><input class="input" type="date" aria-label="From date" style="width:160px" value="2026-11-24"><span class="muted">to</span><input class="input" type="date" aria-label="To date" style="width:160px" value="2026-12-01"><label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox"> Has missing items</label><span class="count">${audits.length} audits</span></div>
+      <table class="table"><thead><tr><th>Audit date</th><th>Lab</th><th>Submitted by</th><th>Submitted at</th><th class="num">Items checked</th><th>Missing</th></tr></thead><tbody>${audits.map(a=>`<tr class="click" data-href="#/audits/${a.id}"><td><a href="#/audits/${a.id}">${a.date}</a></td><td>${a.lab}</td><td>${a.by}</td><td>${a.at}</td><td class="num">${a.n}</td><td>${a.miss?`<span class="badge tone-danger"><span class="m" aria-hidden="true">▲</span>${a.miss} missing</span>`:`<span class="faint">None</span>`}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="toolbar"><input class="input" type="date" aria-label="Day" style="width:170px" value="2026-12-01"><select class="select" aria-label="Day-end status"><option>All</option><option>Closed</option><option>Not closed</option></select><span class="count">Times in IST</span></div>
+      <table class="table"><thead><tr><th>Lab</th><th>Day-end</th><th>Closed by</th><th>Closed at</th><th>Checklist used</th></tr></thead><tbody>${labs.filter(l=>l.life!=="DEACTIVATED").map(l=>`<tr><td>${l.name} ${l.life==="CLOSING"?lbadge("CLOSING"):""}</td><td>${l.closed?`<span class="state-ok">${ic("check")}Closed</span>`:`<span class="muted">– Not closed</span>`}</td><td>${l.closed?l.la:""}</td><td>${l.closed?"1 Dec 2026, 18:"+(10+l.items%40):""}</td><td>${l.closed?"Version from 20 Nov 2026":""}</td></tr>`).join("")}</tbody></table>`;
+    return shell("audits",[["Audits and day-end","#/audits"]], ph("Audits and day-end","Results submitted by Lab Associates.") + tabs([["audits","Audits","#/audits"],["dayend","Day-end","#/audits/day-end"]],t) + body); },
+
+  checklist(){
+    const d=checklistDraft; const dirty=JSON.stringify(d.map(x=>x.label))!==JSON.stringify(checklistSaved);
+    return shell("checklist",[["Checklist settings","#/checklist"]], ph("Checklist settings","The day-end checklist that every lab completes.",`<button class="btn primary" data-act="savecl" ${dirty?"":"disabled"}>Save checklist</button>`) +
+    banner("info","info","Changes apply from tomorrow, 2 Dec 2026.","Today's checklist and days already closed are not changed.") +
+    `<div class="two" style="grid-template-columns:1fr 1fr"><section><h2 style="font-size:16px;margin:0 0 8px">Checklist from tomorrow</h2><ol class="cl panel" aria-label="Checklist from tomorrow">${d.map((x,i)=>`<li><span class="grip" aria-hidden="true">${ic("grip-vertical")}</span><span class="pos">${i+1}</span><input class="input" value="${x.label}" data-cl="${i}" aria-label="Checklist item ${i+1}" style="height:30px"><span class="ops"><button class="iconbtn" data-mv="${i}:-1" ${i===0?"disabled":""} aria-label="Move ${x.label} up">${ic("arrow-up")}</button><button class="iconbtn" data-mv="${i}:1" ${i===d.length-1?"disabled":""} aria-label="Move ${x.label} down">${ic("arrow-down")}</button><button class="iconbtn" data-rm="${i}" aria-label="Remove ${x.label}">${ic("x")}</button></span></li>`).join("")}</ol>
+      <button class="btn sm" style="margin-top:8px" data-act="addcl">${ic("plus")}Add item</button></section>
+      <section><h2 style="font-size:16px;margin:0 0 8px">In use today <span class="faint" style="font-size:13px;font-weight:400">since 20 Nov 2026</span></h2><ol class="cl panel">${checklistSaved.map((l,i)=>`<li style="grid-template-columns:28px 1fr"><span class="pos">${i+1}</span><span>${l}</span></li>`).join("")}</ol></section></div>`); }
+};
+
+/* ---------------- Router ---------------- */
+function render(){
+  const [path, qs] = (location.hash.slice(1)||"/").split("?"); const q=new URLSearchParams(qs||""); const p=path.split("/").filter(Boolean);
+  let html;
+  if(p[0]==="sign-in") html=screens.signin();
+  else if(!p.length) html=screens.home();
+  else if(p[0]==="labs") html = p[1]?screens.lab(q,p[1]):screens.labs(q);
+  else if(p[0]==="people") html=screens.people();
+  else if(p[0]==="stock") html=screens.stock(q);
+  else if(p[0]==="items") html=screens.item(q,p[1]);
+  else if(p[0]==="upload") html=screens.upload(q);
+  else if(p[0]==="send") html=screens.send(q);
+  else if(p[0]==="incoming") html=screens.incoming(q,p[1]);
+  else if(p[0]==="transfers") html = p[1]==="new"?screens.transferNew(q):screens.transfers(q);
+  else if(p[0]==="problems") html=screens.problems(q);
+  else if(p[0]==="audits") html=screens.audits(q,p[1]);
+  else if(p[0]==="checklist") html=screens.checklist();
+  else html=shell("",[["Not found"]],`<div class="panel empty">${ic("circle-alert")}<strong>We couldn't find this page</strong><a href="#/">Go to Home</a></div>`);
+  $("#root").innerHTML=html; closeOverlay(); lucide.createIcons();
+  const h1=$("h1"); document.title=(h1?(h1.firstChild?.textContent||"").trim()+" · ":"")+"CM Prototype · Lab Portal";
+  const m=$("#main"); if(m) m.scrollTop=0;
+  const succ=$("#succ"); if(succ) succ.focus();
+}
+window.addEventListener("hashchange",()=>{ ui.trStep=1; render(); });
+/* A field's "change" re-renders the screen; if that happened because a button was pressed,
+   replay the click on the re-rendered button so the press isn't lost. */
+let pendingClick=null;
+document.addEventListener("mousedown", e=>{ const b=e.target.closest("button,a.btn"); pendingClick=null; if(!b) return;
+  const k=["act","step","tr","up","r","p"].find(k=>b.dataset[k]!==undefined); if(k) pendingClick=`${b.tagName.toLowerCase()}[data-${k}="${b.dataset[k]}"]`; });
+document.addEventListener("click", ()=>{ pendingClick=null; }, true);
+function rerender(){ const sel=pendingClick; render(); if(sel){ pendingClick=null; const n=$(sel); if(n) setTimeout(()=>n.click()); } }
+
+/* ---------------- Events (delegated) ---------------- */
+document.addEventListener("click", e=>{
+  const t=e.target.closest("[data-act],[data-up],[data-step],[data-tr],[data-mv],[data-rm],[data-photo],[data-drawer],tr[data-href]"); if(!t) return;
+  if(t.matches("input")) return;
+  const d=t.dataset;
+  if(d.photo){ e.stopPropagation(); return photoViewer(d.photo); }
+  if(d.drawer && !t.matches("a") ){ if(e.target.closest("input")) return; const s=stock.find(x=>x.a===d.drawer); e.preventDefault();
+    return drawer(s.name, `<p class="mono" style="margin:0 0 12px">${s.serial}</p>${cs([["Status",badge(s.st)],["Quantity",s.qty],["Lab",s.lab||"Central store"],["Responsible",`${s.resp[0]} (${s.resp[1]})${s.sender?" · sender, until the receiver accepts":""}`]])}
+      <h3 style="font-size:13px;margin:20px 0 8px">Latest history</h3><ol class="tl">${history.slice(0,3).map(h=>`<li class="ev"><time>${h.t}</time><div class="what"><strong style="font-weight:500">${h.who}</strong> ${h.what}<div class="chg">${h.from?badge(h.from)+arrow:""}${badge(h.to)}</div></div></li>`).join("")}</ol>`,
+      `<a class="btn primary" href="#/items/${items[s.item]?s.item:"i3"}">Open full item page</a>`); }
+  if(t.matches("tr[data-href]") && !e.target.closest("a,button,input,select")){ location.hash=d.href.slice(1); return; }
+  if(d.up){ ui.upload=d.up; return render(); }
+  if(d.step){ ui.sendStep=+d.step; return render(); }
+  if(d.tr){ ui.trStep=+d.tr; return render(); }
+  if(d.mv){ const [i,dir]=d.mv.split(":").map(Number); const a=checklistDraft; [a[i],a[i+dir]]=[a[i+dir],a[i]]; render(); $(`[data-cl="${i+dir}"]`)?.closest("li").querySelector(`[data-mv="${i+dir}:${dir}"]`)?.focus(); return; }
+  if(d.rm){ checklistDraft.splice(+d.rm,1); return render(); }
+  switch(d.act){
+    case "newlab": return drawer("Create lab", `<div class="field"><label for="ln">Lab name</label><input class="input" id="ln"></div><div class="field"><label for="ck">College ID or name as NxtWave provides it</label><input class="input" id="ck"><span class="help">Students of this college are linked to the lab automatically. One lab per college.</span></div><div class="field"><label for="cn">College display name</label><input class="input" id="cn"></div><div class="field"><label for="lo">Location</label><input class="input" id="lo"></div><div class="field"><label for="la">Lab Associate <span class="opt">Optional</span></label><select class="select" id="la"><option>Assign later</option>${people.filter(p=>p.role==="Lab Associate"&&p.active).map(p=>`<option ${p.labs.length?"disabled":""}>${p.name}${p.labs.length?` (assigned to ${p.labs[0]})`:""}</option>`).join("")}</select></div><div class="field"><label for="in">Instructor <span class="opt">Optional</span></label><select class="select" id="in"><option>Assign later</option>${people.filter(p=>p.role==="Instructor").map(p=>`<option>${p.name}</option>`).join("")}</select></div>`, `<button class="btn" data-x>Cancel</button><button class="btn primary" data-act="createlab">Create lab</button>`, "form");
+    case "createlab": closeOverlay(); return toast("Lab created.");
+    case "editlab": return drawer("Edit lab", `<div class="field"><label for="ln2">Lab name</label><input class="input" id="ln2" value="Hyderabad Lab"></div><div class="field"><label for="ck2">College</label><input class="input" id="ck2" value="Hyderabad Institute of Technology" readonly><span class="help">The college can't be changed here.</span></div><div class="field"><label for="la2">Lab Associate</label><select class="select" id="la2"><option>Ravi Kumar</option><option>Sunil Rao</option></select></div>`, `<button class="btn" data-x>Cancel</button><button class="btn primary" data-act="savelab">Save changes</button>`, "form");
+    case "savelab": return dialog({ title:"Change the Lab Associate?", body:`Hyderabad Lab's Lab Associate changes.${cs([["Lab Associate","Ravi Kumar"+arrow+"Sunil Rao"],["Items","Items stay with Ravi Kumar until they are reassigned. (Reassignment rules are pending a product decision.)"]])}`, confirm:"Save changes", onConfirm:p=>{ if(!p) toast("Lab updated."); } });
+    case "deactivate": return dialog({ title:"Deactivate Hyderabad Lab?", danger:true, body:`The lab starts closing. You can't undo this step, but you can reactivate the lab after it is deactivated.${cs([["Lab",lbadge("ACTIVE")+arrow+lbadge("CLOSING")],["Lab Associate","Ravi Kumar is alerted to ship every item back to you"],["Students","Must return items they hold (currently 3)"],["Finishes when","You have accepted every item handed back"]])}`, confirm:"Deactivate lab", onConfirm:p=>{ if(!p){ location.hash="#/labs/pune"; toast("Hyderabad Lab is closing. Prototype shows Pune Lab as the example."); } } });
+    case "reactivate": return dialog({ title:"Reactivate Kochi Lab?", body:`${cs([["Lab",lbadge("DEACTIVATED")+arrow+lbadge("ACTIVE")],["Students","Students of Cochin College of Technology will see the lab again"],["Next","Send stock to the lab from Send to lab"]])}`, confirm:"Reactivate lab", onConfirm:p=>{ if(!p) toast("Kochi Lab is active again."); } });
+    case "newperson": return drawer("Add person", `<div class="field"><label for="pn">Name</label><input class="input" id="pn"></div><div class="field"><label for="pe">Email</label><input class="input" id="pe" type="email"><span class="help">Each email can be used once.</span></div><fieldset class="field" style="border:0;padding:0;margin:0 0 16px"><legend style="font-size:13px;font-weight:500;margin-bottom:6px">Role</legend><label style="display:flex;gap:8px;align-items:center"><input type="radio" name="r" checked> Lab Associate</label><label style="display:flex;gap:8px;align-items:center;margin-top:4px"><input type="radio" name="r"> Instructor</label></fieldset><div class="field"><label for="pl">Assign to lab <span class="opt">Optional</span></label><select class="select" id="pl"><option>Assign later</option><option>Vijayawada Lab (no Lab Associate)</option></select></div>${banner("info","info","Sign-in details","How a new person gets their first password is pending a product decision.")}`, `<button class="btn" data-x>Cancel</button><button class="btn primary" data-act="createperson">Add person</button>`, "form");
+    case "createperson": closeOverlay(); return toast("Person added.");
+    case "deactperson": { const p=people.find(x=>x.id===d.p); return dialog({ title:`Deactivate ${p.name}?`, danger:true, body:`${cs([["Account",nbadge("Active","success")+arrow+nbadge("Deactivated")],["Sign-in","Signed out now and can't sign in again"],["History","Their name stays in history"]])}${p.items||p.labs.length?banner("warning","triangle-alert","Check before deactivating",`${p.name} is ${p.labs.length?`assigned to ${p.labs.join(", ")}`:""}${p.items?` and responsible for ${p.items} items`:""}. Use <strong>Replace…</strong> to hand these over to someone else.`).replace('margin-bottom:16px','margin:12px 0 0'):""}`, confirm:"Deactivate", onConfirm:pp=>{ if(!pp) toast(`${p.name} deactivated.`); } }); }
+    case "replace": { const p=people.find(x=>x.id===d.p); return drawer(`Replace ${p.name}`, `<div class="stepper" style="flex-wrap:wrap"><span class="step on"><span class="n">1</span>New person</span><span class="step-sep"></span><span class="step"><span class="n">2</span>Assign</span><span class="step-sep"></span><span class="step"><span class="n">3</span>Old account</span><span class="step-sep"></span><span class="step"><span class="n">4</span>Items and tasks</span></div><div class="field"><label for="np">Who replaces ${p.name}?</label><select class="select" id="np"><option>Sunil Rao (not assigned)</option><option>Add a new person…</option></select></div>${banner("info","info","Step 4 is pending a product decision","Which items and open tasks move to the new person is not yet defined. This step is designed but not built until it is.")}`, `<button class="btn" data-x>Cancel</button><button class="btn primary">Continue</button>`, "form"); }
+    case "correct": return drawer("Correct details", `${banner("info","info","Pending product decision","Which details can be corrected is not yet defined. Proposed: descriptive fields only. Status, quantity, lab and responsible person can't be changed here.")}<div class="field"><label for="cn1">Name</label><input class="input" id="cn1" value="Raspberry Pi 5 (8 GB)"></div><div class="field"><label for="cc1">Unit cost</label><input class="input" id="cc1" value="₹8,450"></div><div class="field"><label for="cs1">Serial or tag number</label><input class="input" id="cs1" value="RPI5-00412"></div><div class="field"><label for="cr1">Reason for correction <span class="opt">Optional</span></label><textarea class="input" id="cr1"></textarea></div>`, `<button class="btn" data-x>Cancel</button><button class="btn primary" disabled>Review correction</button>`, "form");
+    case "addone": return dialog({ title:"Add this item?", size:"sm", body:cs([["Item","1 × Item name"],["Status",badge("WCM")],["Responsible","You"]]), confirm:"Add item", onConfirm:p=>{ if(!p) toast("Item added. <a style='color:#BCD0F2' href='#/upload?tab=one'>Add another</a>"); } });
+    case "saveimport": return dialog({ title:"Save 1,240 items?", body:`Every row has been checked.${cs([["Items","1,240 items (3,906 units)"],["Status",badge("WCM")],["Responsible","You"],["Destination","Central store"]])}`, confirm:"Save items", onConfirm:p=>{ if(!p){ ui.upload="done"; render(); } } });
+    case "send": return dialog({ title:"Send this shipment?", body:cs([["Units",Object.values(ui.sendQty).reduce((a,b)=>a+b,0)],["To",ui.sendLab],["Status",badge("WCM")+arrow+badge("TRANSIT")],["Responsible","Stays with you until accepted"]]), confirm:"Send", onConfirm:p=>{ if(!p){ ui.sendStep=4; render(); } } });
+    case "sendmore": ui.sendStep=1; ui.sendLab=""; return render();
+    case "accall": ui.receipt.forEach(l=>{l.acc=l.sent;l.reason="";l.note="";}); return render();
+    case "receive": { const r=ui.receipt; const bad=r.find(l=>l.sent-l.acc>0 && (!l.reason||!l.note.trim()));
+      if(bad){ return dialog({ title:"Add details for flagged items", size:"sm", body:banner("danger","circle-alert","A reason and a note are needed.",`Add them for ${bad.name}, then try again.`), confirm:"OK", info:true }); }
+      const acc=r.reduce((a,l)=>a+l.acc,0), fl=r.reduce((a,l)=>a+l.sent-l.acc,0);
+      return dialog({ title:"Receive this hand-back?", body:`${cs([["Accepted",`${units(acc)}: `+badge("TRANSIT")+arrow+badge("WCM")],["Responsible","Meena Iyer"+arrow+"you"]])}${fl?cs([["Flagged",`${units(fl)}: `+badge("TRANSIT")+arrow+badge("FLAG")],["Responsible","Stays with Meena Iyer"],["Shown in","Problems"]]):""}`, confirm:`Accept ${acc}${fl?` · Flag ${fl}`:""}`, onConfirm:p=>{ if(!p){ ui.received=true; render(); } } }); }
+    case "decline": { const r=requests.find(x=>x.id===d.r); return dialog({ title:"Decline this request?", body:`<p style="margin:0 0 12px"><strong>${r.lab}</strong> · ${r.by}<br><span class="muted">${r.items}</span></p><div class="field" style="margin:0"><label for="dn">Note to the Lab Associate</label><textarea class="input" id="dn" maxlength="500"></textarea><span class="help" id="dnh">${r.by} will see this note.</span></div>`, confirm:"Decline request", onConfirm:p=>{ const n=$("#dn"); if(p){ if(!n.value.trim()){ n.classList.add("err"); $("#dnh").outerHTML=`<span class="errtext" id="dnh" role="alert">Add a note explaining why.</span>`; n.focus(); return false; } ui._note=n.value; return; } ui.decided[r.id]=ui._note; toast("Request declined."); render(); } }); }
+    case "starttr": return dialog({ title:"Start this transfer?", body:cs([["Items","10 × Ultrasonic sensor HC-SR04"],["Status",badge("LAB")+arrow+badge("RTRF")],["Ships","Arjun Shetty (Lab Associate)"]]), confirm:"Start transfer", onConfirm:p=>{ if(!p){ if(d.req) ui.decided[d.req]="Went ahead (transfer started)"; ui.trStep=3; render(); } } });
+    case "clearsel": ui.sel.clear(); return render();
+    case "addcl": checklistDraft.push({id:"n"+Date.now(),label:"New checklist item",orig:null}); render(); const last=document.querySelectorAll("[data-cl]"); last[last.length-1].select(); return;
+    case "savecl": { const now=checklistDraft.map(x=>x.label); const added=checklistDraft.filter(x=>!x.orig).map(x=>x.label); const removed=checklistSaved.filter(l=>!checklistDraft.some(x=>x.orig===l)); const renamed=checklistDraft.filter(x=>x.orig&&x.orig!==x.label).map(x=>`"${x.orig}" → "${x.label}"`);
+      const empty=now.some(l=>!l.trim()); if(empty) return dialog({ title:"Some items have no text", size:"sm", body:"Every checklist item needs a label.", confirm:"OK", info:true });
+      return dialog({ title:"Save the checklist?", body:`<ul style="margin:0;padding-left:18px">${added.map(a=>`<li>Added: "${a}"</li>`).join("")}${renamed.map(a=>`<li>Renamed: ${a}</li>`).join("")}${removed.map(a=>`<li>Removed: "${a}"</li>`).join("")}<li>Order: ${now.length} items in the order shown</li></ul>${cs([["Applies from","2 Dec 2026 (tomorrow)"],["Not changed","Today's checklist and days already closed"]])}`, confirm:"Save checklist", onConfirm:p=>{ if(!p){ checklistSaved=now.slice(); checklistDraft=now.map((l,i)=>({id:"c"+i,label:l,orig:l})); render(); toast("Checklist saved. It applies from tomorrow."); } } }); }
+  }
+});
+document.addEventListener("change", e=>{
+  const t=e.target, d=t.dataset;
+  if(d.sel){ t.checked?ui.sel.add(d.sel):ui.sel.delete(d.sel); return rerender(); }
+  if(d.act==="lifefilter") location.hash="#/labs"+(t.value?"?life="+t.value:"");
+  if(d.act==="stocklab"||d.act==="stockst"){ const q=new URLSearchParams(location.hash.split("?")[1]||""); q.set(d.act==="stocklab"?"lab":"st",t.value); if(!t.value) q.delete(d.act==="stocklab"?"lab":"st"); location.hash="#/stock?"+q; }
+  if(d.act==="probsrc") location.hash="#/problems"+(t.value?"?src="+encodeURIComponent(t.value):"");
+  if(d.act==="sendlab"){ ui.sendLab=t.value; rerender(); }
+  if(d.sq!==undefined){ const max=+t.max; ui.sendQty[d.sq]=Math.max(0,Math.min(max,+t.value||0)); rerender(); }
+  if(d.rq!==undefined){ const l=ui.receipt[+d.rq]; l.acc=Math.max(0,Math.min(l.sent,+t.value||0)); rerender(); }
+  if(d.rr!==undefined){ ui.receipt[+d.rr].reason=t.value; }
+  if(d.rn!==undefined){ ui.receipt[+d.rn].note=t.value; }
+});
+document.addEventListener("input", e=>{
+  const t=e.target;
+  if(t.id==="gsearch"||t.id==="hsearch"){ const pop=$(t.id==="gsearch"?"#gpop":"#hpop"); pop.innerHTML=searchResults(t.value); t.setAttribute("aria-expanded", pop.innerHTML?"true":"false"); lucide.createIcons(); }
+  if(t.dataset.rn!==undefined) ui.receipt[+t.dataset.rn].note=t.value;
+  if(t.dataset.cl!==undefined){ checklistDraft[+t.dataset.cl].label=t.value; const dirty=JSON.stringify(checklistDraft.map(x=>x.label))!==JSON.stringify(checklistSaved); const b=$('[data-act="savecl"]'); if(b) b.disabled=!dirty; }
+});
+document.addEventListener("keydown", e=>{ if(e.key==="/" && !e.target.closest("input,textarea,select")){ e.preventDefault(); $("#gsearch")?.focus(); } });
+render();
+</script>
+</body>
+</html>
