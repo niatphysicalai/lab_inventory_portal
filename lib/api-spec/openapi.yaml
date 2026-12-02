@@ -11,6 +11,36 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /v1/page-data:
+    get:
+      operationId: readPageData
+      summary: Read the current account's portal page data
+      description: Read-only bridge for the migrated pages. Mutations use the original versioned API and Zod contracts.
+      parameters:
+        - in: query
+          name: method
+          required: true
+          schema:
+            type: string
+            enum: [getPageAccess, getCurrentUser, getSessionUser, requireCentralManager, getHome, listLabs, listLabOptions, getLab, listStaff, getStaff, listStock, getItem, listItemHistory, listLabHistory, listShipments, getShipment, listTransferRequests, getTransferRequest, listProblems, listAudits, getAudit, getChecklist, listDayEnd, getStudentLog]
+        - in: query
+          name: args
+          schema:
+            type: string
+            description: JSON encoded positional arguments validated by the original service contracts.
+      responses:
+        "200":
+          description: Original page data envelope, with private authentication context removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageData"
+        "401":
+          description: Session missing, expired, or not allowed for this screen
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageRedirect"
   /healthz:
     get:
       operationId: healthCheck
@@ -26,6 +56,17 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    PageData:
+      type: object
+      properties:
+        data: {}
+      required: [data]
+    PageRedirect:
+      type: object
+      properties:
+        redirect:
+          type: string
+      required: [redirect]
     HealthStatus:
       type: object
       properties:

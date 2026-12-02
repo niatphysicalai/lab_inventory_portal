@@ -18,6 +18,7 @@ async function buildAll() {
     entryPoints: [path.resolve(artifactDir, "src/index.ts")],
     platform: "node",
     bundle: true,
+    alias: { '@': path.resolve(artifactDir, '../../lib/db/src') },
     format: "esm",
     outdir: distDir,
     outExtension: { ".js": ".mjs" },
@@ -29,6 +30,7 @@ async function buildAll() {
     // - use path traversal to read files (e.g. @google-cloud/secret-manager loads sibling .proto files)
     external: [
       "*.node",
+      "@node-rs/argon2",
       "sharp",
       "better-sqlite3",
       "sqlite3",

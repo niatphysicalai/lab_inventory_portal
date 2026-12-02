@@ -1,0 +1,203 @@
+/**
+ * DEVELOPMENT SEED ONLY. Loads the fictional fixtures (src/mocks/fixtures.ts: 40 campus labs, staff, stock in all
+ * nine statuses, shipments, transfers, audits, day-end, history) into PostgreSQL inside ONE transaction, so every
+ * constraint and the commit-time quantity-conservation check apply to the whole data set.
+ * Never run against production: the CLI refuses NODE_ENV=production.
+ */
+import { count, eq } from 'drizzle-orm';
+import {
+  alerts,
+  allocations,
+  auditLines,
+  audits,
+  checklistItems,
+  checklistVersions,
+  dayEndRecords,
+  historyLines,
+  items,
+  labs,
+  photos,
+  problems,
+  shipmentLines,
+  shipments,
+  studentRequests,
+  transferRequestLines,
+  transferRequests,
+  users,
+} from '@/server/db/schema';
+import type { DbExecutor } from '@/server/repositories/types';
+import { createMockDb, MOCK_CM_EMAIL } from '@/mocks/fixtures';
+
+const d = (iso: string | null | undefined) => (iso ? new Date(iso) : null);
+const dd = (iso: string) => new Date(iso);
+/** A record without its nested `lines` (they go into their own table). */
+function withoutLines<T extends { lines: unknown }>(record: T): Omit<T, 'lines'> {
+  const copy: Partial<T> = { ...record };
+  delete copy.lines;
+  return copy as Omit<T, 'lines'>;
+}
+
+export interface SeedResult {
+  labs: number;
+  users: number;
+  items: number;
+  allocations: number;
+  historyLines: number;
+  centralManagerEmail: string;
+}
+
+/** Inserts the fixtures. Refuses if the database already has people in it. */
+export async function seedDevelopmentData(
+  db: DbExecutor,
+  options: { centralManagerPasswordHash: string },
+): Promise<SeedResult> {
+  const [existing] = await db.select({ n: count() }).from(users);
+  if ((existing?.n ?? 0) > 0) {
+    throw new Error(
+      'The database already contains data. The development seed only runs on an empty database.',
+    );
+  }
+  const f = createMockDb(Date.now());
+  const chunk = <T>(rows: T[], size = 500): T[][] =>
+    Array.from({ length: Math.ceil(rows.length / size) }, (_, i) =>
+      rows.slice(i * size, i * size + size),
+    );
+
+  await db.transaction(async (tx) => {
+    for (const part of chunk(f.users)) {
+      await tx.insert(users).values(
+        part.map((u) => ({
+          id: u.id,
+          role: u.role,
+          name: u.name,
+          email: u.email,
+          status: u.status,
+          passwordHash: u.email === MOCK_CM_EMAIL ? options.centralManagerPasswordHash : null,
+          mustChangePassword: u.mustChangePassword ?? false,
+          ssoSubject: u.ssoSubject ?? null,
+          studentId: u.studentId ?? null,
+          collegeId: u.collegeId ?? null,
+          collegeName: u.collegeName ?? null,
+          createdAt: dd(u.createdAt),
+          deactivatedAt: d(u.deactivatedAt),
+          version: u.version,
+        })),
+      );
+    }
+    await tx.insert(labs).values(
+      f.labs.map((l) => ({
+        ...l,
+        createdAt: dd(l.createdAt),
+        closingStartedAt: d(l.closingStartedAt),
+        deactivatedAt: d(l.deactivatedAt),
+      })),
+    );
+    for (const part of chunk(f.items)) {
+      await tx.insert(items).values(part.map((i) => ({ ...i, createdAt: dd(i.createdAt) })));
+    }
+    if (f.studentRequests.length) {
+      await tx.insert(studentRequests).values(
+        f.studentRequests.map((r) => ({
+          ...r,
+          createdAt: dd(r.createdAt),
+          decidedAt: d(r.decidedAt),
+        })),
+      );
+    }
+    // shipments.transfer_request_id is DEFERRABLE, so shipments can go in before transfer requests.
+    await tx.insert(shipments).values(
+      f.shipments.map(withoutLines).map((s) => ({
+        ...s,
+        createdAt: dd(s.createdAt),
+        shippedAt: d(s.shippedAt),
+        completedAt: d(s.completedAt),
+      })),
+    );
+    await tx.insert(transferRequests).values(
+      f.transferRequests.map(withoutLines).map((r) => ({
+        ...r,
+        createdAt: dd(r.createdAt),
+        decidedAt: d(r.decidedAt),
+      })),
+    );
+    await tx.insert(transferRequestLines).values(
+      f.transferRequests.flatMap((r) =>
+        r.lines.map((l, i) => ({
+          transferRequestId: r.id,
+          position: i + 1,
+          description: l.description,
+          itemId: l.itemId,
+          quantity: l.quantity,
+        })),
+      ),
+    );
+    for (const part of chunk(f.allocations)) {
+      await tx.insert(allocations).values(part.map((a) => ({ ...a, updatedAt: dd(a.updatedAt) })));
+    }
+    await tx
+      .insert(shipmentLines)
+      .values(
+        f.shipments.flatMap((s) => s.lines.map((l) => ({ ...l, receivedAt: d(l.receivedAt) }))),
+      );
+    for (const part of chunk(f.photos)) {
+      await tx.insert(photos).values(part.map((p) => ({ ...p, createdAt: dd(p.createdAt) })));
+    }
+    // Audit lines can only be added before submission (trigger), so audits go in open and are submitted after.
+    await tx
+      .insert(audits)
+      .values(f.audits.map((a) => ({ ...a, submittedById: null, submittedAt: null, version: 1 })));
+    for (const part of chunk(f.auditLines)) {
+      await tx.insert(auditLines).values(part);
+    }
+    for (const a of f.audits) {
+      if (!a.submittedAt) continue;
+      await tx
+        .update(audits)
+        .set({ submittedById: a.submittedById, submittedAt: dd(a.submittedAt), version: 2 })
+        .where(eq(audits.id, a.id));
+    }
+    for (const part of chunk(f.history)) {
+      await tx
+        .insert(historyLines)
+        .values(part.map((h) => ({ ...h, occurredAt: dd(h.occurredAt) })));
+    }
+    await tx
+      .insert(problems)
+      .values(f.problems.map((p) => ({ ...p, reportedAt: dd(p.reportedAt) })));
+    for (const v of f.checklists) {
+      await tx.insert(checklistVersions).values({
+        id: v.id,
+        effectiveFrom: v.effectiveFrom,
+        createdById: v.createdById,
+        createdAt: dd(v.createdAt),
+      });
+      await tx
+        .insert(checklistItems)
+        .values(
+          v.items.map((i) => ({ id: i.id, versionId: v.id, position: i.position, label: i.label })),
+        );
+    }
+    for (const part of chunk(f.dayEnd)) {
+      await tx.insert(dayEndRecords).values(part.map((r) => ({ ...r, closedAt: dd(r.closedAt) })));
+    }
+    await tx.insert(alerts).values(
+      f.alerts.map((a) => ({
+        id: a.id,
+        recipientId: a.recipientId,
+        type: a.type,
+        subjectType: a.subjectType,
+        subjectId: a.subjectId,
+        createdAt: dd(a.createdAt),
+      })),
+    );
+  });
+
+  return {
+    labs: f.labs.length,
+    users: f.users.length,
+    items: f.items.length,
+    allocations: f.allocations.length,
+    historyLines: f.history.length,
+    centralManagerEmail: MOCK_CM_EMAIL,
+  };
+}

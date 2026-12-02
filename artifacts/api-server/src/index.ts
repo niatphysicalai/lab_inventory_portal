@@ -1,5 +1,15 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { runMigrations } from '@workspace/db';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+try {
+  await runMigrations(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../lib/db/migrations'));
+} catch (err) {
+  logger.fatal({ err }, 'Could not apply database migrations');
+  process.exit(1);
+}
 
 const rawPort = process.env["PORT"];
 

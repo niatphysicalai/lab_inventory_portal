@@ -1,45 +1,63 @@
-# [Project name]
+# Lab Portal
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+This is a migration of the imported NxtWave Robotics Lab Inventory and Operations Portal, not a redesign.
+Preserve the original screens, routes, labels, roles, authorization rules, and operational workflows.
 
-## Run & Operate
+## Workspace and operation
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `artifacts/lab-portal`: Vite + React frontend, served at `/`.
+- `artifacts/api-server`: Express service, served at `/api`.
+- `lib/db`: imported contracts, domain rules, schema, repositories, services, and API handlers.
+- `.migration-backup`: original imported application, retained for reference and excluded from publishing.
 
-## Stack
+Use the existing artifact-managed workflows, not a root-level development server.
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+## Database and storage
 
-## Where things live
+The development database was initially empty. Porting source does not import records from an external
+Vercel database. No sample labs, people, stock, or shipments are seeded automatically.
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+Migrations are app-owned (`REPLIT_DATABASE_MIGRATIONS=app`). Keep this setting: the imported migrations
+contain cross-row integrity and append-only triggers that must also exist in production.
+The API applies committed migrations under an advisory lock before listening.
+Do not replace this with `drizzle-kit push` or Publish-managed schema changes.
 
-## Architecture decisions
+Photos use private App Storage. The original photo endpoints enforce authentication and permissions.
+Only bytes live in App Storage; evidence metadata remains in PostgreSQL.
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+Set `APP_ORIGIN` explicitly if necessary. Otherwise the server uses the platform-supplied domain at runtime,
+so development origins are not built into production code. Never trust the incoming Host header for CSRF.
 
-## Product
+## First account
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+The original first-Central-Manager bootstrap flow is preserved:
 
-## User preferences
+```sh
+pnpm --filter @workspace/db run bootstrap:cm --email <email> --name "<name>"
+```
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+It generates a temporary password, which must be changed at first sign-in.
+Run it only with the intended database environment; development accounts are not copied to production.
+The migration verification account was deactivated after testing. There is no active default login.
 
-## Gotchas
+## Checks
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+```sh
+pnpm --filter @workspace/db test
+pnpm run typecheck
+pnpm --filter @workspace/api-spec run codegen
+```
 
-## Pointers
+The original unit, integration, and security suites are retained, with additional page-data transport checks.
+Database concurrency tests are opt-in and require their own test database; never target application data.
 
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+For browser verification on a development database with no active Central Manager:
+
+```sh
+pnpm --filter @workspace/db exec tsx src/browser-test-account.ts
+node artifacts/lab-portal/verify-migration.mjs
+pnpm --filter @workspace/db exec tsx src/browser-test-account.ts --cleanup
+```
+
+The browser script uses system Chromium, keeps screenshots in ignored `generated-artifacts/`, and never
+adds inventory. Short-lived test credentials are written only to ignored `.data/`.

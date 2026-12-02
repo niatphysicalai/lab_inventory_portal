@@ -3,6 +3,8 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { portalRouter } from './routes/portal';
+import { securityHeaders } from '@workspace/db/security-headers';
 
 const app: Express = express();
 
@@ -25,7 +27,12 @@ app.use(
     },
   }),
 );
-app.use(cors());
+app.use((_req, res, next) => {
+  for (const [name, value] of Object.entries(securityHeaders(process.env.NODE_ENV !== 'production')))
+    res.setHeader(name, value);
+  next();
+});
+app.use('/api/v1', portalRouter);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

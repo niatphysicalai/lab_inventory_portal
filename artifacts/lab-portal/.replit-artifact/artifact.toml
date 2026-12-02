@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Lab Portal"
+description = "NxtWave Robotics Lab Inventory and Operations Portal, preserving the imported Central Manager screens for stock, labs, people, shipments, transfers, and audits."
+version = "1.0.0"
+id = "artifacts/lab-portal"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25723
+
+[services.development]
+run = "pnpm --filter @workspace/lab-portal run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/lab-portal", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/lab-portal/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25723"
+BASE_PATH = "/"

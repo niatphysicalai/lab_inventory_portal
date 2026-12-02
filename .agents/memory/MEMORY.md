@@ -1,0 +1,1 @@
+- [App Storage SDK compatibility](app-storage-sdk.md) — preserve compatibility with the sidecar credential template when upgrading the storage SDK.

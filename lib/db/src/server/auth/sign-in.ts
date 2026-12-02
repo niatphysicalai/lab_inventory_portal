@@ -1,0 +1,186 @@
+/**
+ * Staff sign-in, password change and attempt throttling (AUTHENTICATION.md §2). FR-01: staff use email and
+ * password; deactivated accounts can't sign in. Students never sign in here (they have no password).
+ * There is no self-registration: accounts are created only by the Central Manager or the operator command.
+ *
+ * Throttling (security audit S3; values are engineering defaults pending Q-42):
+ * - Attempts for one email are serialized with a transaction-scoped advisory lock, so parallel guesses can't
+ *   all pass the check before any failure is recorded.
+ * - No hard lockout of a known email: after 5 failures in 15 minutes each further attempt must wait
+ *   1, 2, 4 … up to 60 seconds after the previous failure. Refused (rate-limited) attempts are not counted,
+ *   so an attacker can't keep the real person out for long, and guessing is capped at about one per minute.
+ * - Per client IP: 20 failures in 15 minutes, only when the IP comes from a trusted proxy (TRUSTED_PROXY_HOPS);
+ *   a client-supplied X-Forwarded-For is never trusted.
+ */
+import { createHash } from 'node:crypto';
+import { ChangePasswordRequest, SignInRequest } from '@/contracts/api/auth';
+import type { SessionUser } from '@/contracts/auth/context';
+import { usersRepository, type DbExecutor } from '@/server/repositories';
+import { authRecordsRepository } from '@/server/repositories/access/auth-records';
+import { ServiceError } from '@/server/services/shared/errors';
+import { parseInput } from '@/server/services/shared/mappers';
+import { hashPassword, newPasswordProblem, verifyPassword } from '@/server/auth/password';
+import { createSession, hashToken, sessionUser, type SessionPolicy } from '@/server/auth/session';
+
+export const THROTTLE = {
+  windowMinutes: 15,
+  freeFailuresPerEmail: 5,
+  maxDelaySeconds: 60,
+  perIp: 20,
+  changePasswordFailures: 5,
+} as const;
+
+/** One message for every failure, so a caller can't learn which emails exist or are deactivated. */
+export const SIGN_IN_FAILED = 'Email or password is incorrect, or the account is not active.';
+
+export interface SignInResult {
+  user: SessionUser;
+  mustChangePassword: boolean;
+  token: string;
+  expiresAt: Date;
+}
+
+const ipKey = (ip: string) => createHash('sha256').update(ip).digest('hex');
+
+/** Seconds the next attempt must wait after `failures` failures (0 while under the free allowance). */
+export function requiredDelaySeconds(failures: number) {
+  if (failures < THROTTLE.freeFailuresPerEmail) return 0;
+  return Math.min(THROTTLE.maxDelaySeconds, 2 ** (failures - THROTTLE.freeFailuresPerEmail));
+}
+
+const rateLimited = (seconds: number) =>
+  new ServiceError('RATE_LIMITED', 'Too many sign-in attempts.', {
+    action:
+      seconds >= 60
+        ? `Wait ${Math.ceil(seconds / 60)} minute${seconds >= 120 ? 's' : ''}, then try again.`
+        : `Wait ${seconds} second${seconds === 1 ? '' : 's'}, then try again.`,
+  });
+
+async function emailThrottle(tx: DbExecutor, key: string, now: Date) {
+  const since = new Date(now.getTime() - THROTTLE.windowMinutes * 60 * 1000);
+  const failures = await authRecordsRepository.countFailures(tx, { emailKey: key }, since);
+  const delay = requiredDelaySeconds(failures);
+  if (!delay) return;
+  const last = await authRecordsRepository.lastFailureAt(tx, key, since);
+  const waited = last ? (now.getTime() - last.getTime()) / 1000 : Infinity;
+  if (waited < delay) throw rateLimited(Math.ceil(delay - waited));
+}
+
+type Outcome =
+  | { kind: 'ok'; result: SignInResult }
+  | { kind: 'failed' }
+  | { kind: 'error'; error: ServiceError };
+
+export async function signIn(
+  db: DbExecutor,
+  input: unknown,
+  meta: { ip?: string | null; userAgent?: string | null; now: Date; policy: SessionPolicy },
+): Promise<SignInResult> {
+  const { email, password } = parseInput(SignInRequest, input);
+  const ipHash = meta.ip ? ipKey(meta.ip) : 'untrusted';
+  // The failure must be recorded and committed even though sign-in fails, so the transaction returns an
+  // outcome and the error is thrown only after it commits.
+  const outcome: Outcome = await db.transaction(async (tx) => {
+    await authRecordsRepository.lockKey(tx, `sign-in:${email}`);
+    try {
+      await emailThrottle(tx, email, meta.now);
+      if (meta.ip) {
+        const since = new Date(meta.now.getTime() - THROTTLE.windowMinutes * 60 * 1000);
+        if ((await authRecordsRepository.countFailures(tx, { ipHash }, since)) >= THROTTLE.perIp)
+          throw rateLimited(THROTTLE.windowMinutes * 60);
+      }
+    } catch (e) {
+      if (e instanceof ServiceError) return { kind: 'error', error: e };
+      throw e;
+    }
+    const user = await usersRepository.findStaffByEmail(tx, email);
+    const passwordOk = await verifyPassword(user?.passwordHash, password);
+    const ok = !!user && passwordOk && user.status === 'ACTIVE';
+    await authRecordsRepository.recordAttempt(tx, {
+      emailKey: email,
+      ipHash,
+      succeeded: ok,
+      attemptedAt: meta.now,
+    });
+    if (!ok || !user) return { kind: 'failed' };
+    const session = await createSession(tx, user.id, meta.now, meta.policy, meta.userAgent);
+    return {
+      kind: 'ok',
+      result: {
+        user: sessionUser(user),
+        mustChangePassword: user.mustChangePassword,
+        token: session.token,
+        expiresAt: session.expiresAt,
+      },
+    };
+  });
+  if (outcome.kind === 'error') throw outcome.error;
+  if (outcome.kind === 'failed')
+    throw new ServiceError('UNAUTHENTICATED', SIGN_IN_FAILED, {
+      action:
+        'Check your email and password. If your account was deactivated, ask the Central Manager.',
+    });
+  return outcome.result;
+}
+
+/**
+ * Changes the signed-in person's password. Clears "must change password" and ends their OTHER sessions.
+ * Wrong current passwords are limited (5 per 15 minutes) so a stolen session can't be used to guess it.
+ */
+export async function changePassword(
+  db: DbExecutor,
+  userId: string,
+  currentSessionToken: string,
+  input: unknown,
+  now: Date = new Date(),
+) {
+  const req = parseInput(ChangePasswordRequest, input);
+  const key = `change-password:${userId}`;
+  const since = new Date(now.getTime() - THROTTLE.windowMinutes * 60 * 1000);
+  const outcome = await db.transaction(async (tx) => {
+    await authRecordsRepository.lockKey(tx, key);
+    if (
+      (await authRecordsRepository.countFailures(tx, { emailKey: key }, since)) >=
+      THROTTLE.changePasswordFailures
+    )
+      return 'limited' as const;
+    const user = await usersRepository.findById(tx, userId);
+    if (!user || user.status !== 'ACTIVE' || user.role === 'STUDENT') return 'forbidden' as const;
+    const ok = await verifyPassword(user.passwordHash, req.currentPassword);
+    await authRecordsRepository.recordAttempt(tx, {
+      emailKey: key,
+      ipHash: 'n/a',
+      succeeded: ok,
+      attemptedAt: now,
+    });
+    if (!ok) return 'wrong' as const;
+    const problem = newPasswordProblem(req.newPassword, {
+      email: user.email,
+      currentPassword: req.currentPassword,
+    });
+    if (problem) return { problem };
+    await usersRepository.setPasswordHash(
+      tx,
+      user.id,
+      user.version,
+      await hashPassword(req.newPassword),
+      false,
+    );
+    await authRecordsRepository.deleteSessionsOfUser(tx, user.id, hashToken(currentSessionToken));
+    return 'changed' as const;
+  });
+  if (outcome === 'changed') return;
+  if (outcome === 'limited')
+    throw new ServiceError('RATE_LIMITED', 'Too many wrong current passwords.', {
+      action: `Wait ${THROTTLE.windowMinutes} minutes, then try again.`,
+    });
+  if (outcome === 'forbidden')
+    throw new ServiceError('FORBIDDEN', 'Only staff accounts have a password here.');
+  if (outcome === 'wrong')
+    throw new ServiceError('VALIDATION_FAILED', 'Your current password is not correct.', {
+      fieldErrors: [{ path: 'currentPassword', message: 'Not correct.' }],
+    });
+  throw new ServiceError('VALIDATION_FAILED', outcome.problem, {
+    fieldErrors: [{ path: 'newPassword', message: outcome.problem }],
+  });
+}
