@@ -1,46 +1,55 @@
-# Dependencies
-node_modules/
-.pnpm-store/
+# See https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
 
-# Next.js / build output
-.next/
-out/
-build/
-dist/
+# compiled output
+dist
+tmp
+out-tsc
 *.tsbuildinfo
-next-env.d.ts
+.expo
+.expo-shared
+.next
+.turbo
+.svelte-kit
+.nuxt
+.output
+.vercel
 
-# Environment & secrets — NEVER commit
-.env
-.env.*
-!.env.example
-*.pem
-*.key
+# dependencies
+node_modules
 
-# Local uploads / photo storage during development
-uploads/
-storage/
-tmp/
+# IDEs and editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
 
-# Testing
-coverage/
-playwright-report/
-test-results/
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
 
-# Logs
-*.log
-npm-debug.log*
+# misc
+/.sass-cache
+/connect.lock
+/coverage
+/libpeerconnection.log
+npm-debug.log
+yarn-error.log
+testem.log
+/typings
 
-# OS / editor
+# System Files
 .DS_Store
 Thumbs.db
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
 
-# Claude Code local-only settings
-.claude/settings.local.json
+.cursor/rules/nx-rules.mdc
+.github/instructions/nx.instructions.md
 
-# Replit local state
+# Replit
 .cache/
-.upm/
+.local/
