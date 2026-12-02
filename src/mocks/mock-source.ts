@@ -839,7 +839,7 @@ export function createMockDataSource(
           {
             kind: 'TRANSFER_REQUESTS_TO_DECIDE',
             count: waiting.length,
-            href: '/cm/transfers',
+            href: '/cm/requests',
             detail: waiting.length
               ? `Oldest waiting ${daysWaiting === 0 ? 'since today' : `${daysWaiting} ${daysWaiting === 1 ? 'day' : 'days'}`} · ${names(waiting.map((r) => r.labId))}`
               : 'None',
@@ -864,7 +864,7 @@ export function createMockDataSource(
           {
             kind: 'LABS_NOT_CLOSED_DAY',
             count: notClosed.length,
-            href: '/cm/audits?tab=day-end&status=not-closed',
+            href: '/cm/day-end?status=open',
             detail: `${notClosed.length} of ${active.length} active labs · ${names(notClosed.map((l) => l.id))}`,
           },
         ],

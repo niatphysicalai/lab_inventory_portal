@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 /** Shell primitives: NotificationBadge text/hiding, Table truncation helper classes. Server-rendered, no DOM. */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -29,15 +30,15 @@ describe('NotificationBadge', () => {
 describe('Table', () => {
   it('scrolls sideways only inside its own wrapper', () => {
     const html = renderToStaticMarkup(
-      createElement(Table, {
-        caption: 'Test',
-        fixed: true,
-        children: createElement(
+      createElement(
+        Table,
+        { caption: 'Test', fixed: true } as ComponentProps<typeof Table>,
+        createElement(
           'tbody',
           null,
           createElement('tr', null, createElement(Td, { truncate: true }, 'x')),
         ),
-      }),
+      ),
     );
     expect(html).toContain('overflow-x-auto');
     expect(html).toContain('table-fixed');

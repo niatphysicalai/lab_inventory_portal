@@ -300,7 +300,7 @@ describe('cross-role workflows seen by the Central Manager', () => {
     const notClosed = h.data.pending.find((p: any) => p.kind === 'LABS_NOT_CLOSED_DAY');
     expect(notClosed).toMatchObject({
       count: 1,
-      href: '/cm/audits?tab=day-end&status=not-closed',
+      href: '/cm/day-end?status=open',
       detail: '1 of 2 active labs · Lab B',
     });
   });

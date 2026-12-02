@@ -98,7 +98,7 @@ export function UploadFileFlow({ labs }: { labs: { id: string; name: string }[] 
         <div className="flex gap-2">
           <LinkButton
             variant="primary"
-            href={destName ? '/cm/send?tab=open' : '/cm/stock?labId=central'}
+            href={destName ? '/cm/requests?tab=movements' : '/cm/stock?location=central'}
           >
             {destName ? 'View open shipments' : 'View in Stock'}
           </LinkButton>
