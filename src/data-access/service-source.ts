@@ -13,6 +13,7 @@ import {
 } from '@/server/services';
 import type { CentralManagerDataSource } from '@/data-access/types';
 import type { CommandResult } from '@/data-access/views';
+import { dashboardService } from '@/server/services/overview/dashboard-service';
 
 /**
  * The real implementation of `CentralManagerDataSource` (integration phase): every method calls an
@@ -139,6 +140,14 @@ export function createServiceDataSource(
     },
 
     /* ===== reads: agent1-home (only this agent edits between these markers) ===== */
+    async getDashboard() {
+      const { deps, ctx } = await svc();
+      return dashboardService.dashboard(deps, ctx);
+    },
+    async getNavCounts() {
+      const { deps, ctx } = await svc();
+      return dashboardService.navCounts(deps, ctx);
+    },
     /* ===== end agent1-home ===== */
 
     /* ===== reads: agent2-stock (only this agent edits between these markers) ===== */

@@ -92,6 +92,8 @@ export interface CentralManagerReads {
   today(): string;
 
   /* ===== reads: agent1-home (only this agent edits between these markers) ===== */
+  getDashboard(): Promise<import('@/data-access/views-home').DashboardView>;
+  getNavCounts(): Promise<import('@/data-access/views-home').NavCountsView>;
   /* ===== end agent1-home ===== */
 
   /* ===== reads: agent2-stock (only this agent edits between these markers) ===== */

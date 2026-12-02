@@ -1,105 +1,45 @@
-import { ChevronRight } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { getDataSource } from '@/data-access/server';
-import { formatCount, formatDate, formatDateTime } from '@/client/format';
-import { PENDING_WORK_LABEL } from '@/components/copy/labels';
-import { GlobalSearch } from '@/components/layout/GlobalSearch';
+import { formatDate, plural } from '@/client/format';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { cn } from '@/components/ui/cn';
+import { RecentActivityCard, YesterdayCard } from './_home/ActivityCards';
+import { IncomingCard, LabOperationsCard, ProblemsCard } from './_home/OperationCards';
+import { StockRequestsCard, TransferRequestsCard } from './_home/RequestCards';
 
 export const metadata: Metadata = { title: 'Home' };
 
-/** S-01 Home: only the work waiting for the Central Manager (FR-19). No charts or totals. */
+/**
+ * S-01 Home (D-029): a task-oriented operational dashboard. Every card is derived from real records and
+ * links to the page where the work is done. Cards are independent and sized by their content.
+ */
 export default async function HomePage() {
   const data = getDataSource();
-  const home = await data.getHome();
+  const d = await data.getDashboard();
+  const { requestsWaiting, incoming, problems } = d.overview;
+  const overview = [
+    plural(requestsWaiting, 'request') + ' waiting',
+    plural(incoming, 'shipment') + ' to receive',
+    plural(problems, 'problem'),
+  ].join(' · ');
   return (
     <>
-      <PageHeader title="Home" description={`${formatDate(data.today())} · times in IST`} />
-      <section aria-labelledby="waiting">
-        <h2 id="waiting" className="sr-only">
-          Waiting for you
-        </h2>
-        <ul className="overflow-hidden rounded-md border border-line bg-surface">
-          {home.pending.map((line) => (
-            <li key={line.kind} className="border-b border-line last:border-b-0">
-              <Link
-                href={line.href}
-                className={cn(
-                  'grid grid-cols-[56px_1fr_16px] items-center gap-3 px-4 py-3 hover:bg-canvas',
-                  line.count === 0 && 'text-ink-3',
-                )}
-              >
-                <span
-                  className={cn(
-                    'tabular text-right text-xl',
-                    line.count ? 'font-semibold' : 'font-medium',
-                  )}
-                >
-                  {formatCount(line.count)}
-                </span>
-                <span>
-                  <span className="block font-medium">{PENDING_WORK_LABEL[line.kind]}</span>
-                  <span className="block text-sm text-ink-2">{line.detail}</span>
-                </span>
-                <ChevronRight aria-hidden size={16} strokeWidth={1.5} className="text-ink-3" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <div className="mt-6 grid grid-cols-[3fr_2fr] gap-6">
-        <section aria-labelledby="alerts">
-          <h2 id="alerts" className="mb-2 text-lg font-semibold">
-            Alerts
-          </h2>
-          {home.alerts.length ? (
-            <ul className="overflow-hidden rounded-md border border-line bg-surface">
-              {home.alerts.map((a) => (
-                <li key={a.id} className="border-b border-line last:border-b-0">
-                  <Link
-                    href={a.href}
-                    className="grid grid-cols-[1fr_auto] gap-3 px-4 py-2.5 text-sm hover:bg-canvas"
-                  >
-                    <span>
-                      {a.labName ? <span className="font-medium">{a.labName} · </span> : null}
-                      {a.message}
-                    </span>
-                    <span className="text-xs whitespace-nowrap text-ink-3">
-                      {formatDateTime(a.createdAt)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="rounded-md border border-line bg-surface px-4 py-3 text-sm text-ink-2">
-              No alerts.
-            </p>
-          )}
-          <p className="mt-2 text-xs text-ink-3">
-            Showing the latest 10 alerts. How alerts are marked as read is awaiting a product
-            decision.
-          </p>
-        </section>
-        <section aria-labelledby="find">
-          <h2 id="find" className="mb-2 text-lg font-semibold">
-            Find an item
-          </h2>
-          <div className="rounded-md border border-line bg-surface p-4">
-            <GlobalSearch
-              id="home-search"
-              placeholder="Item name or serial number"
-              shortcut={false}
-              className="w-full"
-            />
-            <p className="mt-2 text-sm text-ink-3">
-              Results show each item&apos;s status and who is responsible.
-            </p>
-          </div>
-        </section>
+      <PageHeader title="Home" description={`${formatDate(d.today)} · IST · ${overview}`} />
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        <TransferRequestsCard
+          total={d.transferRequests.total}
+          items={d.transferRequests.items}
+          className="lg:col-span-2"
+        />
+        <ProblemsCard total={d.problems.total} items={d.problems.items} />
+        <StockRequestsCard
+          total={d.stockRequests.total}
+          items={d.stockRequests.items}
+          className="lg:col-span-2"
+        />
+        <IncomingCard total={d.incoming.total} items={d.incoming.items} />
+        <YesterdayCard data={d.yesterday} />
+        <LabOperationsCard ops={d.labOperations} />
+        <RecentActivityCard entries={d.recent} />
       </div>
     </>
   );
