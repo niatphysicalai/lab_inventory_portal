@@ -1,168 +1,122 @@
-import { Check, ClipboardCheck } from 'lucide-react';
+import { ClipboardCheck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AuditListQuery } from '@/contracts';
+import { redirect } from 'next/navigation';
+import { IsoDate, Uuid } from '@/contracts/api/common';
 import { getDataSource } from '@/data-access/server';
 import { formatCount, formatDate, formatDateTime } from '@/client/format';
-import { first, parseQuery, type RawSearchParams } from '@/client/search-params';
-import { LabStatusBadge } from '@/components/domain/StatusBadge';
+import { first, withParams, type RawSearchParams } from '@/client/search-params';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { CheckboxFilter, DateFilter, FilterSelect, Toolbar } from '@/components/ui/ListToolbar';
+import { CheckboxFilter, DateFilter, Toolbar } from '@/components/ui/ListToolbar';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
 import { Table, Td, Th, Tr } from '@/components/ui/Table';
-import { Tabs } from '@/components/ui/Tabs';
+import { CampusFilter } from '@/app/(cm)/cm/audits/AuditFilters';
 
-export const metadata: Metadata = { title: 'Audits and day-end' };
+export const metadata: Metadata = { title: 'Audits' };
 
-/** S-10 Audits and day-end (FR-16, FR-17): results submitted by Lab Associates. Read-only for the CM. */
+const pageNumber = (v: string | undefined) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 1 ? n : 1;
+};
+
+/**
+ * Audits (FR-16, D-029): audit results submitted by Lab Associates, read-only for the Central Manager.
+ * Filters live in the URL: campus, from and to (inclusive, IST audit date), missing=1.
+ */
 export default async function AuditsPage({
   searchParams,
 }: {
   searchParams: Promise<RawSearchParams>;
 }) {
   const sp = await searchParams;
-  const tab = first(sp.tab) === 'day-end' ? 'day-end' : 'audits';
-  const data = getDataSource();
-  const labs = await data.listLabOptions();
-  const header = (
-    <>
-      <PageHeader
-        title="Audits and day-end"
-        description="Results submitted by Lab Associates. Times in IST."
-      />
-      <Tabs
-        current={tab}
-        tabs={[
-          { key: 'audits', label: 'Audits', href: '/cm/audits' },
-          { key: 'day-end', label: 'Day-end', href: '/cm/audits?tab=day-end' },
-        ]}
-      />
-    </>
-  );
-
-  if (tab === 'day-end') {
-    const dayParam = first(sp.day);
-    const day = dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? dayParam : data.today();
-    const status = first(sp.status);
-    const rows = (await data.listDayEnd({ day })).filter((r) =>
-      status === 'closed' ? r.closed : status === 'not-closed' ? !r.closed : true,
-    );
-    const notClosed = rows.filter((r) => !r.closed).length;
-    return (
-      <>
-        {header}
-        <Toolbar count={`${formatCount(rows.length)} labs · ${formatCount(notClosed)} not closed`}>
-          <DateFilter label="Day" param="day" />
-          <FilterSelect
-            label="Day-end"
-            param="status"
-            options={[
-              { value: 'closed', label: 'Closed' },
-              { value: 'not-closed', label: 'Not closed' },
-            ]}
-          />
-          <span className="text-sm text-ink-2">Showing {formatDate(day)}</span>
-        </Toolbar>
-        <Table caption={`Day-end for ${formatDate(day)}`}>
-          <thead>
-            <tr>
-              <Th>Lab</Th>
-              <Th>Day-end</Th>
-              <Th>Closed by</Th>
-              <Th>Closed at</Th>
-              <Th>Checklist used</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <Tr key={r.lab.id}>
-                <Td>
-                  <Link
-                    href={`/cm/labs/${r.lab.id}?tab=day-end`}
-                    className="text-accent hover:underline"
-                  >
-                    {r.lab.name}
-                  </Link>{' '}
-                  {r.lab.lifecycle === 'CLOSING' ? <LabStatusBadge lifecycle="CLOSING" /> : null}
-                </Td>
-                <Td>
-                  {r.closed ? (
-                    <span className="flex items-center gap-1 text-success-fg">
-                      <Check aria-hidden size={14} strokeWidth={1.5} />
-                      Closed
-                    </span>
-                  ) : (
-                    <span className="text-ink-2">– Not closed</span>
-                  )}
-                </Td>
-                <Td>{r.record?.closedByName ?? ''}</Td>
-                <Td>{r.record ? formatDateTime(r.record.closedAt) : ''}</Td>
-                <Td>
-                  {r.record ? `Version from ${formatDate(r.record.checklistEffectiveFrom)}` : ''}
-                </Td>
-              </Tr>
-            ))}
-          </tbody>
-        </Table>
-        <p className="mt-2 text-sm text-ink-3">
-          Whether closing labs must close their day, and the cut-off time, are awaiting a product
-          decision.
-        </p>
-      </>
+  // Old combined-page links: the day-end tab moved to its own page.
+  if (first(sp.tab) === 'day-end') {
+    redirect(
+      withParams(
+        '/cm/day-end',
+        {},
+        {
+          date: first(sp.day) ?? null,
+          status: first(sp.status) === 'not-closed' ? 'open' : (first(sp.status) ?? null),
+        },
+      ),
     );
   }
+  const data = getDataSource();
+  const labs = await data.listLabOptions();
+  const campus = Uuid.safeParse(first(sp.campus) ?? first(sp.labId)).data;
+  const from = IsoDate.safeParse(first(sp.from)).data;
+  const to = IsoDate.safeParse(first(sp.to)).data;
+  const missing = first(sp.missing) === '1';
+  const audits = await data.listAuditsFiltered({
+    labId: campus,
+    from,
+    to,
+    missing: missing ? '1' : undefined,
+    page: pageNumber(first(sp.page)),
+    pageSize: 25,
+  });
+  const rows = audits.data;
 
-  const query = parseQuery(AuditListQuery, sp);
-  const audits = await data.listAudits(query);
-  const missingOnly = first(sp.missing) === '1';
-  const rows = missingOnly ? audits.data.filter((a) => a.missingCount > 0) : audits.data;
   return (
     <>
-      {header}
-      <Toolbar count={`${formatCount(missingOnly ? rows.length : audits.page.total)} audits`}>
-        <FilterSelect
-          label="Lab"
-          param="labId"
-          options={labs.map((l) => ({ value: l.id, label: l.name }))}
+      <PageHeader
+        title="Audits"
+        description="Audit results submitted by Lab Associates. You review them here; you do not run audits. Times are in IST."
+      />
+      <Toolbar
+        count={`${formatCount(audits.page.total)} ${audits.page.total === 1 ? 'audit' : 'audits'}`}
+      >
+        <CampusFilter
+          options={labs.map((l) => ({ value: l.id, label: l.name, hint: l.collegeName }))}
         />
         <DateFilter label="From date" param="from" />
         <span className="text-sm text-ink-2">to</span>
         <DateFilter label="To date" param="to" />
-        <CheckboxFilter label="Has missing items" param="missing" />
+        <CheckboxFilter label="Only audits with missing items" param="missing" />
       </Toolbar>
       {rows.length ? (
         <Table caption="Submitted audits">
           <thead>
             <tr>
-              <Th>Audit date</Th>
-              <Th>Lab</Th>
+              <Th className="whitespace-nowrap">Audit date</Th>
+              <Th>Campus</Th>
               <Th>Submitted by</Th>
-              <Th>Submitted at</Th>
+              <Th className="whitespace-nowrap">Submitted at (IST)</Th>
               <Th align="right">Items checked</Th>
-              <Th>Missing</Th>
+              <Th align="right">Missing items</Th>
+              <Th>
+                <span className="sr-only">Actions</span>
+              </Th>
             </tr>
           </thead>
           <tbody>
             {rows.map((a) => (
               <Tr key={a.id}>
-                <Td>
-                  <Link href={`/cm/audits/${a.id}`} className="text-accent hover:underline">
-                    {formatDate(a.auditDate)}
-                  </Link>
-                </Td>
+                <Td className="whitespace-nowrap">{formatDate(a.auditDate)}</Td>
                 <Td>{a.lab.name}</Td>
                 <Td>{a.submittedBy?.name}</Td>
-                <Td>{a.submittedAt ? formatDateTime(a.submittedAt) : ''}</Td>
+                <Td className="whitespace-nowrap">
+                  {a.submittedAt ? formatDateTime(a.submittedAt) : ''}
+                </Td>
                 <Td align="right">{formatCount(a.lineCount)}</Td>
-                <Td>
+                <Td align="right" className="whitespace-nowrap">
                   {a.missingCount ? (
-                    <span className="font-medium text-danger-fg">
+                    <Link
+                      href={`/cm/problems?labId=${a.lab.id}&source=AUDIT_MISSING`}
+                      className="font-medium text-danger-fg hover:underline"
+                    >
                       ▲ {formatCount(a.missingCount)} missing
-                    </span>
+                    </Link>
                   ) : (
                     <span className="text-ink-3">None</span>
                   )}
+                </Td>
+                <Td align="right">
+                  <Link href={`/cm/audits/${a.id}`} className="text-accent hover:underline">
+                    View
+                  </Link>
                 </Td>
               </Tr>
             ))}
@@ -170,10 +124,10 @@ export default async function AuditsPage({
         </Table>
       ) : (
         <EmptyState icon={ClipboardCheck} title="No audits match these filters">
-          Choose another lab or date range.
+          Choose another campus or date range, or clear the missing-items filter.
         </EmptyState>
       )}
-      {!missingOnly ? <Pagination page={audits.page} path="/cm/audits" params={sp} /> : null}
+      <Pagination page={audits.page} path="/cm/audits" params={sp} />
     </>
   );
 }

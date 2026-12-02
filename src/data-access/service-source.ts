@@ -148,6 +148,14 @@ export function createServiceDataSource(
     /* ===== end agent3-movement ===== */
 
     /* ===== reads: agent4-audits-day-end (only this agent edits between these markers) ===== */
+    async listAuditsFiltered(query) {
+      const { deps, ctx } = await svc();
+      return monitoringService.audits(deps, ctx, query);
+    },
+    async listDayEndChecklist(query) {
+      const { deps, ctx } = await svc();
+      return monitoringService.dayEnd(deps, ctx, query);
+    },
     /* ===== end agent4-audits-day-end ===== */
 
     /* ===== reads: agent5-admin-shell (only this agent edits between these markers) ===== */

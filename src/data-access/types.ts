@@ -101,6 +101,14 @@ export interface CentralManagerReads {
   /* ===== end agent3-movement ===== */
 
   /* ===== reads: agent4-audits-day-end (only this agent edits between these markers) ===== */
+  /** Audits page: lab, inclusive IST date range and "only audits with missing items". */
+  listAuditsFiltered(
+    query: import('@/data-access/views-audits').AuditsPageQuery,
+  ): Promise<ApiList<AuditSummary>>;
+  /** Day-End Checklist page: one row per non-deactivated campus with the historical checklist answers. */
+  listDayEndChecklist(
+    query: DayEndQuery,
+  ): Promise<import('@/data-access/views-audits').DayEndChecklistRowView[]>;
   /* ===== end agent4-audits-day-end ===== */
 
   /* ===== reads: agent5-admin-shell (only this agent edits between these markers) ===== */
