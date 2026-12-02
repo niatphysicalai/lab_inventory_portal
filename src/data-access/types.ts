@@ -64,6 +64,7 @@ import type {
   StudentLogView,
   TransferRequestView,
 } from '@/data-access/views';
+import type { InLabHolderView, MovementQuery, MovementView } from '@/data-access/views-movement';
 
 export interface CentralManagerReads {
   getSessionUser(sessionToken: string | undefined): Promise<SessionUser | null>;
@@ -100,6 +101,12 @@ export interface CentralManagerReads {
   /* ===== end agent2-stock ===== */
 
   /* ===== reads: agent3-movement (only this agent edits between these markers) ===== */
+  /** D-029: units With Central Manager in the Central Store per item id (items with none are omitted). */
+  getCentralAvailability(itemIds: UUID[]): Promise<Record<UUID, number>>;
+  /** D-029 request review: campuses holding each item In lab (read-only). */
+  listInLabHolders(itemIds: UUID[]): Promise<InLabHolderView[]>;
+  /** D-029: Central Store shipments and transfers with accepted / flagged counts (no hand-backs). */
+  listMovements(query: MovementQuery): Promise<MovementView[]>;
   /* ===== end agent3-movement ===== */
 
   /* ===== reads: agent4-audits-day-end (only this agent edits between these markers) ===== */

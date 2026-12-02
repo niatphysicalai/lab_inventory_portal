@@ -11,6 +11,7 @@ import {
   stockService,
   transfersService,
 } from '@/server/services';
+import { movementReadsService } from '@/server/services/movement/movement-reads-service';
 import type { CentralManagerDataSource } from '@/data-access/types';
 import type { CommandResult } from '@/data-access/views';
 import { dashboardService } from '@/server/services/overview/dashboard-service';
@@ -154,6 +155,19 @@ export function createServiceDataSource(
     /* ===== end agent2-stock ===== */
 
     /* ===== reads: agent3-movement (only this agent edits between these markers) ===== */
+    async getCentralAvailability(itemIds) {
+      const { deps, ctx } = await svc();
+      return movementReadsService.centralAvailability(deps, ctx, itemIds);
+    },
+    async listInLabHolders(itemIds) {
+      const { deps, ctx } = await svc();
+      return movementReadsService.inLabHolders(deps, ctx, itemIds);
+    },
+    async listMovements(query) {
+      const { deps, ctx } = await svc();
+      const rows = await movementReadsService.movements(deps, ctx, query);
+      return rows.map((r) => ({ ...r, note: r.note ?? null }));
+    },
     /* ===== end agent3-movement ===== */
 
     /* ===== reads: agent4-audits-day-end (only this agent edits between these markers) ===== */
