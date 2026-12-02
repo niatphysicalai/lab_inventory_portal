@@ -204,3 +204,154 @@ export async function listHistory(
       : {}),
   }));
 }
+
+/* ---------- Stock page: grouped by product (CM refinement) ---------- */
+
+/**
+ * Product key. Quantity-tracked items (no serial) are their own product: 'item:<id>'. Serialized units group when
+ * their name is exactly equal after trimming, collapsing whitespace and ignoring case, and their unit cost is
+ * equal: 'serial:<normalized name>|<unit cost paise>'. Names that merely look alike are never merged.
+ * The expression has no bind parameters, so GROUP BY / ORDER BY repeat identical SQL text.
+ */
+const productKey = sql<string>`(case when ${items.serialOrTag} is null then 'item:' || ${items.id}::text else 'serial:' || lower(regexp_replace(btrim(${items.name}), '\\s+', ' ', 'g')) || '|' || ${items.unitCostPaise}::text end)`;
+
+export interface StockGroupFilter {
+  q?: string;
+  /** 'central' = the Central Store; otherwise a lab id. */
+  location?: string;
+  status?: InventoryStatus;
+}
+
+/**
+ * Which allocations match. Location: an allocation matches a place if it is there, or is moving from or to it
+ * (In transit, Reserved for transfer). The Central Store is "no lab": With Central Manager stock, shipments
+ * leaving it, and hand-backs going to it.
+ */
+function groupMatch(f: StockGroupFilter): SQL | undefined {
+  const conditions: (SQL | undefined)[] = [];
+  if (f.q) {
+    const pattern = `%${escapeLike(f.q)}%`;
+    conditions.push(or(ilike(items.name, pattern), ilike(items.serialOrTag, pattern)));
+  }
+  if (f.location === 'central')
+    conditions.push(
+      or(
+        isNull(allocations.labId),
+        and(eq(allocations.status, 'IN_TRANSIT'), isNull(allocations.destinationLabId)),
+      ),
+    );
+  else if (f.location)
+    conditions.push(
+      or(eq(allocations.labId, f.location), eq(allocations.destinationLabId, f.location)),
+    );
+  if (f.status) conditions.push(eq(allocations.status, f.status));
+  const defined = conditions.filter((c): c is SQL => !!c);
+  return defined.length ? and(...defined) : undefined;
+}
+
+export interface StockGroupAllocationRecord {
+  key: string;
+  matches: boolean;
+  serialHit: boolean;
+  allocationId: string;
+  itemId: string;
+  name: string;
+  unitCostPaise: number;
+  serialOrTag: string | null;
+  quantity: number;
+  status: InventoryStatus;
+  lab: { id: string; name: string } | null;
+  destinationLab: { id: string; name: string } | null;
+  responsible: { id: string; name: string; role: Role };
+  version: number;
+}
+
+/**
+ * One page of products that have at least one matching allocation (ordered by name), with EVERY allocation of
+ * those products and a `matches` flag per allocation, so totals and "matching X of Y" come from one read.
+ */
+export async function listStockGroupAllocations(
+  db: DbExecutor,
+  filter: StockGroupFilter,
+  page: { page: number; pageSize: number },
+): Promise<{ rows: StockGroupAllocationRecord[]; keys: string[]; total: number }> {
+  const match = groupMatch(filter);
+  const keyRows = await db
+    .select({
+      key: productKey,
+      total: sql<number>`count(*) over ()`.mapWith(Number),
+    })
+    .from(allocations)
+    .innerJoin(items, eq(items.id, allocations.itemId))
+    .where(match)
+    .groupBy(productKey)
+    .orderBy(sql`lower(min(${items.name}))`, productKey)
+    .limit(page.pageSize)
+    .offset((page.page - 1) * page.pageSize);
+  const keys = keyRows.map((r) => r.key);
+  let total = keyRows[0]?.total ?? 0;
+  if (!keys.length && page.page > 1) {
+    const [r] = await db
+      .select({ n: sql<number>`count(distinct ${productKey})`.mapWith(Number) })
+      .from(allocations)
+      .innerJoin(items, eq(items.id, allocations.itemId))
+      .where(match);
+    total = r?.n ?? 0;
+  }
+  if (!keys.length) return { rows: [], keys, total };
+
+  const responsible = alias(users, 'responsible');
+  const lab = alias(labs, 'lab');
+  const destination = alias(labs, 'destination');
+  const serialHit = filter.q
+    ? sql<boolean>`coalesce(${ilike(items.serialOrTag, `%${escapeLike(filter.q)}%`)}, false)`
+    : sql<boolean>`false`;
+  const rows = await db
+    .select({
+      key: productKey,
+      matches: match ? sql<boolean>`coalesce((${match}), false)` : sql<boolean>`true`,
+      serialHit,
+      allocationId: allocations.id,
+      itemId: items.id,
+      name: items.name,
+      unitCostPaise: items.unitCostPaise,
+      serialOrTag: items.serialOrTag,
+      quantity: allocations.quantity,
+      status: allocations.status,
+      labId: lab.id,
+      labName: lab.name,
+      destinationId: destination.id,
+      destinationName: destination.name,
+      responsibleId: responsible.id,
+      responsibleName: responsible.name,
+      responsibleRole: responsible.role,
+      version: allocations.version,
+    })
+    .from(allocations)
+    .innerJoin(items, eq(items.id, allocations.itemId))
+    .innerJoin(responsible, eq(responsible.id, allocations.responsibleUserId))
+    .leftJoin(lab, eq(lab.id, allocations.labId))
+    .leftJoin(destination, eq(destination.id, allocations.destinationLabId))
+    .where(inArray(productKey, keys))
+    .orderBy(asc(items.name), asc(items.serialOrTag), asc(allocations.id));
+  return {
+    keys,
+    total,
+    rows: rows.map((r) => ({
+      key: r.key,
+      matches: r.matches === true || String(r.matches) === 't',
+      serialHit: r.serialHit === true || String(r.serialHit) === 't',
+      allocationId: r.allocationId,
+      itemId: r.itemId,
+      name: r.name,
+      unitCostPaise: r.unitCostPaise,
+      serialOrTag: r.serialOrTag,
+      quantity: r.quantity,
+      status: r.status,
+      lab: r.labId ? { id: r.labId, name: r.labName! } : null,
+      destinationLab: r.destinationId ? { id: r.destinationId, name: r.destinationName! } : null,
+      responsible: { id: r.responsibleId, name: r.responsibleName, role: r.responsibleRole },
+      version: r.version,
+    })),
+  };
+}

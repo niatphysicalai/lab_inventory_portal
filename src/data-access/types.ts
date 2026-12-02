@@ -95,6 +95,10 @@ export interface CentralManagerReads {
   /* ===== end agent1-home ===== */
 
   /* ===== reads: agent2-stock (only this agent edits between these markers) ===== */
+  /** Stock page: one row per product with its allocation breakdown (src/data-access/views-stock.ts). */
+  listStockGroups(
+    query: import('@/data-access/views-stock').StockGroupsQueryInput,
+  ): Promise<import('@/data-access/views-stock').StockGroupsView>;
   /* ===== end agent2-stock ===== */
 
   /* ===== reads: agent3-movement (only this agent edits between these markers) ===== */

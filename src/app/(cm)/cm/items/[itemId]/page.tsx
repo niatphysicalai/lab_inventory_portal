@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AUDIT_PHOTO_THRESHOLD_PAISE, ListQuery } from '@/contracts';
+import { AUDIT_PHOTO_THRESHOLD_PAISE, ListQuery, type HistoryLineView } from '@/contracts';
 import { getDataSource } from '@/data-access/server';
 import { formatCount, formatDate, formatMoney, units } from '@/client/format';
 import { first, parseQuery, type RawSearchParams } from '@/client/search-params';
@@ -9,11 +9,25 @@ import { CorrectItemDrawer } from '@/app/(cm)/cm/items/[itemId]/CorrectItemDrawe
 import { HistoryTimeline } from '@/components/domain/HistoryTimeline';
 import { Responsible } from '@/components/domain/Responsible';
 import { StatusBadge } from '@/components/domain/StatusBadge';
+import { LinkButton } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
 import { Table, Td, Th, Tr } from '@/components/ui/Table';
 
 export const metadata: Metadata = { title: 'Item' };
+
+/** History events that belong to a movement; their note is the movement's note written at Review (D-029). */
+const MOVEMENT_EVENTS = new Set<HistoryLineView['eventType']>([
+  'SHIPMENT_SENT',
+  'ACCEPTED',
+  'TRANSFER_STARTED',
+  'TRANSFER_SHIPPED',
+  'HANDBACK_SHIPPED',
+]);
+const withShipmentNote = (h: HistoryLineView): HistoryLineView =>
+  h.note && h.shipmentId && MOVEMENT_EVENTS.has(h.eventType)
+    ? { ...h, note: `Shipment note: ${h.note}` }
+    : h;
 
 /** S-04a Item page: details, where it is (status + responsible), permanent history (FR-07, FR-20). */
 export default async function ItemPage({
@@ -95,6 +109,9 @@ export default async function ItemPage({
                 <Th>Status</Th>
                 <Th>Lab</Th>
                 <Th>Responsible</Th>
+                <Th>
+                  <span className="sr-only">Actions</span>
+                </Th>
               </tr>
             </thead>
             <tbody>
@@ -106,11 +123,16 @@ export default async function ItemPage({
                   </Td>
                   <Td>
                     {a.lab ? (
-                      <Link className="text-accent hover:underline" href={`/cm/labs/${a.lab.id}`}>
-                        {a.lab.name}
-                      </Link>
+                      <>
+                        {a.status === 'IN_TRANSIT' && a.responsible.role === 'CENTRAL_MANAGER' ? (
+                          <span className="text-ink-3">To </span>
+                        ) : null}
+                        <Link className="text-accent hover:underline" href={`/cm/labs/${a.lab.id}`}>
+                          {a.lab.name}
+                        </Link>
+                      </>
                     ) : (
-                      'Central store'
+                      'Central Store'
                     )}
                   </Td>
                   <Td>
@@ -124,6 +146,20 @@ export default async function ItemPage({
                     ) : (
                       <Responsible person={a.responsible} status={a.status} />
                     )}
+                  </Td>
+                  <Td align="right" className="whitespace-nowrap">
+                    {a.status === 'WITH_CENTRAL_MANAGER' ? (
+                      <LinkButton
+                        size="sm"
+                        href={`/cm/send?source=central&alloc=${a.allocationId}`}
+                      >
+                        Send to lab
+                      </LinkButton>
+                    ) : a.status === 'IN_LAB' && a.lab ? (
+                      <LinkButton size="sm" href={`/cm/send?type=transfer&from=${a.lab.id}`}>
+                        Transfer
+                      </LinkButton>
+                    ) : null}
                   </Td>
                 </Tr>
               ))}
@@ -140,7 +176,7 @@ export default async function ItemPage({
         </p>
         <div className="rounded-md border border-line bg-surface">
           <HistoryTimeline
-            lines={history.data}
+            lines={history.data.map(withShipmentNote)}
             highlightId={highlight}
             labNames={Object.fromEntries(labs.map((l) => [l.id, l.name]))}
           />

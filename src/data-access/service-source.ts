@@ -142,6 +142,12 @@ export function createServiceDataSource(
     /* ===== end agent1-home ===== */
 
     /* ===== reads: agent2-stock (only this agent edits between these markers) ===== */
+    async listStockGroups(query) {
+      const { deps, ctx } = await svc();
+      // Imported here so this section stays self-contained (shared file, per-agent markers).
+      const { stockGroupsService } = await import('@/server/services/stock/stock-groups-service');
+      return stockGroupsService.list(deps, ctx, query);
+    },
     /* ===== end agent2-stock ===== */
 
     /* ===== reads: agent3-movement (only this agent edits between these markers) ===== */
