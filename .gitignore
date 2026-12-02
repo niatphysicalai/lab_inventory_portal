@@ -48,3 +48,6 @@ Thumbs.db
 # Database backups (contain personal data) — never commit
 *.dump
 *.sql.gz
+
+# Claude Code agent worktrees
+.claude/worktrees/

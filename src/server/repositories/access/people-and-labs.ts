@@ -227,7 +227,8 @@ export const labsRepository: LabsRepository = {
 export interface SessionsRepository {
   insert(
     tx: DbExecutor,
-    s: Pick<SessionRow, 'id' | 'userId' | 'expiresAt'> & { userAgentHash?: string | null },
+    s: Pick<SessionRow, 'id' | 'userId' | 'expiresAt'> &
+      Partial<Pick<SessionRow, 'createdAt' | 'lastSeenAt'>> & { userAgentHash?: string | null },
   ): Promise<SessionRow>;
   findValid(db: DbExecutor, idHash: string, now: Date): Promise<SessionRow | undefined>;
   delete(tx: DbExecutor, idHash: string): Promise<void>;

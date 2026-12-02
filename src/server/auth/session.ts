@@ -46,6 +46,9 @@ export async function createSession(
   await sessionsRepository.insert(db, {
     id: idHash,
     userId,
+    // Use the application clock (not the database default) so idle and absolute limits share one time source.
+    createdAt: now,
+    lastSeenAt: now,
     expiresAt,
     userAgentHash: userAgent ? hashToken(userAgent) : null,
   });
