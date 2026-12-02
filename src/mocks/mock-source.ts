@@ -597,6 +597,35 @@ export function createMockDataSource(
     today,
 
     /* ===== mock reads: agent1-home (only this agent edits between these markers) ===== */
+    // Minimal, tests only: the running app uses the real services.
+    async getDashboard() {
+      return {
+        today: today(),
+        overview: { requestsWaiting: 0, incoming: 0, problems: 0 },
+        transferRequests: { total: 0, items: [] },
+        stockRequests: { total: 0, items: [] },
+        incoming: { total: 0, items: [] },
+        problems: { total: 0, items: [] },
+        yesterday: {
+          day: today(),
+          counts: {
+            sentToCampuses: 0,
+            receivedBack: 0,
+            transfersInitiated: 0,
+            itemsAccepted: 0,
+            itemsFlagged: 0,
+            corrections: 0,
+          },
+          entries: [],
+          isEmpty: true,
+        },
+        labOperations: { today: today(), closing: [], notClosedToday: [], activeLabs: 0 },
+        recent: [],
+      };
+    },
+    async getNavCounts() {
+      return { incoming: 0, requests: 0, problems: 0 };
+    },
     /* ===== end agent1-home ===== */
 
     /* ===== mock reads: agent2-stock (only this agent edits between these markers) ===== */
