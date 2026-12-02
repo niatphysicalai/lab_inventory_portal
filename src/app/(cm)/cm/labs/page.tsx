@@ -12,7 +12,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { FilterSelect, SearchField, Toolbar } from '@/components/ui/ListToolbar';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
-import { Sub, Table, Td, Th, Tr } from '@/components/ui/Table';
+import { Table, Td, Th, Tr } from '@/components/ui/Table';
 
 export const metadata: Metadata = { title: 'Labs' };
 
@@ -52,37 +52,54 @@ export default async function LabsPage({
         />
       </Toolbar>
       {labs.data.length ? (
-        <Table caption={`Labs${filtered ? ', filtered' : ''}`}>
+        <Table caption={`Labs${filtered ? ', filtered' : ''}`} fixed>
           <thead>
             <tr>
-              <Th>Lab</Th>
-              <Th>Status</Th>
-              <Th>Lab Associate</Th>
-              <Th>Instructor</Th>
-              <Th align="right">Items</Th>
-              <Th>Latest audit</Th>
-              <Th>Today</Th>
+              <Th className="w-[30%]">Lab</Th>
+              <Th className="w-[110px]">Status</Th>
+              <Th className="w-[15%]">Lab Associate</Th>
+              <Th className="w-[15%]">Instructor</Th>
+              <Th align="right" className="w-[70px]">
+                Items
+              </Th>
+              <Th className="w-[120px]">Latest audit</Th>
+              <Th className="w-[110px]">Day-end today</Th>
             </tr>
           </thead>
           <tbody>
             {labs.data.map((l) => (
               <Tr key={l.id}>
-                <Td>
-                  <Link href={`/cm/labs/${l.id}`} className="text-accent hover:underline">
+                <Td truncate>
+                  <Link
+                    href={`/cm/labs/${l.id}`}
+                    title={l.name}
+                    className="block truncate text-accent hover:underline"
+                  >
                     {l.name}
                   </Link>
-                  <Sub>
+                  <span
+                    title={`${l.collegeName} · ${l.location}`}
+                    className="block truncate text-xs text-ink-3"
+                  >
                     {l.collegeName} · {l.location}
-                  </Sub>
+                  </span>
                 </Td>
                 <Td className="whitespace-nowrap">
                   <LabStatusBadge lifecycle={l.lifecycle} />
                 </Td>
-                <Td className="whitespace-nowrap">
-                  {l.labAssociate?.name ?? <span className="text-warning-fg">Not assigned</span>}
+                <Td truncate>
+                  {l.labAssociate ? (
+                    <span title={l.labAssociate.name}>{l.labAssociate.name}</span>
+                  ) : (
+                    <span className="text-warning-fg">Not assigned</span>
+                  )}
                 </Td>
-                <Td className="whitespace-nowrap">
-                  {l.instructor?.name ?? <span className="text-warning-fg">Not assigned</span>}
+                <Td truncate>
+                  {l.instructor ? (
+                    <span title={l.instructor.name}>{l.instructor.name}</span>
+                  ) : (
+                    <span className="text-warning-fg">Not assigned</span>
+                  )}
                 </Td>
                 <Td align="right">{formatCount(l.itemCount)}</Td>
                 <Td className="whitespace-nowrap">
@@ -98,7 +115,7 @@ export default async function LabsPage({
                   ) : l.dayClosedToday ? (
                     <span className="flex items-center gap-1 text-success-fg">
                       <Check aria-hidden size={14} strokeWidth={1.5} />
-                      Day closed
+                      Closed
                     </span>
                   ) : (
                     <span className="text-ink-2">Not closed</span>

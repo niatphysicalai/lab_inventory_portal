@@ -97,10 +97,6 @@ export function LabLifecycleButton({
                     ? `Must return items they hold (currently ${plural(unitsWithStudents, 'unit')})`
                     : 'No items are with students',
                 ],
-                [
-                  'Requests and reservations',
-                  'How these are handled is awaiting a product decision',
-                ],
               ]}
             />
           </>

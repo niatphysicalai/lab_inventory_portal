@@ -6,14 +6,33 @@ export function Table({
   caption,
   children,
   className,
+  stickyHeader = false,
+  fixed = false,
 }: {
   caption: string;
   children: ReactNode;
   className?: string;
+  /** Keep the header row visible while the table body scrolls inside its own box. */
+  stickyHeader?: boolean;
+  /** table-layout: fixed. Column widths then come from the header cells (use with `w-*` classes on Th). */
+  fixed?: boolean;
 }) {
   return (
-    <div className={cn('overflow-x-auto rounded-md border border-line bg-surface', className)}>
-      <table className="w-full border-separate border-spacing-0 text-sm">
+    <div
+      className={cn(
+        // The wrapper scrolls sideways only when a table truly cannot fit; the page never does.
+        'max-w-full min-w-0 overflow-x-auto rounded-md border border-line bg-surface',
+        stickyHeader && 'max-h-[calc(100dvh-240px)] overflow-y-auto',
+        className,
+      )}
+    >
+      <table
+        data-sticky={stickyHeader || undefined}
+        className={cn(
+          'group/table w-full border-separate border-spacing-0 text-sm',
+          fixed && 'table-fixed',
+        )}
+      >
         <caption className="sr-only">{caption}</caption>
         {children}
       </table>
@@ -31,7 +50,7 @@ export function Th({
     <th
       scope="col"
       className={cn(
-        'h-9 whitespace-nowrap border-b border-line bg-subtle px-3 text-xs font-medium text-ink-2',
+        'h-9 whitespace-nowrap border-b border-line bg-subtle px-3 text-xs font-medium text-ink-2 group-data-[sticky]/table:sticky group-data-[sticky]/table:top-0 group-data-[sticky]/table:z-[1]',
         align === 'right' ? 'text-right' : 'text-left',
         className,
       )}
@@ -44,15 +63,21 @@ export function Th({
 
 export function Td({
   align = 'left',
+  truncate = false,
   className,
   children,
   ...rest
-}: { align?: 'left' | 'right' } & ComponentProps<'td'>) {
+}: {
+  align?: 'left' | 'right';
+  /** One line with an ellipsis (set a width on the column; add a title for the full text). */
+  truncate?: boolean;
+} & ComponentProps<'td'>) {
   return (
     <td
       className={cn(
-        'h-11 border-b border-line px-3 align-middle group-last/row:border-b-0',
+        'h-11 border-b border-line px-3 py-1.5 align-middle group-last/row:border-b-0',
         align === 'right' && 'tabular text-right',
+        truncate && 'max-w-0 truncate',
         className,
       )}
       {...rest}

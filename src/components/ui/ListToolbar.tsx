@@ -3,6 +3,7 @@
 import { Search } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
+import { Combobox } from '@/components/ui/Combobox';
 import { controlClass, inputClass } from '@/components/ui/Field';
 import { cn } from '@/components/ui/cn';
 
@@ -25,7 +26,7 @@ function useParamUpdater() {
 
 export function Toolbar({ children, count }: { children: ReactNode; count?: ReactNode }) {
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-2">
+    <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
       {children}
       {count !== undefined ? (
         <span aria-live="polite" className="ml-auto text-sm text-ink-2">
@@ -96,22 +97,20 @@ export function FilterSelect({
   allLabel?: string;
 }) {
   const { update, params } = useParamUpdater();
+  const current = params.get(param) ?? '';
   return (
-    <select
-      aria-label={label}
-      value={params.get(param) ?? ''}
-      onChange={(e) => update(param, e.target.value || null)}
-      className={cn(controlClass, 'w-auto max-w-[260px] min-w-[150px] pr-8')}
-    >
-      <option value="">
-        {label}: {allLabel}
-      </option>
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {label}: {o.label}
-        </option>
-      ))}
-    </select>
+    <Combobox
+      ariaLabel={label}
+      value={current}
+      onChange={(v) => update(param, v || null)}
+      searchable={options.length > 8}
+      searchPlaceholder={`Search ${label.toLowerCase()}`}
+      options={[
+        { value: '', label: `${label}: ${allLabel}` },
+        ...options.map((o) => ({ value: o.value, label: `${label}: ${o.label}` })),
+      ]}
+      className="w-auto max-w-[260px] min-w-[150px]"
+    />
   );
 }
 

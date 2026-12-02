@@ -8,7 +8,7 @@ import { DeactivatePersonButton } from '@/app/(cm)/cm/people/_components/Deactiv
 import { ResetPasswordButton } from '@/app/(cm)/cm/people/_components/ResetPasswordButton';
 import { PersonFormDrawer } from '@/app/(cm)/cm/people/_components/PersonFormDrawer';
 import { AccountBadge, StatusBadge } from '@/components/domain/StatusBadge';
-import { LinkButton } from '@/components/ui/Button';
+import { Banner } from '@/components/ui/Banner';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Sub, Table, Td, Th, Tr } from '@/components/ui/Table';
 
@@ -24,6 +24,13 @@ export default async function PersonPage({ params }: { params: Promise<{ userId:
     data.listStock({ holderId: person.id, page: 1, pageSize: 100 }),
     data.listLabs({ page: 1, pageSize: 100 }),
   ]);
+  const needsHandOver =
+    person.status === 'ACTIVE' && (person.labs.length > 0 || person.responsibleUnits > 0);
+  // The reassignment wizard hands a Lab Associate's lab, items and tasks to a new person.
+  const handOverHref =
+    person.role === 'LAB_ASSOCIATE' && person.labs.length
+      ? `/cm/people/${person.id}/replace`
+      : undefined;
   return (
     <>
       <PageHeader
@@ -45,9 +52,6 @@ export default async function PersonPage({ params }: { params: Promise<{ userId:
                 }}
                 labs={labs.data}
               />
-              {person.role === 'LAB_ASSOCIATE' && person.labs.length ? (
-                <LinkButton href={`/cm/people/${person.id}/replace`}>Replace…</LinkButton>
-              ) : null}
               <ResetPasswordButton
                 person={{ id: person.id, name: person.name, email: person.email }}
               />
@@ -59,11 +63,32 @@ export default async function PersonPage({ params }: { params: Promise<{ userId:
                   labs: person.labs.map((l) => l.name),
                   responsibleUnits: person.responsibleUnits,
                 }}
+                handOverHref={handOverHref}
               />
             </>
           ) : null
         }
       />
+      {needsHandOver ? (
+        <Banner tone="info" title="Before this account is deactivated" className="mb-4">
+          {person.name} still looks after {person.labs.length ? 'a lab' : 'items'}
+          {person.responsibleUnits
+            ? ` and is responsible for ${units(person.responsibleUnits)}`
+            : ''}
+          .
+          {handOverHref ? (
+            <>
+              {' '}
+              <Link href={handOverHref} className="font-medium text-accent underline">
+                Hand over to someone else first
+              </Link>{' '}
+              so everything keeps a responsible person.
+            </>
+          ) : (
+            ' Hand the items over before deactivating.'
+          )}
+        </Banner>
+      ) : null}
       <dl className="mb-6 grid max-w-[640px] grid-cols-[160px_1fr] gap-x-4 gap-y-2 rounded-md border border-line bg-surface p-4 text-sm">
         <dt className="text-ink-2">Labs</dt>
         <dd>

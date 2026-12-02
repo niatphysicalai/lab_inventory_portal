@@ -9,7 +9,8 @@ import type { StaffOption } from '@/app/(cm)/cm/labs/_components/LabFormDrawer';
 import { Button } from '@/components/ui/Button';
 import { Change, ChangeSummary } from '@/components/ui/ChangeSummary';
 import { CommandErrorBanner } from '@/components/ui/CommandErrorBanner';
-import { Field, Select } from '@/components/ui/Field';
+import { Combobox } from '@/components/ui/Combobox';
+import { Field } from '@/components/ui/Field';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 
@@ -98,36 +99,39 @@ export function AssignStaffDrawer({
               label="Lab Associate"
               help="Lab Associates already looking after another lab can't be chosen."
             >
-              <Select
+              <Combobox
                 id="assign-la"
                 aria-describedby="assign-la-help"
+                searchable
+                searchPlaceholder="Search Lab Associates"
                 value={la}
-                onChange={(e) => setLa(e.target.value)}
-              >
-                <option value="">Not assigned</option>
-                {labAssociates.map((p) => (
-                  <option
-                    key={p.id}
-                    value={p.id}
-                    disabled={!!p.assignedLab && p.assignedLab !== lab.name}
-                  >
-                    {p.name}
-                    {p.assignedLab && p.assignedLab !== lab.name
-                      ? ` (assigned to ${p.assignedLab})`
-                      : ''}
-                  </option>
-                ))}
-              </Select>
+                onChange={setLa}
+                options={[
+                  { value: '', label: 'Not assigned' },
+                  ...labAssociates.map((p) => {
+                    const elsewhere = !!p.assignedLab && p.assignedLab !== lab.name;
+                    return {
+                      value: p.id,
+                      label: p.name,
+                      hint: elsewhere ? `Already assigned to ${p.assignedLab}` : undefined,
+                      disabled: elsewhere,
+                    };
+                  }),
+                ]}
+              />
             </Field>
             <Field id="assign-ins" label="Instructor">
-              <Select id="assign-ins" value={ins} onChange={(e) => setIns(e.target.value)}>
-                <option value="">Not assigned</option>
-                {instructors.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </Select>
+              <Combobox
+                id="assign-ins"
+                searchable
+                searchPlaceholder="Search Instructors"
+                value={ins}
+                onChange={setIns}
+                options={[
+                  { value: '', label: 'Not assigned' },
+                  ...instructors.map((p) => ({ value: p.id, label: p.name })),
+                ]}
+              />
             </Field>
           </>
         ) : (
