@@ -364,7 +364,7 @@ export function createMockDb(now = Date.now()): MockDb {
             email: null,
             status: 'ACTIVE',
             ssoSubject: `mock-sso-${i + 1}-${s + 1}`,
-            studentId: `${lab.collegeKey.slice(0, 3)}${2400 + i * 10 + s}`,
+            studentId: `${(lab.collegeKey ?? 'LAB').slice(0, 3)}${2400 + i * 10 + s}`,
             collegeId: lab.collegeKey,
             collegeName: lab.collegeName,
           },

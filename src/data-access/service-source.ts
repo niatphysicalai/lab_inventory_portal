@@ -138,6 +138,21 @@ export function createServiceDataSource(
       return log ? { ...log, history: log.history.map(withPhotoUrl) } : null;
     },
 
+    /* ===== reads: agent1-home (only this agent edits between these markers) ===== */
+    /* ===== end agent1-home ===== */
+
+    /* ===== reads: agent2-stock (only this agent edits between these markers) ===== */
+    /* ===== end agent2-stock ===== */
+
+    /* ===== reads: agent3-movement (only this agent edits between these markers) ===== */
+    /* ===== end agent3-movement ===== */
+
+    /* ===== reads: agent4-audits-day-end (only this agent edits between these markers) ===== */
+    /* ===== end agent4-audits-day-end ===== */
+
+    /* ===== reads: agent5-admin-shell (only this agent edits between these markers) ===== */
+    /* ===== end agent5-admin-shell ===== */
+
     /* ---------------- commands (same services as /api/v1) ---------------- */
     async signIn() {
       // Sign-in happens only through POST /api/v1/auth/sign-in (Origin check, trusted-proxy IP and

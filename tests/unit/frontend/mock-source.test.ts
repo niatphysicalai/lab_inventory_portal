@@ -17,7 +17,12 @@ describe('mock data source: commands behave like the API contract', () => {
   it('refuses a second lab for the same college', async () => {
     const existing = db.labs[0];
     const r = await source.createLab(
-      { name: 'Another', collegeKey: existing!.collegeKey, collegeName: 'X', location: 'Y' },
+      {
+        name: 'Another',
+        collegeKey: existing!.collegeKey ?? undefined,
+        collegeName: 'X',
+        location: 'Y',
+      },
       key(),
     );
     expect(r.ok).toBe(false);

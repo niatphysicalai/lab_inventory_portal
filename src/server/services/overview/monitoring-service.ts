@@ -277,7 +277,10 @@ export const monitoringService = {
     if (!student || student.role !== 'STUDENT') return null;
     const labs = await listLabSummaries(deps.db, {}, istDay(nowOf(deps)));
     const lab = labs.find(
-      (l) => l.collegeKey.toLowerCase() === (student.collegeId ?? '').toLowerCase(),
+      (l) =>
+        !!l.collegeKey &&
+        !!student.collegeId &&
+        l.collegeKey.toLowerCase() === student.collegeId.toLowerCase(),
     );
     // Scope (D-014): a student sees only themself; lab staff only students of their own labs.
     if (ctx.role === 'STUDENT' && ctx.userId !== studentId) return null;

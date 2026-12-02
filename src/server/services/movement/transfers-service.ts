@@ -20,7 +20,6 @@ import type { Shipment, TransferRequest } from '@/contracts/domain/entities';
 import {
   shipmentsRepository,
   transferRequestsRepository,
-  ConflictError,
   type TransferRequestRow,
 } from '@/server/repositories';
 import { listTransferRequests, type TransferRequestRecord } from '@/server/repositories/read';
@@ -35,7 +34,11 @@ import {
 import { ServiceError, notFound } from '@/server/services/shared/errors';
 import { iso, isoRequired, parseInput, toList } from '@/server/services/shared/mappers';
 import { lockLabs, newCorrelationId, transition } from '@/server/services/shared/transition';
-import { alertCentralManagers, moveIntoShipment } from '@/server/services/movement/shared';
+import {
+  alertCentralManagers,
+  lockWaitingRequest,
+  moveIntoShipment,
+} from '@/server/services/movement/shared';
 import { shipmentEntity } from '@/server/services/movement/shipments-service';
 
 const requestView = (r: TransferRequestRecord) => ({
@@ -223,25 +226,13 @@ export const transfersService = {
             },
           );
 
-        let request: TransferRequestRow | undefined;
-        if (req.transferRequestId) {
-          const found = await transferRequestsRepository.findById(tx, req.transferRequestId);
-          if (!found) throw notFound('this request');
-          request = found.request;
-          if (request.state !== 'WAITING')
-            throw new ServiceError('ITEM_CHANGED', 'This request has already been decided.', {
-              action: 'Refresh the page to see the decision.',
-            });
-          if (
-            req.transferRequestVersion !== undefined &&
-            request.version !== req.transferRequestVersion
-          )
-            throw new ConflictError('This request has changed since it was read.', request.version);
-          if (request.labId !== to.id)
-            throw new ServiceError('VALIDATION_FAILED', 'This request came from another lab.', {
-              action: 'Send the items to the lab that asked for them.',
-            });
-        }
+        const request: TransferRequestRow | undefined = req.transferRequestId
+          ? await lockWaitingRequest(tx, {
+              id: req.transferRequestId,
+              expectedVersion: req.transferRequestVersion,
+              receivingLabId: to.id,
+            })
+          : undefined;
 
         const { shipment } = await shipmentsRepository.insert(
           tx,
@@ -253,6 +244,7 @@ export const transfersService = {
             createdById: ctx.userId,
             senderId: from.labAssociateId,
             transferRequestId: request?.id ?? null,
+            note: req.note?.trim() || null,
             createdAt: now,
           },
           [],
@@ -266,6 +258,7 @@ export const transfersService = {
           targetLab: to,
           correlationId: newCorrelationId(),
           now,
+          note: req.note ?? null,
         });
         if (request)
           await transferRequestsRepository.decide(tx, request.id, request.version, {

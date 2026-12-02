@@ -292,7 +292,7 @@ export default async function LabPage({
                 id: lab.id,
                 version: lab.version,
                 name: lab.name,
-                collegeKey: lab.collegeKey,
+                collegeKey: lab.collegeKey ?? '',
                 collegeName: lab.collegeName,
                 location: lab.location,
               }}

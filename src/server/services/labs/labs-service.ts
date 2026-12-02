@@ -219,8 +219,12 @@ export const labsService = {
       },
       async (tx) => {
         const data = parseInput(CreateLabRequest, input);
+        const norm = (v: string | null | undefined) => (v ?? '').trim().toLowerCase();
+        // One lab per college (FR-02): same College ID when given, or the same college name (D-029).
         const clash = (await labsRepository.list(tx)).find(
-          (l) => l.collegeKey.toLowerCase() === data.collegeKey.toLowerCase(),
+          (l) =>
+            (!!data.collegeKey && norm(l.collegeKey) === norm(data.collegeKey)) ||
+            norm(l.collegeName) === norm(data.collegeName),
         );
         if (clash)
           throw new ServiceError(
@@ -228,11 +232,19 @@ export const labsService = {
             `A lab already exists for this college: ${clash.name}. Each college has one lab.`,
             {
               fieldErrors: [
-                { path: 'collegeKey', message: 'A lab already exists for this college.' },
+                {
+                  path:
+                    data.collegeKey && norm(clash.collegeKey) === norm(data.collegeKey)
+                      ? 'collegeKey'
+                      : 'collegeName',
+                  message: 'A lab already exists for this college.',
+                },
               ],
             },
           );
-        return labEntity(await labsRepository.insert(tx, data));
+        return labEntity(
+          await labsRepository.insert(tx, { ...data, collegeKey: data.collegeKey ?? null }),
+        );
       },
     );
   },

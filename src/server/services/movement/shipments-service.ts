@@ -19,6 +19,7 @@ import { validateReceiptLine } from '@/domain/movement/receipt';
 import {
   problemsRepository,
   shipmentsRepository,
+  transferRequestsRepository,
   type DbExecutor,
   type ShipmentLineRow,
   type ShipmentRow,
@@ -43,6 +44,7 @@ import { finishDeactivationIfClear } from '@/server/services/labs/closure';
 import {
   alertCentralManagers,
   assertPhoto,
+  lockWaitingRequest,
   moveIntoShipment,
   type Pick,
 } from '@/server/services/movement/shared';
@@ -57,6 +59,7 @@ export const shipmentEntity = (s: ShipmentRow, lines: ShipmentLineRow[]): Shipme
   createdById: s.createdById,
   senderId: s.senderId,
   transferRequestId: s.transferRequestId,
+  note: s.note,
   createdAt: isoRequired(s.createdAt),
   shippedAt: iso(s.shippedAt),
   completedAt: iso(s.completedAt),
@@ -85,6 +88,8 @@ export const shipmentSummaryView = (r: ShipmentSummaryRecord) => ({
   toLab: r.toLab,
   sender: r.sender,
   lineCount: r.lineCount,
+  note: r.note,
+  transferRequestId: r.transferRequestId,
   units: r.units,
   unitsReceived: r.unitsReceived,
   itemsSummary: r.itemsSummary,
@@ -100,7 +105,16 @@ export const shipmentSummaryView = (r: ShipmentSummaryRecord) => ({
  */
 export async function shipFromCentral(
   tx: DbExecutor,
-  args: { actor: Actor; toLabId: string; picks: readonly Pick[]; correlationId: string; now: Date },
+  args: {
+    actor: Actor;
+    toLabId: string;
+    picks: readonly Pick[];
+    correlationId: string;
+    now: Date;
+    /** D-029 */
+    note?: string | null;
+    transferRequestId?: string | null;
+  },
 ) {
   const target = (await lockLabs(tx, [args.toLabId], 'share')).get(args.toLabId);
   if (!target) throw notFound('the receiving lab');
@@ -115,11 +129,14 @@ export async function shipFromCentral(
       senderId: args.actor.userId,
       createdAt: args.now,
       shippedAt: args.now,
+      transferRequestId: args.transferRequestId ?? null,
+      note: args.note?.trim() || null,
     },
     [],
   );
   const lines = await moveIntoShipment(tx, {
     action: 'SHIP_TO_LAB',
+    note: args.note,
     actor: args.actor,
     shipment,
     picks: args.picks,
@@ -215,13 +232,29 @@ export const shipmentsService = {
       },
       async (tx, now) => {
         const req = parseInput(CreateShipmentRequest, input);
+        // D-029: a Lab Associate's request may be fulfilled from the Central Store.
+        const request = req.transferRequestId
+          ? await lockWaitingRequest(tx, {
+              id: req.transferRequestId,
+              expectedVersion: req.transferRequestVersion,
+              receivingLabId: req.toLabId,
+            })
+          : undefined;
         const { shipment, lines } = await shipFromCentral(tx, {
           actor: actorOf(ctx),
           toLabId: req.toLabId,
           picks: req.lines,
           correlationId: newCorrelationId(),
           now,
+          note: req.note ?? null,
+          transferRequestId: request?.id ?? null,
         });
+        if (request)
+          await transferRequestsRepository.decide(tx, request.id, request.version, {
+            state: 'ACTIONED',
+            decidedById: ctx.userId,
+            resultingShipmentId: shipment.id,
+          });
         return shipmentEntity(shipment, lines);
       },
     );

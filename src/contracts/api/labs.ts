@@ -10,10 +10,13 @@ const Text = (max: number) => z.string().trim().min(1).max(max);
 export const LabListQuery = ListQuery.extend({ lifecycle: z.enum(LAB_LIFECYCLES).optional() });
 export type LabListQuery = z.infer<typeof LabListQuery>;
 
-/** collegeKey semantics pending Q-20. */
+/**
+ * D-029: the College ID is no longer entered on the Create lab form. `collegeKey` stays optional for a future
+ * authoritative SSO mapping; when absent the lab's SSO college mapping is pending (labs.college_key is null).
+ */
 export const CreateLabRequest = z.object({
   name: Text(120),
-  collegeKey: Text(120),
+  collegeKey: Text(120).optional(),
   collegeName: Text(200),
   location: Text(200),
 });
@@ -59,6 +62,7 @@ export interface LabSummary {
 }
 
 export interface LabDetail extends LabSummary {
-  collegeKey: string;
+  /** null = SSO college mapping pending (D-029). */
+  collegeKey: string | null;
   allocations: StockRow[];
 }

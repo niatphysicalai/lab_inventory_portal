@@ -40,6 +40,8 @@ export const shipments = pgTable(
       .notNull()
       .references(() => users.id),
     transferRequestId: uuid('transfer_request_id'),
+    /** D-029: optional note written at Review (delivery instructions, transport details). Immutable after insert. */
+    note: text('note'),
     createdAt: ts('created_at').notNull().defaultNow(),
     shippedAt: ts('shipped_at'),
     completedAt: ts('completed_at'),
@@ -74,6 +76,7 @@ export const shipments = pgTable(
       sql`(${t.state} = 'COMPLETED') = (${t.completedAt} is not null)`,
     ),
     check('shipments_version_positive', sql`${t.version} >= 1`),
+    check('shipments_note_length', sql`${t.note} is null or length(${t.note}) <= 500`),
   ],
 );
 

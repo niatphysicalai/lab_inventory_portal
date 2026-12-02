@@ -90,6 +90,21 @@ export interface CentralManagerReads {
   getStudentLog(id: UUID): Promise<StudentLogView | null>;
   /** Calendar day in the app timezone (Asia/Kolkata, TD-09) as 'YYYY-MM-DD'. */
   today(): string;
+
+  /* ===== reads: agent1-home (only this agent edits between these markers) ===== */
+  /* ===== end agent1-home ===== */
+
+  /* ===== reads: agent2-stock (only this agent edits between these markers) ===== */
+  /* ===== end agent2-stock ===== */
+
+  /* ===== reads: agent3-movement (only this agent edits between these markers) ===== */
+  /* ===== end agent3-movement ===== */
+
+  /* ===== reads: agent4-audits-day-end (only this agent edits between these markers) ===== */
+  /* ===== end agent4-audits-day-end ===== */
+
+  /* ===== reads: agent5-admin-shell (only this agent edits between these markers) ===== */
+  /* ===== end agent5-admin-shell ===== */
 }
 
 /** Every mutating command takes an idempotency key (API_CONTRACTS §6). */

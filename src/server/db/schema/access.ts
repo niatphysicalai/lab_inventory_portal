@@ -108,7 +108,8 @@ export const labs = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     name: text('name').notNull(),
     location: text('location').notNull(),
-    collegeKey: text('college_key').notNull(),
+    /** D-029: nullable = SSO college mapping pending (College ID no longer entered on the Create lab form). */
+    collegeKey: text('college_key'),
     collegeName: text('college_name').notNull(),
     lifecycle: labLifecycleEnum('lifecycle').notNull().default('ACTIVE'),
     labAssociateId: uuid('lab_associate_id').references(() => users.id),
@@ -126,7 +127,10 @@ export const labs = pgTable(
     index('labs_instructor_idx').on(t.instructorId),
     index('labs_lifecycle_idx').on(t.lifecycle),
     check('labs_name_present', sql`length(trim(${t.name})) > 0`),
-    check('labs_college_key_present', sql`length(trim(${t.collegeKey})) > 0`),
+    check(
+      'labs_college_key_present',
+      sql`${t.collegeKey} is null or length(trim(${t.collegeKey})) > 0`,
+    ),
     check(
       'labs_deactivated_at_matches',
       sql`(${t.lifecycle} = 'DEACTIVATED') = (${t.deactivatedAt} is not null)`,

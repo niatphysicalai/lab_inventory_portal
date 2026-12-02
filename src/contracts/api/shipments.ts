@@ -18,9 +18,20 @@ export const AllocationPick = z.object({
 export type AllocationPick = z.infer<typeof AllocationPick>;
 
 /** FR-08: CM sends allocations that are With Central Manager. Target-lab rules pending Q-27. */
+/** D-029: optional delivery note (max 500) shown on the shipment and its history. */
+export const ShipmentNote = z.string().trim().max(500).optional();
+
+/**
+ * FR-08: CM sends allocations that are With Central Manager. Target-lab rules pending Q-27.
+ * D-029: may fulfil a Lab Associate's request from the Central Store (`transferRequestId`); the request must be
+ * Waiting and come from the receiving lab, and is marked actioned in the same transaction.
+ */
 export const CreateShipmentRequest = z.object({
   toLabId: Uuid,
   lines: z.array(AllocationPick).min(1),
+  note: ShipmentNote,
+  transferRequestId: Uuid.optional(),
+  transferRequestVersion: z.number().int().min(1).optional(),
 });
 export type CreateShipmentRequest = z.infer<typeof CreateShipmentRequest>;
 
@@ -66,6 +77,9 @@ export interface ShipmentSummary {
   toLab: { id: UUID; name: string } | null;
   sender: { id: UUID; name: string };
   lineCount: number;
+  /** D-029 */
+  note?: string | null;
+  transferRequestId?: UUID | null;
   createdAt: ISODateTime;
   shippedAt: ISODateTime | null;
   completedAt: ISODateTime | null;

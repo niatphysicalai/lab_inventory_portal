@@ -234,3 +234,17 @@ Product-owner selections at approval: **D-015 custom auth confirmed** (not Bette
   - `TRUSTED_PROXY_HOPS` value on Replit.
   - **S2 / TD-04 backups** (release blocker).
   - Retention (Q-13).
+
+## D-029 — Central Manager refinement: product-owner overrides and shared contracts (CM refinement phase)
+- Status: **Accepted by the product owner 2026-12-02** (refinement brief + answers in session). Recorded by the orchestrator (main session, Opus 5.5).
+- Product-owner overrides of the PRD / CLAUDE.md (the brief says its explicit changes supersede earlier presentation and workflow requirements):
+  1. **Request fulfilment from the Central Store.** A Lab Associate's request (FR-10) may now be fulfilled either by a lab-to-lab transfer (FR-11, unchanged) **or** by a Central Store shipment (FR-08). `POST /api/v1/shipments` accepts optional `transferRequestId` + `transferRequestVersion`; the request must be Waiting and come from the receiving lab, and is marked actioned (`resulting_shipment_id`) in the same transaction. No new request state; the fulfilment source is derived from the resulting shipment's kind. Opening a request reserves nothing.
+  2. **Optional movement note.** `shipments.note` (≤ 500 chars, nullable, **immutable after insert** — trigger `shipments_note_immutable`) is written at Review for both Central Store shipments and transfers, and copied to each history line's `note` for that movement. It is not a delivery-scheduling system.
+  3. **College ID removed from the Create lab form.** `labs.college_key` is now nullable (null = SSO college mapping pending). Uniqueness is kept when set. "One lab per college" (FR-02) is checked by College ID when given and always by college name (case-insensitive). Student SSO matching skips labs whose mapping is pending, so no student can reach a lab without a verified mapping. Dependency: an authoritative NxtWave college mapping before student sign-in goes live (links Q-20/Q-21).
+  4. **Page rename:** "Transfer requests" → "Requests" (the route `/cm/transfers` keeps working; new route `/cm/requests`).
+  5. **Audits and Day-End Checklist** become two pages under Labs. Checklist settings stay under Administration.
+  6. **People: the visible "Replace…" action is removed.** The reassignment service (`POST /staff/:id/reassign`, W10) is kept and reached through the person's page, so no inventory or task can end up with a deactivated person.
+  7. **Development seed reduced to five fictional campus labs** (Hyderabad, Bengaluru, Chennai, Pune, Jaipur) plus the Central Store, which is not a lab. These are demonstration data, not real NxtWave campuses.
+  8. **Antigravity (CLAUDE.md §4 override, limited):** may be used by the product owner for **visual review only**. It does not edit implementation files or business logic. Claude Code does not invoke it and never claims its results.
+- Unchanged: the nine statuses, every transition and actor, sender responsibility until acceptance, one history line per change, immutable history and photos, no fake role switching. Other roles' steps (ship, accept, flag) are verified only through test fixtures.
+- Migration: `db/migrations/0003_cm_refinement.sql`.

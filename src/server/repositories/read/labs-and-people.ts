@@ -12,7 +12,7 @@ import type { DbExecutor } from '@/server/repositories/types';
 export interface LabSummaryRecord {
   id: string;
   name: string;
-  collegeKey: string;
+  collegeKey: string | null;
   collegeName: string;
   location: string;
   lifecycle: LabLifecycle;

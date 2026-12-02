@@ -111,7 +111,10 @@ export async function buildAuthContext(
     // College matching rule is pending Q-20; the student's college id is compared with the lab's key.
     const labs = await labsRepository.list(db);
     const lab = labs.find(
-      (l) => !!user.collegeId && l.collegeKey.toLowerCase() === user.collegeId.toLowerCase(),
+      (l) =>
+        !!user.collegeId &&
+        !!l.collegeKey &&
+        l.collegeKey.toLowerCase() === user.collegeId.toLowerCase(),
     );
     labScope = {
       kind: 'STUDENT_LAB',

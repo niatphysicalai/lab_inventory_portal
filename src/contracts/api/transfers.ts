@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { TRANSFER_REQUEST_STATES } from '@/contracts/domain/enums';
 import { ExpectedVersion, ListQuery, Note, Uuid } from '@/contracts/api/common';
-import { AllocationPick } from '@/contracts/api/shipments';
+import { AllocationPick, ShipmentNote } from '@/contracts/api/shipments';
 
 export const TransferRequestListQuery = ListQuery.extend({
   state: z.enum(TRANSFER_REQUEST_STATES).optional(),
@@ -38,6 +38,8 @@ export const StartTransferRequest = z
     toLabId: Uuid,
     transferRequestId: Uuid.optional(),
     lines: z.array(AllocationPick).min(1),
+    /** D-029 */
+    note: ShipmentNote,
   })
   .refine((r) => r.fromLabId !== r.toLabId, {
     message: 'The receiving lab must be different from the supplying lab.',

@@ -60,6 +60,7 @@ export interface ShipmentSummaryRecord {
   toLab: Ref | null;
   sender: Ref;
   transferRequestId: string | null;
+  note: string | null;
   createdById: string;
   lineCount: number;
   units: number;
@@ -133,6 +134,7 @@ export async function listShipmentSummaries(
       toLab: r.s.toLabId ? { id: r.s.toLabId, name: r.toName! } : null,
       sender: { id: r.s.senderId, name: r.senderName },
       transferRequestId: r.s.transferRequestId,
+      note: r.s.note,
       createdById: r.s.createdById,
       lineCount: r.lineCount,
       units: r.units,

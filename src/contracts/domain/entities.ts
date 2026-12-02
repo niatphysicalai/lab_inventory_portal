@@ -47,8 +47,8 @@ export interface Lab {
   id: UUID;
   name: string;
   location: string;
-  /** Matching key to the SSO college (Q-20). Unique: one lab per college. */
-  collegeKey: string;
+  /** Matching key to the SSO college (Q-20). Unique when set; null = SSO mapping pending (D-029). */
+  collegeKey: string | null;
   collegeName: string;
   lifecycle: LabLifecycle;
   /** One Lab Associate per lab (FR-02); an LA belongs to at most one lab (Q-28). */
@@ -160,6 +160,8 @@ export interface Shipment {
   /** Responsible while in transit. */
   senderId: UUID;
   transferRequestId: UUID | null;
+  /** D-029: optional note written at Review. */
+  note?: string | null;
   createdAt: ISODateTime;
   shippedAt: ISODateTime | null;
   completedAt: ISODateTime | null;

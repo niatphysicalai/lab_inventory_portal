@@ -596,6 +596,21 @@ export function createMockDataSource(
     kind: 'mock',
     today,
 
+    /* ===== mock reads: agent1-home (only this agent edits between these markers) ===== */
+    /* ===== end agent1-home ===== */
+
+    /* ===== mock reads: agent2-stock (only this agent edits between these markers) ===== */
+    /* ===== end agent2-stock ===== */
+
+    /* ===== mock reads: agent3-movement (only this agent edits between these markers) ===== */
+    /* ===== end agent3-movement ===== */
+
+    /* ===== mock reads: agent4-audits-day-end (only this agent edits between these markers) ===== */
+    /* ===== end agent4-audits-day-end ===== */
+
+    /* ===== mock reads: agent5-admin-shell (only this agent edits between these markers) ===== */
+    /* ===== end agent5-admin-shell ===== */
+
     async getSessionUser(token) {
       if (!token) return null;
       const u = user(db.sessions.get(token));
@@ -1030,7 +1045,10 @@ export function createMockDataSource(
         const v = validate(CreateLabRequest, input);
         if ('error' in v) return v.error;
         const clash = db.labs.find(
-          (l) => l.collegeKey.toLowerCase() === v.data.collegeKey.toLowerCase(),
+          (l) =>
+            (!!v.data.collegeKey &&
+              (l.collegeKey ?? '').toLowerCase() === v.data.collegeKey.toLowerCase()) ||
+            l.collegeName.trim().toLowerCase() === v.data.collegeName.trim().toLowerCase(),
         );
         if (clash)
           return fail(
@@ -1045,6 +1063,7 @@ export function createMockDataSource(
         const l: Lab = {
           id: nextId(db, 'lab'),
           ...v.data,
+          collegeKey: v.data.collegeKey ?? null,
           lifecycle: 'ACTIVE',
           labAssociateId: null,
           instructorId: null,
