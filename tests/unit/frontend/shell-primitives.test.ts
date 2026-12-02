@@ -29,15 +29,15 @@ describe('NotificationBadge', () => {
 describe('Table', () => {
   it('scrolls sideways only inside its own wrapper', () => {
     const html = renderToStaticMarkup(
-      createElement(
-        Table,
-        { caption: 'Test', fixed: true },
-        createElement(
+      createElement(Table, {
+        caption: 'Test',
+        fixed: true,
+        children: createElement(
           'tbody',
           null,
           createElement('tr', null, createElement(Td, { truncate: true }, 'x')),
         ),
-      ),
+      }),
     );
     expect(html).toContain('overflow-x-auto');
     expect(html).toContain('table-fixed');

@@ -63,7 +63,7 @@ const ALERT_MESSAGE: Record<string, string> = {
 
 const ALERT_HREF: Record<string, string> = {
   FLAGGED_ON_RECEIPT: '/cm/problems?source=FLAGGED_ON_RECEIPT',
-  TRANSFER_REQUESTED: '/cm/transfers',
+  TRANSFER_REQUESTED: '/cm/requests',
   HANDBACK_SHIPPED: '/cm/incoming',
 };
 
@@ -143,7 +143,7 @@ export const monitoringService = {
       {
         kind: 'TRANSFER_REQUESTS_TO_DECIDE' as const,
         count: waiting.length,
-        href: '/cm/transfers',
+        href: '/cm/requests',
         detail: waiting.length
           ? `Oldest waiting ${daysWaiting === 0 ? 'since today' : `${daysWaiting} ${daysWaiting === 1 ? 'day' : 'days'}`} · ${names(waiting.map((r) => r.labId))}`
           : 'None',
@@ -166,7 +166,7 @@ export const monitoringService = {
         // Q-09 pending: only Active labs are expected to close their day (IST).
         kind: 'LABS_NOT_CLOSED_DAY' as const,
         count: notClosed.length,
-        href: '/cm/audits?tab=day-end&status=not-closed',
+        href: '/cm/day-end?status=open',
         detail: `${notClosed.length} of ${active.length} active labs · ${names(notClosed.map((l) => l.id))}`,
       },
     ];

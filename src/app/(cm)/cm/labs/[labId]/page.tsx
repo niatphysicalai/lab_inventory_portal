@@ -77,7 +77,7 @@ export default async function LabPage({
             <LinkButton
               size="sm"
               icon={ArrowLeftRight}
-              href={`/cm/transfers/new?fromLab=${lab.id}`}
+              href={`/cm/send?type=transfer&from=${lab.id}`}
             >
               Move items to another lab
             </LinkButton>
