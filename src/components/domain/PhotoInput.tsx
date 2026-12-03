@@ -3,11 +3,19 @@
 import { Camera, ImageIcon, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { uploadPhoto } from '@/data-access/client';
+import { uploadHandoverPhoto, uploadReturnPhoto } from '@/data-access/lm-client/borrowing';
 import { useCommand } from '@/client/use-command';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 
 const ACCEPT = ['image/jpeg', 'image/png', 'image/webp'];
+
+/** Upload per photo step. FLAG (the default) keeps the original behaviour for existing screens. */
+const UPLOADERS = {
+  FLAG: uploadPhoto,
+  HAND_OVER: uploadHandoverPhoto,
+  RETURN: uploadReturnPhoto,
+} as const;
 
 /**
  * Photo step (COMPONENT_SPECIFICATIONS §18): the computer's camera OR an image file (PRD §5, §10).
@@ -16,15 +24,18 @@ const ACCEPT = ['image/jpeg', 'image/png', 'image/webp'];
 export function PhotoInput({
   label,
   onChange,
+  step = 'FLAG',
 }: {
   label: string;
   onChange: (photoId: string | null) => void;
+  /** Photo step the image is uploaded for (default FLAG). The server checks the step when it is attached. */
+  step?: keyof typeof UPLOADERS;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [camera, setCamera] = useState(false);
-  const cmd = useCommand(uploadPhoto);
+  const cmd = useCommand(UPLOADERS[step]);
 
   const use = async (file: File) => {
     setProblem(null);
@@ -104,8 +115,8 @@ export function PhotoInput({
   );
 }
 
-/** Mounted only while open, so its state starts fresh each time. */
-function CameraDialog({
+/** Mounted only while open, so its state starts fresh each time. Shared with FourSidePhotos. */
+export function CameraDialog({
   onClose,
   onCapture,
   onChooseFile,
