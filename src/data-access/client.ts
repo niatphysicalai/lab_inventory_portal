@@ -203,3 +203,21 @@ export const uploadPhoto = (file: File, key: string) => {
   form.append('step', 'FLAG');
   return send<PhotoUploadResponse>('POST', '/photos', { form }, key);
 };
+
+/* ---------------- Central Manager requests to campuses (D-030, agent3-movement) ---------------- */
+
+export interface CreateCentralRequestBody {
+  labId: UUID;
+  lines: { itemId: UUID; quantity: number }[];
+  reason: string;
+  instructions?: string;
+}
+
+/** Ask a campus for items to come to the Central Store. Asking moves nothing. */
+export const createCentralRequest = (body: CreateCentralRequestBody, key: string) =>
+  send<{ id: UUID; labId: UUID; state: 'WAITING'; version: number }>(
+    'POST',
+    '/central-requests',
+    { json: body },
+    key,
+  );

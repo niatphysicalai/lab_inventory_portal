@@ -215,6 +215,50 @@ describe('mock fixtures conform to the approved contracts (docs/frontend/MOCK_DA
       ).toBe(true);
   });
 
+  it('has D-030 Central Manager requests: waiting, prepared (reserved) and partly sent in transit', () => {
+    const crs = db.centralRequests;
+    const hyd = db.labs.find((l) => l.name === 'Hyderabad Lab')!;
+    const waiting = crs.find((r) => r.state === 'WAITING')!;
+    expect(waiting.labId).toBe(hyd.id);
+    expect(waiting.lines).toEqual([{ itemId: expect.any(String), quantity: 10 }]);
+    expect(db.items.find((i) => i.id === waiting.lines[0]!.itemId)!.name).toMatch(/Ultrasonic/);
+    expect(waiting.resultingShipmentId).toBeNull();
+
+    const actioned = crs.filter((r) => r.state === 'ACTIONED');
+    const shipmentOf = (id: string | null) => db.shipments.find((s) => s.id === id)!;
+    const reserved = actioned.find((r) => shipmentOf(r.resultingShipmentId).state === 'RESERVED')!;
+    const moving = actioned.find((r) => shipmentOf(r.resultingShipmentId).state === 'IN_TRANSIT')!;
+    expect(moving.shortfallNote).toBeTruthy();
+    for (const r of [reserved, moving]) {
+      const s = shipmentOf(r.resultingShipmentId);
+      expect(s).toMatchObject({ kind: 'LAB_TO_CENTRAL', fromLabId: r.labId, toLabId: null });
+      const lab = db.labs.find((l) => l.id === r.labId)!;
+      expect(s.senderId).toBe(lab.labAssociateId);
+      for (const line of s.lines) {
+        const a = db.allocations.find((x) => x.id === line.allocationId)!;
+        // The campus Lab Manager stays responsible; never more than was asked for.
+        expect(a).toMatchObject({
+          labId: r.labId,
+          destinationLabId: null,
+          shipmentId: s.id,
+          responsibleUserId: lab.labAssociateId,
+          status: s.state === 'RESERVED' ? 'RESERVED_FOR_TRANSFER' : 'IN_TRANSIT',
+        });
+        const asked = r.lines.find((l) => l.itemId === a.itemId)!.quantity;
+        expect(line.quantitySent).toBeLessThanOrEqual(asked);
+        // One history line per change: prepared (and shipped, when in transit).
+        const events = db.history
+          .filter((h) => h.allocationId === a.id && h.shipmentId === s.id)
+          .map((h) => h.eventType);
+        expect(events).toEqual(
+          s.state === 'RESERVED'
+            ? ['PREPARED_FOR_CENTRAL']
+            : ['PREPARED_FOR_CENTRAL', 'SHIPPED_TO_CENTRAL'],
+        );
+      }
+    }
+  });
+
   it('records hand-over and return photos in borrowing histories', () => {
     expect(db.history.some((h) => h.eventType === 'HANDED_OVER' && h.photoId)).toBe(true);
     expect(db.history.some((h) => h.eventType === 'RETURN_ACCEPTED' && h.photoId)).toBe(true);

@@ -32,6 +32,8 @@ export function ReceiptEditor({
 }: {
   shipment: {
     id: string;
+    /** HANDBACK: a closing lab's hand-back. REQUESTED: items a campus sends because you asked (D-030). */
+    kind?: 'HANDBACK' | 'REQUESTED';
     version: number;
     fromLabName: string;
     senderName: string;
@@ -76,14 +78,14 @@ export function ReceiptEditor({
           <Banner tone="success" title={`${done.lab.name} is now Deactivated.`} className="mb-4">
             You accepted the last item. Its history stays available.
           </Banner>
-        ) : done.lab ? (
+        ) : done.lab?.lifecycle === 'CLOSING' ? (
           <Banner tone="warning" title={`${done.lab.name} stays Closing.`} className="mb-4">
             It becomes Deactivated when you have accepted every item. See what is still open on the
             lab page.
           </Banner>
         ) : null}
         <div className="flex gap-2">
-          {done.lab ? (
+          {done.lab && shipment.kind !== 'REQUESTED' ? (
             <LinkButton variant="primary" href={`/cm/labs/${done.lab.id}`}>
               View {done.lab.name}
             </LinkButton>
@@ -101,7 +103,11 @@ export function ReceiptEditor({
     return (
       <Banner
         tone="info"
-        title="This hand-back has already been received."
+        title={
+          shipment.kind === 'REQUESTED'
+            ? 'These items have already been received.'
+            : 'This hand-back has already been received.'
+        }
         actions={
           <LinkButton size="sm" href="/cm/incoming">
             Back to Incoming
@@ -133,7 +139,13 @@ export function ReceiptEditor({
           Accept all as sent
         </Button>
       </div>
-      <Table caption={`Items handed back by ${shipment.fromLabName}`}>
+      <Table
+        caption={
+          shipment.kind === 'REQUESTED'
+            ? `Items sent by ${shipment.fromLabName}`
+            : `Items handed back by ${shipment.fromLabName}`
+        }
+      >
         <thead>
           <tr>
             <Th>Item</Th>
@@ -245,7 +257,7 @@ export function ReceiptEditor({
           setConfirm(false);
           cmd.reset();
         }}
-        title="Receive this hand-back?"
+        title={shipment.kind === 'REQUESTED' ? 'Receive these items?' : 'Receive this hand-back?'}
         confirmLabel={`Accept ${formatCount(accepted)}${flagged ? ` · Flag ${formatCount(flagged)}` : ''}`}
         pendingLabel="Receiving…"
         pending={cmd.pending}

@@ -90,6 +90,7 @@ export const shipmentSummaryView = (r: ShipmentSummaryRecord) => ({
   lineCount: r.lineCount,
   note: r.note,
   transferRequestId: r.transferRequestId,
+  centralRequestId: r.centralRequestId,
   units: r.units,
   unitsReceived: r.unitsReceived,
   unitsAccepted: r.unitsAccepted,
