@@ -8,15 +8,16 @@ import { units } from '@/client/format';
 import { useCommand } from '@/client/use-command';
 import { Banner } from '@/components/ui/Banner';
 import { Button, LinkButton } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Change, ChangeSummary } from '@/components/ui/ChangeSummary';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Combobox } from '@/components/ui/Combobox';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Field } from '@/components/ui/Field';
 import { Stepper } from '@/components/ui/Stepper';
 import { useToast } from '@/components/ui/Toast';
 
 /**
- * W10 Replace a Lab Associate. Assigning the new person (PUT /labs/:id/staff) also moves everything the old
+ * W10 Replace a Lab Manager. Assigning the new person (PUT /labs/:id/staff) also moves everything the old
  * one holds for the lab, with a history line each (Q-12 decision 2026-12-02); then the old account may be
  * deactivated.
  */
@@ -41,9 +42,9 @@ export function ReplaceWizard({
   const pending = assign.pending || deactivate.pending;
 
   return (
-    <div className="max-w-[720px]">
+    <div className="min-w-0 max-w-[720px]">
       <Stepper steps={['New person', 'Old account', 'Items and tasks', 'Review']} current={step} />
-      <div className="rounded-md border border-line bg-surface p-5">
+      <Card className="p-5">
         {step === 1 ? (
           <>
             {candidates.length ? (
@@ -56,8 +57,8 @@ export function ReplaceWizard({
                   id="replace-new"
                   aria-describedby="replace-new-help"
                   searchable
-                  searchPlaceholder="Search people"
-                  placeholder="Choose a person"
+                  searchPlaceholder="Search Lab Managers"
+                  placeholder="Choose a Lab Manager"
                   value={newId}
                   onChange={setNewId}
                   options={candidates.map((c) => ({ value: c.id, label: c.name }))}
@@ -65,10 +66,10 @@ export function ReplaceWizard({
               </Field>
             ) : (
               <Banner tone="info" title="No unassigned Lab Manager is available." className="mb-4">
-                Add the new person in People first, then come back to this page.
+                Add the new Lab Manager in People first, then come back to this page.
               </Banner>
             )}
-            <div className="flex justify-between">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
               <LinkButton href="/cm/people">Add a new person in People</LinkButton>
               <Button variant="primary" disabled={!newId} onClick={() => setStep(2)}>
                 Continue
@@ -77,21 +78,30 @@ export function ReplaceWizard({
           </>
         ) : step === 2 ? (
           <>
-            <label className="flex items-start gap-2">
+            <h2 className="mb-1 text-base font-semibold tracking-[-0.01em] text-brand-navy">
+              What should happen to {oldPerson.name}&apos;s account?
+            </h2>
+            <p className="mb-4 text-sm text-ink-2">
+              Choose whether to deactivate their portal access once the lab hand-over completes.
+            </p>
+            <label className="flex cursor-pointer items-start gap-3 rounded-md border border-line bg-canvas/50 p-3.5 transition-colors duration-150 hover:border-line-strong">
               <input
                 type="checkbox"
-                className="mt-1 accent-accent"
+                className="mt-0.5 size-4 shrink-0 cursor-pointer accent-accent"
                 checked={deactivateOld}
                 onChange={(e) => setDeactivateOld(e.target.checked)}
               />
-              <span>
-                Deactivate {oldPerson.name}&apos;s account after the hand-over
-                <span className="block text-sm text-ink-3">
-                  They will be signed out and can&apos;t sign in again. Their name stays in history.
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-ink">
+                  Deactivate {oldPerson.name}&apos;s account after the hand-over
+                </span>
+                <span className="mt-0.5 block text-xs text-ink-3">
+                  They will be signed out immediately and can&apos;t sign in again. Their name stays
+                  in history.
                 </span>
               </span>
             </label>
-            <div className="mt-5 flex justify-between">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
               <Button onClick={() => setStep(1)}>Back</Button>
               <Button variant="primary" onClick={() => setStep(3)}>
                 Continue
@@ -100,13 +110,19 @@ export function ReplaceWizard({
           </>
         ) : step === 3 ? (
           <>
+            <h2 className="mb-3 text-base font-semibold tracking-[-0.01em] text-brand-navy">
+              Items and open tasks
+            </h2>
             <Banner tone="info" title={`Items and open tasks move to ${newName}.`}>
               Everything {oldPerson.name} is responsible for at {lab.name} (
-              {units(oldPerson.responsibleUnits)}) moves to {newName} in one step, whatever its
-              status, and each move is written to the item&apos;s history. Open tasks such as
-              incoming shipments and transfers to ship belong to the lab, so {newName} sees them.
+              <span className="tabular font-medium text-ink">
+                {units(oldPerson.responsibleUnits)}
+              </span>
+              ) moves to {newName} in one step, whatever its status, and each move is written to the
+              item&apos;s history. Open tasks such as incoming shipments and transfers to ship
+              belong to the lab, so {newName} sees them.
             </Banner>
-            <div className="mt-5 flex justify-between">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
               <Button onClick={() => setStep(2)}>Back</Button>
               <Button variant="primary" onClick={() => setStep(4)}>
                 Continue
@@ -115,10 +131,13 @@ export function ReplaceWizard({
           </>
         ) : (
           <>
-            <h2 className="text-lg font-semibold">Review</h2>
+            <h2 className="text-base font-semibold tracking-[-0.01em] text-brand-navy">Review</h2>
+            <p className="mt-1 text-sm text-ink-2">
+              Confirm the hand-over details before applying changes.
+            </p>
             <ChangeSummary
               rows={[
-                [`${lab.name}`, <Change key="la" from={oldPerson.name} to={newName} />],
+                [lab.name, <Change key="la" from={oldPerson.name} to={newName} />],
                 [
                   'Old account',
                   deactivateOld
@@ -127,11 +146,13 @@ export function ReplaceWizard({
                 ],
                 [
                   'Items',
-                  `${units(oldPerson.responsibleUnits)} move from ${oldPerson.name} to ${newName}`,
+                  <span key="items" className="tabular">
+                    {units(oldPerson.responsibleUnits)} move from {oldPerson.name} to {newName}
+                  </span>,
                 ],
               ]}
             />
-            <div className="mt-5 flex justify-between">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
               <Button onClick={() => setStep(3)}>Back</Button>
               <Button variant="primary" onClick={() => setConfirm(true)}>
                 Replace {oldPerson.name}
@@ -139,7 +160,7 @@ export function ReplaceWizard({
             </div>
           </>
         )}
-      </div>
+      </Card>
       <ConfirmDialog
         open={confirm}
         onClose={() => {
@@ -173,9 +194,10 @@ export function ReplaceWizard({
           router.push(`/cm/labs/${lab.id}?tab=staff`);
         }}
       >
-        <p>
-          {newName} becomes the Lab Manager of {lab.name} and becomes responsible for everything{' '}
-          {oldPerson.name} holds there
+        <p className="text-sm text-ink-2">
+          <span className="font-medium text-ink">{newName}</span> becomes the Lab Manager of{' '}
+          <span className="font-medium text-ink">{lab.name}</span> and becomes responsible for
+          everything {oldPerson.name} holds there
           {deactivateOld ? `. ${oldPerson.name}'s account is then deactivated` : ''}.
         </p>
       </ConfirmDialog>

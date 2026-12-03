@@ -16,11 +16,11 @@ export default async function CentralManagerLayout({ children }: { children: Rea
     <ToastProvider>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] focus:rounded-sm focus:bg-surface focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] focus:rounded-md focus:border focus:border-accent focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-navy focus:shadow-overlay"
       >
         Skip to content
       </a>
-      <div className="flex h-dvh flex-col">
+      <div className="flex h-dvh flex-col bg-canvas">
         <div className="flex min-h-0 flex-1">
           <Sidebar
             incoming={counts.incoming}
@@ -33,7 +33,7 @@ export default async function CentralManagerLayout({ children }: { children: Rea
             <main
               id="main"
               tabIndex={-1}
-              className="min-w-0 flex-1 px-6 pt-5 pb-12 focus:outline-none"
+              className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 pt-5 pb-12 focus:outline-none sm:px-6"
             >
               {children}
             </main>

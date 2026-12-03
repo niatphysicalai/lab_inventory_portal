@@ -18,13 +18,13 @@ export function DeactivationBlockers({
   return (
     <section
       aria-labelledby="blockers-title"
-      className="mb-4 overflow-hidden rounded-md border border-l-[3px] border-warning-line border-l-warning-fg bg-surface"
+      className="mb-5 overflow-hidden rounded-lg border border-l-[3px] border-warning-line border-l-warning-fg bg-surface shadow-card"
     >
       <header className="border-b border-warning-line bg-warning-bg px-4 py-3 text-sm">
-        <h2 id="blockers-title" className="text-base font-semibold">
+        <h2 id="blockers-title" className="text-base font-semibold text-ink">
           {labName} is closing.
         </h2>
-        <p>
+        <p className="mt-0.5 text-ink-2">
           It becomes Deactivated when you have accepted every item handed back. There is no separate
           “finish” step.
         </p>
@@ -33,10 +33,10 @@ export function DeactivationBlockers({
         {blockers.map((b) => (
           <li
             key={b.key}
-            className="grid grid-cols-[1fr_72px_110px_150px] items-center gap-3 border-b border-line px-4 py-2.5 text-sm last:border-b-0"
+            className="grid grid-cols-[minmax(0,1fr)_56px_96px_auto] items-center gap-3 border-b border-line px-4 py-2.5 text-sm last:border-b-0"
           >
-            <span>{b.label}</span>
-            <span className="tabular text-right">{formatCount(b.units)}</span>
+            <span className="min-w-0">{b.label}</span>
+            <span className="tabular text-right font-medium">{formatCount(b.units)}</span>
             {b.units > 0 ? (
               <span className="flex items-center gap-1 font-medium text-danger-fg">
                 <X aria-hidden size={14} strokeWidth={1.5} />

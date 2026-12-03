@@ -1,5 +1,6 @@
 'use client';
 
+import { Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { correctItem } from '@/data-access/client';
@@ -10,9 +11,9 @@ import { Button } from '@/components/ui/Button';
 import { Change, ChangeSummary } from '@/components/ui/ChangeSummary';
 import { CommandErrorBanner } from '@/components/ui/CommandErrorBanner';
 import { Field, TextInput, Textarea, describedBy } from '@/components/ui/Field';
+import { focusFirstInvalid } from '@/components/ui/FieldError';
 import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
-import { focusFirstInvalid } from '@/components/ui/FieldError';
 
 /**
  * Stock correction (FR-07). Which details may be corrected is awaiting a product decision (Q-07); this follows
@@ -39,6 +40,7 @@ export function CorrectItemDrawer({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const cmd = useCommand(correctItem);
   const paise = parseRupees(cost);
+
   const changes: [string, React.ReactNode][] = [];
   if (name.trim() !== item.name)
     changes.push(['Name', <Change key="n" from={item.name} to={name.trim()} />]);
@@ -50,12 +52,30 @@ export function CorrectItemDrawer({
   if (serial.trim() !== (item.serialOrTag ?? ''))
     changes.push([
       'Serial or tag',
-      <Change key="s" from={item.serialOrTag ?? 'None'} to={serial.trim() || 'None'} />,
+      <Change
+        key="s"
+        from={
+          item.serialOrTag ? <span className="font-mono text-xs">{item.serialOrTag}</span> : 'None'
+        }
+        to={serial.trim() ? <span className="font-mono text-xs">{serial.trim()}</span> : 'None'}
+      />,
     ]);
+
+  const openEdit = () => {
+    setName(item.name);
+    setCost(String(item.unitCostPaise / 100));
+    setSerial(item.serialOrTag ?? '');
+    setReason('');
+    setErrors({});
+    cmd.reset();
+    setStep('edit');
+  };
+
   const close = () => {
     setStep('closed');
     cmd.reset();
   };
+
   const review = () => {
     const e: Record<string, string> = {};
     if (!name.trim()) e.name = 'Enter the item name.';
@@ -65,21 +85,35 @@ export function CorrectItemDrawer({
     else if (changes.length) setStep('review');
   };
 
+  const serialError = cmd.fieldError('serialOrTag');
+
   return (
     <>
-      <Button onClick={() => setStep('edit')}>Correct details</Button>
+      <Button icon={Pencil} onClick={openEdit}>
+        Correct details
+      </Button>
       <Modal
         open={step !== 'closed'}
         onClose={close}
         variant={step === 'edit' ? 'drawer' : 'dialog'}
         size={step === 'edit' ? 'lg' : 'md'}
         title={step === 'edit' ? 'Correct details' : 'Save this correction?'}
+        description={
+          step === 'edit'
+            ? 'Corrections are recorded permanently in the item’s history.'
+            : 'Review the changes below before saving.'
+        }
         dismissible={!cmd.pending}
         footer={
           step === 'edit' ? (
             <>
               <Button onClick={close}>Cancel</Button>
-              <Button variant="primary" onClick={review} disabled={!changes.length}>
+              <Button
+                type="submit"
+                form="correct-item-form"
+                variant="primary"
+                disabled={!changes.length}
+              >
                 Review correction
               </Button>
             </>
@@ -118,14 +152,21 @@ export function CorrectItemDrawer({
         }
       >
         {step === 'edit' ? (
-          <>
+          <form
+            id="correct-item-form"
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              review();
+            }}
+          >
             <Banner
               tone="info"
-              title="Which details can be corrected is awaiting a product decision."
+              title="Only descriptive details can be corrected here"
               className="mb-4"
             >
-              For now you can correct the name, unit cost and serial or tag number. Status,
-              quantity, lab and responsible person can&apos;t be changed here.
+              You can correct the name, unit cost, and serial or tag number. Status, quantity, lab,
+              and responsible person can&apos;t be changed here.
             </Banner>
             <Field id="corr-name" label="Name" error={errors.name}>
               <TextInput
@@ -145,11 +186,18 @@ export function CorrectItemDrawer({
                 inputMode="decimal"
                 value={cost}
                 onChange={(e) => setCost(e.target.value)}
+                className="tabular"
               />
             </Field>
-            <Field id="corr-serial" label="Serial or tag number" optional help="Must be unique.">
+            <Field
+              id="corr-serial"
+              label="Serial or tag number"
+              optional
+              error={serialError}
+              help="Must be unique."
+            >
               <TextInput
-                {...describedBy('corr-serial', cmd.fieldError('serialOrTag'), true)}
+                {...describedBy('corr-serial', serialError, true)}
                 value={serial}
                 onChange={(e) => setSerial(e.target.value)}
                 className="font-mono"
@@ -159,15 +207,16 @@ export function CorrectItemDrawer({
               <Textarea
                 id="corr-reason"
                 maxLength={500}
+                placeholder="Explain why these details are being corrected"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               />
             </Field>
-          </>
+          </form>
         ) : (
           <>
             <CommandErrorBanner error={cmd.error} className="mb-3" />
-            <p>
+            <p className="text-sm text-ink-2">
               This correction will be added to the item&apos;s history. History can&apos;t be edited
               later.
             </p>

@@ -1,5 +1,6 @@
 'use client';
 
+import { UserX } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -41,7 +42,10 @@ export function DeactivatePersonButton({
       <Button
         variant={size === 'sm' ? 'ghost' : 'danger-text'}
         size={size}
-        className={size === 'sm' ? 'text-danger-fg' : undefined}
+        icon={size === 'md' ? UserX : undefined}
+        className={
+          size === 'sm' ? 'text-danger-fg hover:bg-danger-bg hover:text-danger-fg' : undefined
+        }
         onClick={() => setOpen(true)}
       >
         Deactivate
@@ -64,6 +68,9 @@ export function DeactivatePersonButton({
           }
         }}
       >
+        <p className="text-sm text-ink-2">
+          This revokes portal access immediately without removing historical records.
+        </p>
         <ChangeSummary
           rows={[
             [
@@ -79,11 +86,15 @@ export function DeactivatePersonButton({
           ]}
         />
         {obligations.length ? (
-          <Banner tone="warning" title="Check before deactivating" className="mt-3">
+          <Banner tone="warning" title="Check before deactivating" className="mt-3.5">
             {person.name} is {obligations.join(' and ')}. Deactivating doesn&apos;t move anything.{' '}
             {handOverHref ? (
               <>
-                <Link href={handOverHref} className="font-medium text-accent underline">
+                <Link
+                  href={handOverHref}
+                  onClick={close}
+                  className="cursor-pointer font-medium text-accent underline transition-colors duration-150 hover:text-accent-hover"
+                >
                   Hand over to someone else first
                 </Link>{' '}
                 so the lab and its items always have a responsible person.

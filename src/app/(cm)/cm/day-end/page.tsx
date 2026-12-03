@@ -1,4 +1,13 @@
-import { Check, ClipboardList } from 'lucide-react';
+import {
+  Calendar,
+  Check,
+  ChevronRight,
+  ClipboardList,
+  History,
+  Lock,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { IsoDate, Uuid } from '@/contracts/api/common';
@@ -7,10 +16,13 @@ import { parseDayEndStatus, summariseDayEnd } from '@/data-access/views-audits';
 import { formatCount, formatDate, formatDateTime } from '@/client/format';
 import { first, type RawSearchParams } from '@/client/search-params';
 import { LabStatusBadge } from '@/components/domain/StatusBadge';
+import { Badge } from '@/components/ui/Badge';
+import { LinkButton } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Toolbar } from '@/components/ui/ListToolbar';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Table, Td, Th, Tr } from '@/components/ui/Table';
+import { cn } from '@/components/ui/cn';
 import { CampusFilter, DayPicker } from '@/app/(cm)/cm/audits/AuditFilters';
 
 export const metadata: Metadata = { title: 'Day-End Checklist' };
@@ -36,6 +48,7 @@ export default async function DayEndPage({
   const today = data.today();
   const dateParam = IsoDate.safeParse(first(sp.date)).data;
   const day = dateParam && dateParam <= today ? dateParam : today;
+  const isToday = day === today;
   const campus = Uuid.safeParse(first(sp.campus)).data;
   const status = parseDayEndStatus(first(sp.status));
   const [labs, allRows] = await Promise.all([
@@ -54,17 +67,33 @@ export default async function DayEndPage({
     return qs ? `/cm/day-end?${qs}` : '/cm/day-end';
   };
 
+  const todayHref = (() => {
+    const q = new URLSearchParams();
+    if (campus) q.set('campus', campus);
+    if (status !== 'all') q.set('status', status);
+    const qs = q.toString();
+    return qs ? `/cm/day-end?${qs}` : '/cm/day-end';
+  })();
+
+  const hasActiveFilters = Boolean(dateParam || campus || status !== 'all');
+
   return (
-    <>
+    <div className="min-w-0">
       <PageHeader
         title="Day-End Checklist"
-        description="Which campuses completed their end-of-day checklist. You review submitted checklists here; Lab Managers complete them. Times are in IST."
+        description="Monitor campus day-end checklist completion. Lab Managers submit these records; times are in IST."
         actions={
-          <Link href="/cm/settings/checklist" className="text-sm text-accent hover:underline">
+          <LinkButton
+            href="/cm/settings/checklist"
+            variant="secondary"
+            size="sm"
+            icon={SlidersHorizontal}
+          >
             Checklist settings
-          </Link>
+          </LinkButton>
         }
       />
+
       <Toolbar>
         <DayPicker max={today} />
         <CampusFilter
@@ -72,29 +101,94 @@ export default async function DayEndPage({
             .filter((l) => l.lifecycle !== 'DEACTIVATED')
             .map((l) => ({ value: l.id, label: l.name, hint: l.collegeName }))}
         />
-        <nav aria-label="Completion" className="flex gap-1">
-          {STATUS_LINKS.map((s) => (
-            <Link
-              key={s.key}
-              href={statusHref(s.key)}
-              aria-current={status === s.key ? 'page' : undefined}
-              className={
-                status === s.key
-                  ? 'rounded-sm border border-accent bg-accent-bg px-2.5 py-1 text-sm font-medium text-accent'
-                  : 'rounded-sm border border-line-strong px-2.5 py-1 text-sm text-ink-2 hover:bg-subtle'
-              }
-            >
-              {s.label}
-            </Link>
-          ))}
+        <nav
+          aria-label="Completion status"
+          className="inline-flex h-9 max-w-full items-center gap-0.5 rounded-md border border-line bg-surface p-0.5 shadow-xs"
+        >
+          {STATUS_LINKS.map((s) => {
+            const active = status === s.key;
+            return (
+              <Link
+                key={s.key}
+                href={statusHref(s.key)}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'inline-flex h-full cursor-pointer items-center rounded-sm px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-150',
+                  active
+                    ? 'bg-accent text-white shadow-xs'
+                    : 'text-ink-2 hover:bg-subtle hover:text-brand-navy',
+                )}
+              >
+                {s.label}
+              </Link>
+            );
+          })}
         </nav>
       </Toolbar>
-      <p className="mb-3 text-sm text-ink-2" aria-live="polite">
-        <span className="font-medium text-ink">{formatDate(day)}</span>
-        {day === today ? ' (today)' : ''} · {formatCount(completed)} completed ·{' '}
-        {formatCount(notCompleted)} not completed · {formatCount(activeTotal)} active{' '}
-        {activeTotal === 1 ? 'campus' : 'campuses'}
-      </p>
+
+      <div
+        aria-live="polite"
+        className={cn(
+          'mb-3.5 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border px-3.5 py-2.5 text-sm',
+          isToday ? 'border-line bg-surface shadow-card' : 'border-neutral-line bg-neutral-bg/80',
+        )}
+      >
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {isToday ? (
+            <Calendar aria-hidden size={15} strokeWidth={1.75} className="shrink-0 text-accent" />
+          ) : (
+            <History
+              aria-hidden
+              size={15}
+              strokeWidth={1.75}
+              className="shrink-0 text-neutral-fg"
+            />
+          )}
+          <span className="tabular font-semibold text-brand-navy">{formatDate(day)}</span>
+          {isToday ? (
+            <Badge tone="info" marker="●">
+              Today
+            </Badge>
+          ) : (
+            <>
+              <Badge tone="neutral" marker="◆">
+                Historical record
+              </Badge>
+              <Link
+                href={todayHref}
+                className="cursor-pointer text-xs font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+              >
+                Back to today
+              </Link>
+            </>
+          )}
+        </div>
+        <div className="tabular flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-2">
+          <span>
+            <strong className="font-semibold text-success-fg">{formatCount(completed)}</strong>{' '}
+            completed
+          </span>
+          <span aria-hidden className="text-line-strong">
+            ·
+          </span>
+          <span>
+            <strong
+              className={cn('font-semibold', notCompleted > 0 ? 'text-warning-fg' : 'text-ink')}
+            >
+              {formatCount(notCompleted)}
+            </strong>{' '}
+            not completed
+          </span>
+          <span aria-hidden className="text-line-strong">
+            ·
+          </span>
+          <span>
+            <strong className="font-semibold text-ink">{formatCount(activeTotal)}</strong> active{' '}
+            {activeTotal === 1 ? 'campus' : 'campuses'}
+          </span>
+        </div>
+      </div>
+
       {visible.length ? (
         <Table caption={`Day-end checklist for ${formatDate(day)}`}>
           <thead>
@@ -107,74 +201,144 @@ export default async function DayEndPage({
             </tr>
           </thead>
           <tbody>
-            {visible.map((r) => (
-              <Tr key={r.lab.id} className="align-top">
-                <Td>
-                  <Link href={`/cm/labs/${r.lab.id}`} className="text-accent hover:underline">
-                    {r.lab.name}
-                  </Link>{' '}
-                  {r.lab.lifecycle === 'CLOSING' ? <LabStatusBadge lifecycle="CLOSING" /> : null}
-                </Td>
-                <Td className="whitespace-nowrap">
-                  {r.closed ? (
-                    <span className="flex items-center gap-1 text-success-fg">
-                      <Check aria-hidden size={14} strokeWidth={1.5} />
-                      Completed
-                    </span>
-                  ) : (
-                    <span className="text-ink-2">– Not completed</span>
-                  )}
-                </Td>
-                <Td>{r.record?.closedByName ?? ''}</Td>
-                <Td className="whitespace-nowrap">
-                  {r.record ? formatDateTime(r.record.closedAt) : ''}
-                </Td>
-                <Td>
-                  {r.record ? (
-                    <details>
-                      <summary className="cursor-pointer text-accent hover:underline">
-                        View answers
-                      </summary>
-                      <p className="mt-2 text-xs text-ink-3">
-                        Checklist version from {formatDate(r.record.checklistEffectiveFrom)}. This
-                        record cannot be changed.
-                      </p>
-                      <ul className="mt-1 space-y-1">
-                        {r.answers.map((a) => (
-                          <li key={a.id} className="flex items-start gap-1.5">
-                            <span
-                              aria-hidden
-                              className={a.ticked ? 'text-success-fg' : 'text-danger-fg'}
-                            >
-                              {a.ticked ? '✓' : '✗'}
+            {visible.map((r) => {
+              const tickedCount = r.answers.filter((a) => a.ticked).length;
+              return (
+                <Tr key={r.lab.id}>
+                  <Td className="min-w-[160px] py-3 [vertical-align:top]">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <Link
+                        href={`/cm/labs/${r.lab.id}`}
+                        className="cursor-pointer font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+                      >
+                        {r.lab.name}
+                      </Link>
+                      {r.lab.lifecycle === 'CLOSING' ? (
+                        <LabStatusBadge lifecycle="CLOSING" />
+                      ) : null}
+                    </div>
+                  </Td>
+                  <Td className="py-3 whitespace-nowrap [vertical-align:top]">
+                    {r.closed ? (
+                      <Badge tone="success" marker="●">
+                        Completed
+                      </Badge>
+                    ) : (
+                      <Badge tone="warning" marker="●">
+                        Not completed
+                      </Badge>
+                    )}
+                  </Td>
+                  <Td className="py-3 whitespace-nowrap [vertical-align:top]">
+                    {r.record?.closedByName ? (
+                      <span className="text-ink">{r.record.closedByName}</span>
+                    ) : (
+                      <span className="text-ink-3">—</span>
+                    )}
+                  </Td>
+                  <Td className="tabular py-3 whitespace-nowrap [vertical-align:top]">
+                    {r.record ? (
+                      <span className="text-ink-2">{formatDateTime(r.record.closedAt)}</span>
+                    ) : (
+                      <span className="text-ink-3">—</span>
+                    )}
+                  </Td>
+                  <Td className="min-w-[220px] py-3 [vertical-align:top]">
+                    {r.record ? (
+                      <details className="group/details min-w-0">
+                        <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-accent transition-colors duration-150 select-none hover:border-accent-line hover:bg-accent-subtle hover:text-accent-hover [&::-webkit-details-marker]:hidden">
+                          <ChevronRight
+                            aria-hidden
+                            size={14}
+                            strokeWidth={2}
+                            className="shrink-0 transition-transform duration-150 group-open/details:rotate-90"
+                          />
+                          <span>View answers</span>
+                          {r.answers.length > 0 ? (
+                            <span className="tabular text-ink-3">
+                              ({formatCount(tickedCount)}/{formatCount(r.answers.length)})
                             </span>
-                            <span>
-                              {a.label}
-                              <span className="sr-only">
-                                {a.ticked ? ' (done)' : ' (not done)'}
-                              </span>
+                          ) : null}
+                        </summary>
+                        <div className="mt-2.5 min-w-0 rounded-md border border-line bg-brand-surface p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-xs text-ink-3">
+                            <span className="tabular">
+                              Checklist version from {formatDate(r.record.checklistEffectiveFrom)}
                             </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  ) : (
-                    <span className="text-ink-3">—</span>
-                  )}
-                </Td>
-              </Tr>
-            ))}
+                            <span className="inline-flex items-center gap-1 font-medium text-ink-2">
+                              <Lock aria-hidden size={12} strokeWidth={1.75} />
+                              Read-only
+                            </span>
+                          </div>
+                          <ul
+                            className="mt-2 space-y-1.5"
+                            aria-label={`Checklist answers for ${r.lab.name}`}
+                          >
+                            {r.answers.map((a) => (
+                              <li
+                                key={a.id}
+                                className="flex items-start gap-2 text-xs leading-[18px]"
+                              >
+                                {a.ticked ? (
+                                  <span
+                                    aria-hidden
+                                    className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-sm border border-success-line bg-success-bg text-success-fg"
+                                  >
+                                    <Check size={11} strokeWidth={2.5} />
+                                  </span>
+                                ) : (
+                                  <span
+                                    aria-hidden
+                                    className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-sm border border-danger-line bg-danger-bg text-danger-fg"
+                                  >
+                                    <X size={11} strokeWidth={2.5} />
+                                  </span>
+                                )}
+                                <span
+                                  className={cn(
+                                    'min-w-0 flex-1',
+                                    a.ticked ? 'text-ink' : 'text-ink-2',
+                                  )}
+                                >
+                                  {a.label}
+                                  <span className="sr-only">
+                                    {a.ticked ? ' (done)' : ' (not done)'}
+                                  </span>
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </details>
+                    ) : (
+                      <span className="text-ink-3">—</span>
+                    )}
+                  </Td>
+                </Tr>
+              );
+            })}
           </tbody>
         </Table>
       ) : (
-        <EmptyState icon={ClipboardList} title="No campuses match these filters">
-          Choose another day or campus, or show all.
+        <EmptyState
+          icon={ClipboardList}
+          title="No campuses match these filters"
+          action={
+            hasActiveFilters ? (
+              <LinkButton href="/cm/day-end" variant="secondary" size="sm">
+                Reset filters
+              </LinkButton>
+            ) : undefined
+          }
+        >
+          Choose another day or campus, or switch the completion filter to All.
         </EmptyState>
       )}
-      <p className="mt-2 text-sm text-ink-3">
+
+      <p className="mt-3 text-xs text-ink-3">
         The counts cover Active campuses. Whether a closing campus must complete its day is awaiting
         a product decision.
       </p>
-    </>
+    </div>
   );
 }

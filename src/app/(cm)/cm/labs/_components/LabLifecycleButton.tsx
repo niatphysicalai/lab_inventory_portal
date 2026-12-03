@@ -1,11 +1,13 @@
 'use client';
 
+import { AlertTriangle, Power, PowerOff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { LabLifecycle } from '@/contracts';
 import { deactivateLab, reactivateLab } from '@/data-access/client';
 import { plural } from '@/client/format';
 import { useCommand } from '@/client/use-command';
+import { displayRole } from '@/components/copy/labels';
 import { LabStatusBadge } from '@/components/domain/StatusBadge';
 import { Button } from '@/components/ui/Button';
 import { Change, ChangeSummary } from '@/components/ui/ChangeSummary';
@@ -29,12 +31,14 @@ export function LabLifecycleButton({
 }) {
   const router = useRouter();
   const toast = useToast();
+  const labManagerLabel = displayRole('LAB_ASSOCIATE');
   const [open, setOpen] = useState(false);
   const deactivate = useCommand(deactivateLab);
   const reactivate = useCommand(reactivateLab);
   if (lab.lifecycle === 'CLOSING') return null;
   const isDeactivate = lab.lifecycle === 'ACTIVE';
   const cmd = isDeactivate ? deactivate : reactivate;
+  const hasAttention = isDeactivate && (!lab.labAssociateName || unitsWithStudents > 0);
   const close = () => {
     setOpen(false);
     cmd.reset();
@@ -42,7 +46,11 @@ export function LabLifecycleButton({
 
   return (
     <>
-      <Button variant={isDeactivate ? 'danger-text' : 'primary'} onClick={() => setOpen(true)}>
+      <Button
+        variant={isDeactivate ? 'danger-text' : 'primary'}
+        icon={isDeactivate ? PowerOff : Power}
+        onClick={() => setOpen(true)}
+      >
         {isDeactivate ? 'Deactivate lab' : 'Reactivate lab'}
       </Button>
       <ConfirmDialog
@@ -71,14 +79,14 @@ export function LabLifecycleButton({
       >
         {isDeactivate ? (
           <>
-            <p>
-              The lab starts closing. It becomes Deactivated when you have accepted every item
-              handed back, or straight away if it holds nothing. Labs are never deleted.
+            <p className="text-sm text-ink-2">
+              The lab starts closing. It becomes Deactivated automatically once you have accepted
+              every item handed back, or straight away if it holds nothing. Labs are never deleted.
             </p>
             <ChangeSummary
               rows={[
                 [
-                  'Lab',
+                  'Lab status',
                   <Change
                     key="l"
                     from={<LabStatusBadge lifecycle="ACTIVE" />}
@@ -86,35 +94,62 @@ export function LabLifecycleButton({
                   />,
                 ],
                 [
-                  'Lab Manager',
-                  lab.labAssociateName
-                    ? `${lab.labAssociateName} is alerted to ship every item back to you`
-                    : 'No Lab Manager is assigned, so nobody can ship items back yet',
+                  labManagerLabel,
+                  lab.labAssociateName ? (
+                    `${lab.labAssociateName} is alerted to ship every item back to you`
+                  ) : (
+                    <span className="text-warning-fg">
+                      No {labManagerLabel} is assigned, so nobody can ship items back yet
+                    </span>
+                  ),
                 ],
                 [
                   'Students',
-                  unitsWithStudents
-                    ? `Must return items they hold (currently ${plural(unitsWithStudents, 'unit')})`
-                    : 'No items are with students',
+                  unitsWithStudents ? (
+                    <span className="font-medium text-warning-fg">
+                      Must return items they hold (currently {plural(unitsWithStudents, 'unit')})
+                    </span>
+                  ) : (
+                    'No items are with students'
+                  ),
                 ],
               ]}
             />
+            {hasAttention ? (
+              <div className="mt-3 flex items-start gap-2 rounded-md border border-warning-line bg-warning-bg px-3 py-2.5 text-xs text-warning-fg">
+                <AlertTriangle
+                  aria-hidden
+                  size={15}
+                  strokeWidth={1.75}
+                  className="mt-0.5 shrink-0"
+                />
+                <span>
+                  Deactivation will pause in <strong>Closing</strong> until all outstanding blockers
+                  shown on the lab page are resolved.
+                </span>
+              </div>
+            ) : null}
           </>
         ) : (
-          <ChangeSummary
-            rows={[
-              [
-                'Lab',
-                <Change
-                  key="l"
-                  from={<LabStatusBadge lifecycle="DEACTIVATED" />}
-                  to={<LabStatusBadge lifecycle="ACTIVE" />}
-                />,
-              ],
-              ['Students', `Students of ${lab.collegeName} see the lab again`],
-              ['Next', 'Send stock to the lab from Send to lab'],
-            ]}
-          />
+          <>
+            <p className="text-sm text-ink-2">
+              Reactivating makes {lab.name} active for student requests and stock shipments again.
+            </p>
+            <ChangeSummary
+              rows={[
+                [
+                  'Lab status',
+                  <Change
+                    key="l"
+                    from={<LabStatusBadge lifecycle="DEACTIVATED" />}
+                    to={<LabStatusBadge lifecycle="ACTIVE" />}
+                  />,
+                ],
+                ['Students', `Students of ${lab.collegeName} see the lab again`],
+                ['Next step', 'Send stock to the lab from Send to lab'],
+              ]}
+            />
+          </>
         )}
       </ConfirmDialog>
     </>

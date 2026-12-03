@@ -1,5 +1,16 @@
 'use client';
 
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  ArrowRight,
+  ClipboardList,
+  LoaderCircle,
+  Package,
+  Search,
+  Send,
+  Warehouse,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState, useTransition } from 'react';
 import type { StockRow, UUID } from '@/contracts';
@@ -7,6 +18,7 @@ import { createShipment, startTransfer } from '@/data-access/client';
 import type { LabOption } from '@/data-access/views';
 import { formatCount, plural, units } from '@/client/format';
 import { useCommand } from '@/client/use-command';
+import { displayRole } from '@/components/copy/labels';
 import { StatusBadge } from '@/components/domain/StatusBadge';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
@@ -33,11 +45,12 @@ export interface SendRequestRef {
   lines: { description: string; itemId: UUID | null; quantity: number }[];
 }
 
+const LAB_MANAGER = displayRole('LAB_ASSOCIATE');
 const NOTE_MAX = 500;
 const NOTE_PLACEHOLDER =
-  'Add delivery instructions, expected delivery duration, transportation details or any additional information.';
+  'Add delivery instructions, expected delivery duration, transportation details, or any additional information.';
 
-/** A lab can send or receive only when it is Active and has a Lab Associate (mirrors the services). */
+/** A lab can send or receive only when it is Active and has an assigned Lab Manager (mirrors the services). */
 const canUse = (l: LabOption) => l.lifecycle === 'ACTIVE' && !!l.labAssociate;
 
 function labHint(l: LabOption, extra?: string) {
@@ -47,10 +60,10 @@ function labHint(l: LabOption, extra?: string) {
       : l.lifecycle === 'DEACTIVATED'
         ? 'Deactivated'
         : !l.labAssociate
-          ? 'No Lab Manager'
+          ? `No ${LAB_MANAGER}`
           : null;
   return [
-    why ?? (l.labAssociate ? `Lab Manager: ${l.labAssociate.name}` : null),
+    why ?? (l.labAssociate ? `${LAB_MANAGER}: ${l.labAssociate.name}` : null),
     extra,
     l.collegeName,
   ]
@@ -87,7 +100,7 @@ function quantityError(value: string | undefined, available: number): string | u
 }
 
 /**
- * Send to lab (D-029): 1 Lab / Location → 2 Items → 3 Review. Both movements use the existing services:
+ * Send to lab (D-029): 1 Location → 2 Items → 3 Review. Both movements use the existing services:
  * `createShipment` (Central Store) and `startTransfer` (campus to campus). When opened from a request, the
  * request id and version go with the command so the request is marked actioned in the same transaction.
  */
@@ -256,7 +269,7 @@ export function SendWizard({
         setConfirm(false);
         toast(
           type === 'central'
-            ? `Sent ${units(total)} to ${to.name}. They are In transit until ${to.labAssociate?.name ?? 'the Lab Manager'} accepts.`
+            ? `Sent ${units(total)} to ${to.name}. They are In transit until ${to.labAssociate?.name ?? `the ${LAB_MANAGER}`} accepts.`
             : `Transfer started: ${units(total)} are Reserved for transfer at ${from?.name}.`,
         );
         router.push('/cm/requests?tab=movements');
@@ -281,41 +294,69 @@ export function SendWizard({
         to={<StatusBadge status="RESERVED_FOR_TRANSFER" />}
       />
     );
+
+  const receivingManager = to?.labAssociate?.name ?? `the receiving ${LAB_MANAGER}`;
+  const supplyingManager = from?.labAssociate?.name ?? `the supplying ${LAB_MANAGER}`;
   const afterConfirm =
     type === 'central'
-      ? `The items become In transit. You (Central Manager) stay responsible until ${to?.labAssociate?.name ?? 'the receiving Lab Manager'} at ${to?.name ?? 'the receiving campus'} accepts them.`
-      : `The items become Reserved for transfer at ${from?.name ?? 'the supplying campus'}. ${from?.labAssociate?.name ?? 'The supplying Lab Manager'} stays responsible, packs them and marks them shipped; only then do they become In transit. They stay responsible until ${to?.labAssociate?.name ?? 'the receiving Lab Manager'} at ${to?.name ?? 'the receiving campus'} accepts them.`;
+      ? `The items become In transit. You (Central Manager) remain responsible until ${receivingManager} at ${to?.name ?? 'the receiving campus'} accepts them.`
+      : `The items become Reserved for transfer at ${from?.name ?? 'the supplying campus'}. ${supplyingManager} remains responsible, packs them, and marks them shipped; responsibility transfers only when ${receivingManager} at ${to?.name ?? 'the receiving campus'} accepts them.`;
 
   const footer = (
-    <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface px-4 py-3">
-      <p aria-live="polite" className="text-sm text-ink-2">
+    <div className="sticky bottom-0 z-10 mt-5 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-card">
+      <div aria-live="polite" className="min-w-0 flex-1 text-sm text-ink-2">
         {lines.length ? (
-          <>
-            <span className="font-medium text-ink">{plural(lines.length, 'line')}</span> ·{' '}
-            {units(total)} selected
-            {to ? ` · to ${to.name}` : ''}
-          </>
+          <p className="tabular truncate">
+            <span className="font-semibold text-brand-navy">{plural(lines.length, 'line')}</span>
+            <span aria-hidden className="mx-1.5 text-line-strong">
+              ·
+            </span>
+            <span className="font-medium text-ink">{units(total)}</span> selected
+            {to ? (
+              <>
+                <span aria-hidden className="mx-1.5 text-line-strong">
+                  ·
+                </span>
+                <span>to {to.name}</span>
+              </>
+            ) : null}
+          </p>
         ) : (
-          'No items selected yet'
+          <p className="truncate text-ink-3">
+            {step === 1
+              ? step1Valid
+                ? `Ready to choose items from ${type === 'central' ? 'Central Store' : (from?.name ?? 'supplying campus')}`
+                : 'Select movement details to continue'
+              : 'No items selected yet'}
+          </p>
         )}
-      </p>
-      <div className="flex gap-2">
-        {step > 1 ? <Button onClick={() => setStep(step - 1)}>Back</Button> : null}
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        {step > 1 ? (
+          <Button icon={ArrowLeft} disabled={cmd.pending} onClick={() => setStep(step - 1)}>
+            Back
+          </Button>
+        ) : null}
         {step === 1 ? (
           <Button variant="primary" disabled={!step1Valid} onClick={() => setStep(2)}>
             Continue
+            <ArrowRight aria-hidden size={15} strokeWidth={1.75} />
           </Button>
         ) : step === 2 ? (
           <Button variant="primary" disabled={!step2Valid} onClick={() => setStep(3)}>
             Continue
+            <ArrowRight aria-hidden size={15} strokeWidth={1.75} />
           </Button>
         ) : (
           <Button
             variant="primary"
+            icon={Send}
             disabled={!step1Valid || !step2Valid}
+            pending={cmd.pending}
+            pendingLabel={type === 'central' ? 'Sending…' : 'Starting…'}
             onClick={() => setConfirm(true)}
           >
-            {type === 'central' ? `Send ${units(total)}` : 'Start transfer'}
+            {type === 'central' ? `Confirm & send ${units(total)}` : 'Confirm & start transfer'}
           </Button>
         )}
       </div>
@@ -324,81 +365,142 @@ export function SendWizard({
 
   return (
     <div className="min-w-0">
-      <Stepper steps={['Lab / Location', 'Items', 'Review']} current={step} />
+      <Stepper steps={['Location', 'Items', 'Review']} current={step} />
 
       {request ? (
-        <div className="mb-4 rounded-md border border-line bg-surface px-4 py-3 text-sm">
-          <p>
-            <span className="font-medium">For the request from {request.labName}</span> by{' '}
-            {request.requestedBy}:{' '}
-            {request.lines.map((l) => `${l.description} × ${formatCount(l.quantity)}`).join('; ')}
-          </p>
-          <p className="mt-1 text-ink-2">Reason: {request.reason}</p>
-          <p className="mt-1 text-xs text-ink-3">
-            Nothing is reserved until you confirm. The request is marked as decided only when this
-            movement is created.
-          </p>
+        <div className="mb-5 flex min-w-0 items-start gap-3 rounded-lg border border-accent-line bg-brand-surface px-4 py-3.5 text-sm shadow-xs">
+          <ClipboardList
+            aria-hidden
+            size={17}
+            strokeWidth={1.75}
+            className="mt-0.5 shrink-0 text-accent"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-ink">
+              <span className="font-semibold text-brand-navy">
+                For the request from {request.labName}
+              </span>{' '}
+              <span className="text-ink-2">by {request.requestedBy}:</span>{' '}
+              <span className="tabular">
+                {request.lines
+                  .map((l) => `${l.description} × ${formatCount(l.quantity)}`)
+                  .join('; ')}
+              </span>
+            </p>
+            <p className="mt-1 text-xs text-ink-2">Reason: {request.reason}</p>
+            <p className="mt-1 text-xs text-ink-3">
+              Nothing is reserved until you confirm. The request is marked as decided only when this
+              movement is created.
+            </p>
+          </div>
         </div>
       ) : null}
 
       {step === 1 ? (
-        <div className="rounded-md border border-line bg-surface p-5">
-          <fieldset className="mb-5">
-            <legend className="mb-2 text-sm font-medium">What are you sending?</legend>
-            <div className="grid grid-cols-2 gap-3">
-              {(
-                [
-                  [
-                    'central',
-                    'Send from Central Store',
-                    'Items With Central Manager in the Central Store go to one campus.',
-                  ],
-                  [
-                    'transfer',
-                    'Transfer between campuses',
-                    'Items In lab at one campus move to another campus.',
-                  ],
-                ] as const
-              ).map(([value, title, help]) => (
-                <label
-                  key={value}
-                  className={cn(
-                    'flex cursor-pointer gap-3 rounded-md border p-3',
-                    type === value ? 'border-accent ring-1 ring-accent' : 'border-line-strong',
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="movement-type"
-                    value={value}
-                    checked={type === value}
-                    onChange={() => changeSource(value, value === 'central' ? '' : fromLabId)}
-                    className="mt-1"
-                  />
-                  <span>
-                    <span className="block font-medium">{title}</span>
-                    <span className="block text-sm text-ink-2">{help}</span>
-                  </span>
-                </label>
-              ))}
+        <section
+          aria-labelledby="step-location-heading"
+          className="min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card"
+        >
+          <div className="mb-4">
+            <h2
+              id="step-location-heading"
+              className="text-base font-semibold tracking-[-0.01em] text-ink"
+            >
+              Location &amp; movement type
+            </h2>
+            <p className="mt-0.5 text-xs text-ink-3">
+              Choose whether stock is leaving the Central Store or transferring between two active
+              campuses.
+            </p>
+          </div>
+
+          <fieldset className="mb-5 min-w-0">
+            <legend className="mb-2.5 text-sm font-medium text-ink">What are you sending?</legend>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {[
+                {
+                  value: 'central' as const,
+                  title: 'Send from Central Store',
+                  help: 'Items With Central Manager in the Central Store go to one campus.',
+                  Icon: Warehouse,
+                },
+                {
+                  value: 'transfer' as const,
+                  title: 'Transfer between campuses',
+                  help: 'Items In lab at one campus move to another campus.',
+                  Icon: ArrowLeftRight,
+                },
+              ].map(({ value, title, help, Icon }) => {
+                const active = type === value;
+                return (
+                  <label
+                    key={value}
+                    className={cn(
+                      'flex min-w-0 cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors duration-150',
+                      active
+                        ? 'border-accent bg-accent-subtle/40'
+                        : 'border-line bg-surface hover:border-line-strong hover:bg-brand-surface/50',
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="movement-type"
+                      value={value}
+                      checked={active}
+                      onChange={() => changeSource(value, value === 'central' ? '' : fromLabId)}
+                      className="mt-1 size-4 shrink-0 cursor-pointer accent-accent"
+                    />
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'grid size-8 shrink-0 place-items-center rounded-md border transition-colors duration-150',
+                        active
+                          ? 'border-accent-line bg-surface text-accent'
+                          : 'border-line bg-subtle text-ink-2',
+                      )}
+                    >
+                      <Icon aria-hidden size={16} strokeWidth={1.75} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={cn(
+                          'block text-sm font-semibold',
+                          active ? 'text-brand-navy' : 'text-ink',
+                        )}
+                      >
+                        {title}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-ink-2">{help}</span>
+                    </span>
+                  </label>
+                );
+              })}
             </div>
           </fieldset>
-          <div className="grid grid-cols-2 gap-4">
+
+          <div className="grid min-w-0 grid-cols-1 gap-4 border-t border-line pt-5 md:grid-cols-2">
             {type === 'central' ? (
-              <div className="mb-4 flex flex-col gap-1.5">
-                <span className="text-sm font-medium">From</span>
-                <p className="flex h-[34px] items-center rounded-sm border border-line bg-subtle px-2.5 text-ink-2">
-                  Central Store
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <span className="text-sm font-medium text-ink">From</span>
+                <p className="flex h-9 items-center gap-2 rounded-md border border-line bg-subtle px-3 text-sm font-medium text-ink-2">
+                  <Warehouse
+                    aria-hidden
+                    size={15}
+                    strokeWidth={1.75}
+                    className="shrink-0 text-ink-3"
+                  />
+                  <span className="truncate">Central Store</span>
                 </p>
-                <p className="text-sm text-ink-3">
-                  Items stay with you (Central Manager) until the receiving Lab Manager accepts.
+                <p className="text-xs text-ink-3">
+                  Items stay with you (Central Manager) until the receiving {LAB_MANAGER} accepts.
                 </p>
               </div>
             ) : (
               <Field
                 id="send-from"
-                label="Supplying campus"
-                help="Only campuses that are Active and have a Lab Manager can ship items."
+                label="From (Supplying campus)"
+                help={`Only campuses that are Active and have a ${LAB_MANAGER} can ship items.`}
+                className="mb-0 min-w-0"
               >
                 <Combobox
                   id="send-from"
@@ -412,14 +514,16 @@ export function SendWizard({
                 />
               </Field>
             )}
+
             <Field
               id="send-to"
-              label="Receiving campus"
+              label="Destination (Receiving campus)"
               help={
                 request
                   ? `Fixed by the request: items go to ${request.labName}.`
-                  : 'Only campuses that are Active and have a Lab Manager can receive items.'
+                  : `Only campuses that are Active and have a ${LAB_MANAGER} can receive items.`
               }
+              className="mb-0 min-w-0"
             >
               <Combobox
                 id="send-to"
@@ -434,57 +538,113 @@ export function SendWizard({
               />
             </Field>
           </div>
+
           {type === 'transfer' && from && to && from.id === to.id ? (
-            <p className="text-sm text-danger-fg">
+            <p
+              role="alert"
+              className="mt-4 rounded-md border border-danger-line bg-danger-bg px-3 py-2 text-xs font-medium text-danger-fg"
+            >
               The receiving campus must be different from the supplying campus.
             </p>
           ) : null}
-        </div>
+        </section>
       ) : step === 2 ? (
-        <div>
-          {notice ? <Banner tone="info" title={notice} className="mb-3" /> : null}
-          <p className="mb-2 text-sm text-ink-2">
-            {type === 'central'
-              ? 'Only items With Central Manager in the Central Store are shown.'
-              : `Only items In lab at ${from?.name ?? 'the supplying campus'} are shown. Items with students, reserved, In transit or Flagged can’t be moved.`}
-          </p>
-          <div className="mb-3 flex flex-wrap items-center gap-3">
-            <input
-              type="search"
-              aria-label={`Search items at ${sourceLabel}`}
-              placeholder="Search name or serial / tag number"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              className={`${controlClass} w-[280px]`}
-            />
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={onlySelected}
-                onChange={(e) => setOnlySelected(e.target.checked)}
-              />
-              Show selected only
-            </label>
-            <span aria-live="polite" className="text-sm text-ink-3">
-              {formatCount(visible.length)} of {formatCount(sourceRows.length)} shown · your choices
-              are kept while you search
+        <section aria-labelledby="step-items-heading" className="min-w-0">
+          {notice ? <Banner tone="info" title={notice} className="mb-4" /> : null}
+
+          <div className="mb-3 flex min-w-0 flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h2
+                id="step-items-heading"
+                className="text-base font-semibold tracking-[-0.01em] text-ink"
+              >
+                Select items from {type === 'central' ? 'Central Store' : (from?.name ?? 'campus')}
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-2">
+                {type === 'central'
+                  ? 'Only items With Central Manager in the Central Store are shown.'
+                  : `Only items In lab at ${from?.name ?? 'the supplying campus'} are shown. Items with students, reserved, In transit, or Flagged can’t be moved.`}
+              </p>
+            </div>
+          </div>
+
+          <div className="mb-3.5 flex min-w-0 flex-wrap items-center justify-between gap-2.5">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+              <div className="relative w-full min-w-0 sm:w-[280px]">
+                <Search
+                  aria-hidden
+                  size={15}
+                  strokeWidth={1.75}
+                  className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3"
+                />
+                <input
+                  type="search"
+                  aria-label={`Search items at ${sourceLabel}`}
+                  placeholder="Search item name or serial / tag"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                  className={cn(controlClass, 'w-full pl-9')}
+                />
+              </div>
+              <label
+                className={cn(
+                  'inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors duration-150',
+                  onlySelected
+                    ? 'border-accent-line bg-accent-subtle/60 font-medium text-brand-navy'
+                    : 'border-line-strong bg-surface text-ink-2 hover:bg-subtle',
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={onlySelected}
+                  onChange={(e) => setOnlySelected(e.target.checked)}
+                  className="size-3.5 cursor-pointer accent-accent"
+                />
+                <span>Show selected only</span>
+                {lines.length > 0 ? (
+                  <span
+                    className={cn(
+                      'tabular rounded px-1.5 py-0.5 text-xs font-semibold',
+                      onlySelected
+                        ? 'border border-accent-line bg-surface text-accent'
+                        : 'bg-subtle text-ink-2',
+                    )}
+                  >
+                    {formatCount(lines.length)}
+                  </span>
+                ) : null}
+              </label>
+            </div>
+            <span aria-live="polite" className="tabular text-xs text-ink-3">
+              {formatCount(visible.length)} of {formatCount(sourceRows.length)} shown · choices kept
+              while searching
             </span>
           </div>
+
           {!rowsReady || isLoading ? (
-            <p className="rounded-md border border-line bg-surface px-4 py-3 text-sm text-ink-2">
-              Loading items at {sourceLabel}…
-            </p>
+            <div className="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-4 py-6 text-sm text-ink-2 shadow-card">
+              <LoaderCircle
+                aria-hidden
+                size={16}
+                strokeWidth={1.75}
+                className="animate-spin text-accent"
+              />
+              <span>Loading eligible items at {sourceLabel}…</span>
+            </div>
           ) : visible.length ? (
             <Table caption={`Items at ${sourceLabel} that can be sent`}>
               <thead>
                 <tr>
-                  <Th className="w-10">
+                  <Th className="w-11">
                     <span className="sr-only">Choose</span>
                   </Th>
-                  <Th>Item</Th>
-                  <Th>Serial / tag</Th>
-                  <Th align="right">Available</Th>
-                  <Th align="right">Quantity to send</Th>
+                  <Th>Item &amp; serial / tag</Th>
+                  <Th align="right" className="w-28">
+                    Available
+                  </Th>
+                  <Th align="right" className="w-44">
+                    Quantity to send
+                  </Th>
                 </tr>
               </thead>
               <tbody>
@@ -495,38 +655,49 @@ export function SendWizard({
                     : undefined;
                   const qid = `qty-${r.allocationId}`;
                   return (
-                    <Tr key={r.allocationId}>
+                    <Tr key={r.allocationId} className={cn(chosen && '[&>td]:bg-accent-subtle/45')}>
                       <Td>
                         <input
                           type="checkbox"
                           aria-label={`Choose ${r.name}${r.serialOrTag ? ` (${r.serialOrTag})` : ''}`}
                           checked={chosen}
                           onChange={(e) => toggle(r, e.target.checked)}
+                          className="size-4 cursor-pointer accent-accent"
                         />
                       </Td>
-                      <Td>{r.name}</Td>
-                      <Td className="font-mono text-xs">{r.serialOrTag ?? '—'}</Td>
-                      <Td align="right">{formatCount(r.quantity)}</Td>
-                      <Td align="right" className="py-1.5">
-                        <QuantityInput
-                          id={qid}
-                          aria-label={`Quantity of ${r.name} to send, 1 to ${r.quantity}`}
-                          aria-invalid={err ? true : undefined}
-                          aria-describedby={err ? `${qid}-error` : undefined}
-                          min={1}
-                          max={r.quantity}
-                          disabled={!chosen}
-                          placeholder="0"
-                          value={picked[r.allocationId] ?? ''}
-                          onChange={(e) =>
-                            setPicked((p) => ({ ...p, [r.allocationId]: e.target.value }))
-                          }
-                        />
-                        {err ? (
-                          <span id={`${qid}-error`} className="mt-1 block text-xs text-danger-fg">
-                            {err}
-                          </span>
-                        ) : null}
+                      <Td>
+                        <span className="block font-medium text-ink">{r.name}</span>
+                        {r.serialOrTag ? <Sub mono>{r.serialOrTag}</Sub> : null}
+                      </Td>
+                      <Td align="right" className="font-medium text-ink-2">
+                        {formatCount(r.quantity)}
+                      </Td>
+                      <Td align="right" className="py-2">
+                        <div className="flex flex-col items-end">
+                          <QuantityInput
+                            id={qid}
+                            aria-label={`Quantity of ${r.name} to send, 1 to ${r.quantity}`}
+                            aria-invalid={err ? true : undefined}
+                            aria-describedby={err ? `${qid}-error` : undefined}
+                            min={1}
+                            max={r.quantity}
+                            disabled={!chosen}
+                            placeholder="0"
+                            value={picked[r.allocationId] ?? ''}
+                            onChange={(e) =>
+                              setPicked((p) => ({ ...p, [r.allocationId]: e.target.value }))
+                            }
+                          />
+                          {err ? (
+                            <span
+                              id={`${qid}-error`}
+                              role="alert"
+                              className="mt-1 block text-right text-xs text-danger-fg"
+                            >
+                              {err}
+                            </span>
+                          ) : null}
+                        </div>
                       </Td>
                     </Tr>
                   );
@@ -534,68 +705,206 @@ export function SendWizard({
               </tbody>
             </Table>
           ) : (
-            <p className="rounded-md border border-line bg-surface px-4 py-3 text-sm text-ink-2">
-              {sourceRows.length
-                ? 'No items match your search.'
-                : type === 'central'
-                  ? 'The Central Store has no items With Central Manager. Upload stock first.'
-                  : `${from?.name ?? 'This campus'} has no items that are In lab.`}
-            </p>
+            <div className="flex flex-col items-center justify-center rounded-lg border border-line bg-surface px-6 py-10 text-center shadow-card">
+              <Package aria-hidden size={22} strokeWidth={1.75} className="mb-2 text-ink-3" />
+              <p className="text-sm font-medium text-ink">
+                {sourceRows.length
+                  ? 'No items match your current filter.'
+                  : type === 'central'
+                    ? 'The Central Store has no items With Central Manager.'
+                    : `${from?.name ?? 'This campus'} has no items currently In lab.`}
+              </p>
+              <p className="mt-1 text-xs text-ink-3">
+                {sourceRows.length
+                  ? 'Clear the search or uncheck "Show selected only" to see all eligible items.'
+                  : type === 'central'
+                    ? 'Upload stock first before sending items to a campus.'
+                    : 'Choose another supplying campus or send from the Central Store instead.'}
+              </p>
+              {sourceRows.length > 0 && (filter || onlySelected) ? (
+                <Button
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => {
+                    setFilter('');
+                    setOnlySelected(false);
+                  }}
+                >
+                  Clear filters
+                </Button>
+              ) : null}
+            </div>
           )}
-        </div>
+        </section>
       ) : (
-        <div className="rounded-md border border-line bg-surface p-5">
-          <h2 className="text-lg font-semibold">Review</h2>
-          <ChangeSummary
-            rows={[
-              [
-                'Movement',
-                type === 'central' ? 'Send from Central Store' : 'Transfer between campuses',
-              ],
-              ['From', type === 'central' ? 'Central Store' : (from?.name ?? '')],
-              [
-                'To',
-                `${to?.name ?? ''}${to?.labAssociate ? ` (Lab Manager: ${to.labAssociate.name})` : ''}`,
-              ],
-              ...(request
-                ? ([['For request', `${request.labName}, asked by ${request.requestedBy}`]] as [
-                    string,
-                    string,
-                  ][])
-                : []),
-              [
-                'Items',
-                <span key="items">
-                  {lines.map((r) => (
-                    <span key={r.allocationId} className="block">
-                      {formatCount(Number(picked[r.allocationId]))} × {r.name}
-                      {r.serialOrTag ? <Sub mono>{r.serialOrTag}</Sub> : null}
-                    </span>
-                  ))}
-                </span>,
-              ],
-              ['Status', statusChange],
-              ['Responsible now', responsibleNow || '—'],
-              ['After you confirm', afterConfirm],
-            ]}
-          />
-          <Field
-            id="send-note"
-            label="Note"
-            optional
-            help={`Shown on the movement and its history. It can’t be changed later. ${formatCount(note.length)} of ${NOTE_MAX} characters.`}
-            className="mt-4 mb-0"
+        <section aria-labelledby="step-review-heading" className="min-w-0 space-y-5">
+          <Banner
+            tone="info"
+            title={
+              type === 'central'
+                ? `Sending does not transfer responsibility until the receiving ${LAB_MANAGER} accepts`
+                : `Authorizing this transfer does not transfer responsibility until the receiving ${LAB_MANAGER} accepts`
+            }
           >
-            <Textarea
-              id="send-note"
-              aria-describedby="send-note-help"
-              maxLength={NOTE_MAX}
-              placeholder={NOTE_PLACEHOLDER}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </Field>
-        </div>
+            {afterConfirm}
+          </Banner>
+
+          <div className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-canvas px-5 py-3.5">
+              <h2
+                id="step-review-heading"
+                className="text-base font-semibold tracking-[-0.01em] text-brand-navy"
+              >
+                Review movement
+              </h2>
+              <span className="tabular text-xs font-medium text-ink-2">
+                {plural(lines.length, 'line')} · {units(total)}
+              </span>
+            </div>
+
+            <dl className="grid min-w-0 grid-cols-1 gap-4 border-b border-line px-5 py-4 md:grid-cols-3">
+              <div className="min-w-0">
+                <dt className="text-xs font-medium text-ink-3">Movement type</dt>
+                <dd className="mt-1 flex items-center gap-2 text-sm font-semibold text-ink">
+                  {type === 'central' ? (
+                    <Warehouse
+                      aria-hidden
+                      size={15}
+                      strokeWidth={1.75}
+                      className="shrink-0 text-accent"
+                    />
+                  ) : (
+                    <ArrowLeftRight
+                      aria-hidden
+                      size={15}
+                      strokeWidth={1.75}
+                      className="shrink-0 text-accent"
+                    />
+                  )}
+                  <span className="truncate">
+                    {type === 'central' ? 'Send from Central Store' : 'Transfer between campuses'}
+                  </span>
+                </dd>
+                <dd className="mt-2 flex flex-wrap items-center gap-1.5">{statusChange}</dd>
+              </div>
+
+              <div className="min-w-0">
+                <dt className="text-xs font-medium text-ink-3">Source</dt>
+                <dd className="mt-1 text-sm font-semibold text-ink">
+                  {type === 'central' ? 'Central Store' : (from?.name ?? '—')}
+                </dd>
+                <dd className="mt-0.5 text-xs text-ink-2">
+                  {type === 'central'
+                    ? `Responsible now: ${responsibleNow || 'Central Manager'}`
+                    : `${LAB_MANAGER}: ${from?.labAssociate?.name ?? '—'}`}
+                </dd>
+              </div>
+
+              <div className="min-w-0">
+                <dt className="text-xs font-medium text-ink-3">Destination</dt>
+                <dd className="mt-1 text-sm font-semibold text-ink">{to?.name ?? '—'}</dd>
+                <dd className="mt-0.5 text-xs text-ink-2">
+                  {LAB_MANAGER}: {to?.labAssociate?.name ?? '—'}
+                </dd>
+              </div>
+            </dl>
+
+            {request ? (
+              <div className="flex flex-wrap items-center gap-2 border-b border-line bg-brand-surface px-5 py-2.5 text-xs text-ink-2">
+                <ClipboardList
+                  aria-hidden
+                  size={14}
+                  strokeWidth={1.75}
+                  className="shrink-0 text-accent"
+                />
+                <span>
+                  Linked request from{' '}
+                  <span className="font-semibold text-ink">{request.labName}</span> (asked by{' '}
+                  {request.requestedBy}) — marked actioned when confirmed.
+                </span>
+              </div>
+            ) : null}
+
+            <div className="border-b border-line px-5 py-4">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-ink">
+                  Selected items ({formatCount(lines.length)})
+                </h3>
+                <Button variant="ghost" size="sm" disabled={cmd.pending} onClick={() => setStep(2)}>
+                  Edit items
+                </Button>
+              </div>
+              <Table caption="Selected items and quantities to send">
+                <thead>
+                  <tr>
+                    <Th>Item &amp; serial / tag</Th>
+                    <Th align="right" className="w-28">
+                      Available
+                    </Th>
+                    <Th align="right" className="w-32">
+                      Quantity
+                    </Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((r) => (
+                    <Tr key={r.allocationId}>
+                      <Td>
+                        <span className="block font-medium text-ink">{r.name}</span>
+                        {r.serialOrTag ? <Sub mono>{r.serialOrTag}</Sub> : null}
+                      </Td>
+                      <Td align="right" className="text-ink-3">
+                        {formatCount(r.quantity)}
+                      </Td>
+                      <Td align="right" className="font-semibold text-brand-navy">
+                        {formatCount(Number(picked[r.allocationId]))}
+                      </Td>
+                    </Tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="bg-subtle/70">
+                    <td
+                      colSpan={2}
+                      className="border-t border-line px-3.5 py-2.5 text-xs font-semibold text-ink-2"
+                    >
+                      Total ({plural(lines.length, 'line')})
+                    </td>
+                    <td className="tabular border-t border-line px-3.5 py-2.5 text-right text-sm font-semibold text-brand-navy">
+                      {units(total)}
+                    </td>
+                  </tr>
+                </tfoot>
+              </Table>
+            </div>
+
+            <div className="px-5 py-4">
+              <Field
+                id="send-note"
+                label="Movement note"
+                optional
+                help={
+                  <span className="flex flex-wrap items-center justify-between gap-2">
+                    <span>Shown on the movement and its history. It can’t be changed later.</span>
+                    <span className="tabular font-medium text-ink-2">
+                      {formatCount(note.length)} / {NOTE_MAX}
+                    </span>
+                  </span>
+                }
+                className="mb-0"
+              >
+                <Textarea
+                  id="send-note"
+                  aria-describedby="send-note-help"
+                  maxLength={NOTE_MAX}
+                  placeholder={NOTE_PLACEHOLDER}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+              </Field>
+            </div>
+          </div>
+        </section>
       )}
 
       {footer}
@@ -619,6 +928,15 @@ export function SendWizard({
       >
         <ChangeSummary
           rows={[
+            [
+              'Movement',
+              type === 'central' ? 'Send from Central Store' : 'Transfer between campuses',
+            ],
+            ['From', type === 'central' ? 'Central Store' : (from?.name ?? '')],
+            [
+              'To',
+              `${to?.name ?? ''}${to?.labAssociate ? ` (${LAB_MANAGER}: ${to.labAssociate.name})` : ''}`,
+            ],
             ['Items', `${plural(lines.length, 'line')}, ${units(total)}`],
             ['Status', statusChange],
             ['After you confirm', afterConfirm],

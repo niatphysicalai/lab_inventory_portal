@@ -1,14 +1,23 @@
 /**
  * Plain-language UI copy (DESIGN_SYSTEM §6; PRD §7, §11). Status labels themselves come from
  * src/contracts/domain/enums.ts so the exact PRD wording has one source.
+ * User-facing role terminology maps LAB_ASSOCIATE → "Lab Manager" without altering backend contracts.
  */
-import type {
-  FlagReason,
-  HistoryEventType,
-  LabLifecycle,
-  ProblemSource,
-  ShipmentKind,
+import {
+  ROLE_LABEL,
+  type FlagReason,
+  type HistoryEventType,
+  type LabLifecycle,
+  type ProblemSource,
+  type Role,
+  type ShipmentKind,
 } from '@/contracts';
+
+/** User-facing role label: displays "Lab Manager" for LAB_ASSOCIATE without changing enum contracts. */
+export function displayRole(role: Role): string {
+  if (role === 'LAB_ASSOCIATE') return 'Lab Manager';
+  return ROLE_LABEL[role];
+}
 
 export const PROBLEM_SOURCE_LABEL: Record<ProblemSource, string> = {
   FLAGGED_ON_RECEIPT: 'Flagged on receipt',

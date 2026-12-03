@@ -6,7 +6,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 
 export const metadata: Metadata = { title: 'Replace Lab Manager' };
 
-/** W10 Replace a Lab Associate (design S-03). Assigning the new Lab Associate moves the old one's items for the lab (Q-12 decision 2026-12-02). */
+/** W10 Replace a Lab Manager (design S-03). Assigning the new Lab Manager moves the old one's items for the lab (Q-12 decision 2026-12-02). */
 export default async function ReplacePage({ params }: { params: Promise<{ userId: string }> }) {
   const { userId } = await params;
   const data = getDataSource();

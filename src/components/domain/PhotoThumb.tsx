@@ -32,7 +32,7 @@ export function PhotoThumb({
         onClick={() => setOpen(true)}
         aria-label={`View ${label.toLowerCase()} photo. ${description}`}
         className={cn(
-          'grid place-items-center overflow-hidden rounded-sm border border-line bg-[repeating-linear-gradient(45deg,var(--color-neutral-bg)_0_6px,var(--color-subtle)_6px_12px)] text-ink-3 hover:border-line-strong',
+          'grid cursor-pointer place-items-center overflow-hidden rounded-md border border-line bg-[repeating-linear-gradient(45deg,var(--color-neutral-bg)_0_6px,var(--color-subtle)_6px_12px)] text-ink-3 transition-colors duration-150 hover:border-accent',
           small ? 'size-9' : 'size-16',
         )}
       >

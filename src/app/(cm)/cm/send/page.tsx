@@ -16,8 +16,8 @@ const uuidOrEmpty = (v: string | undefined) => (v && UUID_RE.test(v) ? v : '');
 /**
  * S-06 Send to lab (FR-08, FR-11, D-029): one flow for both movements.
  * - Send from Central Store: With Central Manager → In transit; the Central Manager stays responsible until the
- *   receiving Lab Associate accepts.
- * - Transfer between campuses: In lab → Reserved for transfer at the supplying campus; its Lab Associate stays
+ *   receiving Lab Manager accepts.
+ * - Transfer between campuses: In lab → Reserved for transfer at the supplying campus; its Lab Manager stays
  *   responsible and marks them shipped (their own screen, not built here).
  *
  * Prefill (links from Stock and Requests): `?source=central`, `?type=transfer&from=<labId>`, `&to=<labId>`,
@@ -78,12 +78,12 @@ export default async function SendPage({
         }
       />
       {request && !waiting ? (
-        <Banner tone="info" title="This request has already been decided." className="mb-4">
+        <Banner tone="info" title="This request has already been decided." className="mb-5">
           Anything you send now is a separate movement and is not linked to that request.
         </Banner>
       ) : null}
       {requestId && !request ? (
-        <Banner tone="warning" title="We couldn't find that request." className="mb-4">
+        <Banner tone="warning" title="We couldn't find that request." className="mb-5">
           You can still send items below. To act on a request, open it from Requests.
         </Banner>
       ) : null}

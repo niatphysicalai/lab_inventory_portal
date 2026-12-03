@@ -1,12 +1,15 @@
-import { ArrowLeftRight, Building2, Truck } from 'lucide-react';
+import { ArrowLeftRight, Building2, Info, Plus, Send, Truck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getDataSource } from '@/data-access/server';
-import type { TransferRequestView } from '@/data-access/views';
 import type { MovementView } from '@/data-access/views-movement';
 import { classifyRequest, lineFulfilment } from '@/domain/movement/fulfilment';
 import { formatCount, formatDate } from '@/client/format';
 import { first, type RawSearchParams } from '@/client/search-params';
+import {
+  CampusRequestProgress,
+  requestItemsText,
+} from '@/app/(cm)/cm/requests/campus/campus-parts';
 import {
   KindFilterBar,
   MovementProgress,
@@ -16,10 +19,7 @@ import {
   kindOf,
   type KindFilter,
 } from '@/app/(cm)/cm/requests/movement-parts';
-import {
-  CampusRequestProgress,
-  requestItemsText,
-} from '@/app/(cm)/cm/requests/campus/campus-parts';
+import { displayRole } from '@/components/copy/labels';
 import { Badge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -40,13 +40,9 @@ const href = (tab: Tab, kind: KindFilter) => {
   return s ? `/cm/requests?${s}` : '/cm/requests';
 };
 
-const itemsText = (lines: TransferRequestView['lines']) =>
-  lines.map((l) => `${l.description} × ${formatCount(l.quantity)}`).join('; ');
-
 /**
- * Requests (FR-10, FR-11, D-029; renamed from "Transfer requests"). Waiting requests from Lab Associates, the
- * decisions taken, and every movement in progress (Central Store shipments and campus transfers, including
- * those started without a request). Opening or reviewing a request reserves nothing.
+ * Requests (FR-10, FR-11, D-029, D-030): waiting requests from Lab Managers, decided requests,
+ * active movements in progress, and Central Manager requests to campuses.
  */
 export default async function RequestsPage({
   searchParams,
@@ -59,6 +55,7 @@ export default async function RequestsPage({
   const k = first(sp.kind);
   const kind: KindFilter = k === 'central' || k === 'transfer' ? k : 'all';
   const data = getDataSource();
+  const labManagerRole = displayRole('LAB_ASSOCIATE');
 
   const [waiting, open, campusRequests] = await Promise.all([
     data.listTransferRequests({ state: 'WAITING', page: 1, pageSize: 100 }),
@@ -89,7 +86,7 @@ export default async function RequestsPage({
         (kind === 'central' ? x.option === 'CENTRAL_STORE' : x.option !== 'CENTRAL_STORE'),
     );
     body = (
-      <>
+      <div className="min-w-0">
         <KindFilterBar current={kind} hrefFor={(f) => href('waiting', f)} counts={counts} />
         {shown.length ? (
           <>
@@ -97,10 +94,10 @@ export default async function RequestsPage({
               <thead>
                 <tr>
                   <Th>Campus</Th>
-                  <Th>Items and Central Store availability</Th>
+                  <Th>Items &amp; Central Store stock</Th>
                   <Th>Reason</Th>
                   <Th>Fulfilment</Th>
-                  <Th>
+                  <Th align="right">
                     <span className="sr-only">Actions</span>
                   </Th>
                 </tr>
@@ -109,39 +106,58 @@ export default async function RequestsPage({
                 {shown.map(({ r, option, lines }) => (
                   <Tr key={r.id}>
                     <Td className="align-top">
-                      <Link href={`/cm/requests/${r.id}`} className="text-accent hover:underline">
+                      <Link
+                        href={`/cm/requests/${r.id}`}
+                        className="cursor-pointer font-semibold text-brand-navy transition-colors duration-150 hover:text-accent hover:underline"
+                      >
                         {r.lab.name}
                       </Link>
-                      <Sub>{r.requestedBy.name}</Sub>
-                      <Sub>{formatDate(r.createdAt)} (IST)</Sub>
+                      <Sub>
+                        {r.requestedBy.name} · {labManagerRole}
+                      </Sub>
+                      <Sub>
+                        <span className="tabular">{formatDate(r.createdAt)}</span> (IST)
+                      </Sub>
                     </Td>
                     <Td className="max-w-[320px] align-top">
-                      {lines.map((l, i) => (
-                        <span key={i} className="block py-0.5">
-                          {l.description} × {formatCount(l.quantity)}
-                          <span
-                            className={
-                              l.coveredByCentral
-                                ? 'block text-xs text-success-fg'
-                                : 'block text-xs text-ink-3'
-                            }
-                          >
-                            {l.itemId
-                              ? `Central Store has ${formatCount(l.centralAvailable)}`
-                              : 'Not linked to a stock item'}
-                          </span>
-                        </span>
-                      ))}
+                      <ul className="space-y-1.5">
+                        {lines.map((l, i) => (
+                          <li key={i} className="leading-snug">
+                            <span className="font-medium text-ink">{l.description}</span>{' '}
+                            <span className="tabular font-medium text-ink-2">
+                              × {formatCount(l.quantity)}
+                            </span>
+                            <span
+                              className={
+                                l.coveredByCentral
+                                  ? 'tabular mt-0.5 block text-xs text-success-fg'
+                                  : l.itemId && l.centralAvailable > 0
+                                    ? 'tabular mt-0.5 block text-xs text-warning-fg'
+                                    : 'tabular mt-0.5 block text-xs text-ink-3'
+                              }
+                            >
+                              {l.itemId
+                                ? `Central Store has ${formatCount(l.centralAvailable)}`
+                                : 'Not linked to a stock item'}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
                     </Td>
-                    <Td className="max-w-[220px] align-top text-ink-2">{r.reason}</Td>
+                    <Td className="max-w-[230px] align-top break-words text-ink-2">{r.reason}</Td>
                     <Td className="align-top">
                       {option === 'CENTRAL_STORE' ? (
-                        <Badge tone="success">Central Store can fulfil</Badge>
+                        <Badge tone="success" marker="●">
+                          Central Store can fulfil
+                        </Badge>
                       ) : (
-                        <Badge tone="warning">Needs a supplying campus</Badge>
+                        <Badge tone="warning" marker="◆">
+                          Needs a supplying campus
+                        </Badge>
                       )}
+                      <Sub>Awaiting decision</Sub>
                     </Td>
-                    <Td className="text-right align-top whitespace-nowrap">
+                    <Td align="right" className="align-top whitespace-nowrap">
                       <LinkButton size="sm" variant="primary" href={`/cm/requests/${r.id}`}>
                         Review
                       </LinkButton>
@@ -150,17 +166,37 @@ export default async function RequestsPage({
                 ))}
               </tbody>
             </Table>
-            <p className="mt-2 text-sm text-ink-3">
-              Fulfilment shows what the Central Store holds now. You choose the source when you
-              review a request; nothing is reserved until you confirm a movement.
+            <p className="mt-3 flex items-start gap-2 rounded-md border border-line bg-brand-surface px-3.5 py-2.5 text-xs text-ink-2">
+              <Info
+                aria-hidden
+                size={15}
+                strokeWidth={1.75}
+                className="mt-0.5 shrink-0 text-accent"
+              />
+              <span>
+                Fulfilment reflects current Central Store availability. You choose the source when
+                reviewing a request; nothing is reserved until you confirm a movement.
+              </span>
             </p>
           </>
+        ) : kind !== 'all' && rows.length > 0 ? (
+          <EmptyState
+            icon={ArrowLeftRight}
+            title="No waiting requests match this fulfilment filter"
+            action={
+              <LinkButton size="sm" href={href('waiting', 'all')}>
+                Show all waiting requests
+              </LinkButton>
+            }
+          >
+            Switch back to All to see every request awaiting a decision.
+          </EmptyState>
         ) : (
           <EmptyState icon={ArrowLeftRight} title="No requests are waiting">
-            New requests from Lab Managers appear here.
+            New requests from {labManagerRole}s appear here.
           </EmptyState>
         )}
-      </>
+      </div>
     );
   } else if (tab === 'decided') {
     const [declined, actioned] = await Promise.all([
@@ -182,7 +218,7 @@ export default async function RequestsPage({
     const matches = (m: MovementView | null) => kind === 'all' || (!!m && kindOf(m) === kind);
     const shown = decided.filter((x) => matches(x.movement));
     body = (
-      <>
+      <div className="min-w-0">
         <KindFilterBar current={kind} hrefFor={(f) => href('decided', f)} />
         {shown.length ? (
           <>
@@ -190,8 +226,8 @@ export default async function RequestsPage({
               <thead>
                 <tr>
                   <Th>Campus</Th>
-                  <Th>Items</Th>
-                  <Th>Decision</Th>
+                  <Th>Requested items</Th>
+                  <Th>Decision &amp; route</Th>
                   <Th>Decided</Th>
                 </tr>
               </thead>
@@ -199,37 +235,67 @@ export default async function RequestsPage({
                 {shown.map(({ r, movement }) => (
                   <Tr key={r.id}>
                     <Td className="align-top">
-                      <Link href={`/cm/requests/${r.id}`} className="text-accent hover:underline">
+                      <Link
+                        href={`/cm/requests/${r.id}`}
+                        className="cursor-pointer font-semibold text-brand-navy transition-colors duration-150 hover:text-accent hover:underline"
+                      >
                         {r.lab.name}
                       </Link>
-                      <Sub>{r.requestedBy.name}</Sub>
-                      <Sub>Asked {formatDate(r.createdAt)}</Sub>
+                      <Sub>
+                        {r.requestedBy.name} · {labManagerRole}
+                      </Sub>
+                      <Sub>
+                        Asked <span className="tabular">{formatDate(r.createdAt)}</span>
+                      </Sub>
                     </Td>
-                    <Td className="max-w-[260px] align-top">{itemsText(r.lines)}</Td>
-                    <Td className="max-w-[320px] align-top">
+                    <Td className="max-w-[270px] align-top">
+                      <ul className="space-y-1">
+                        {r.lines.map((l, i) => (
+                          <li key={i} className="leading-snug">
+                            <span className="font-medium text-ink">{l.description}</span>{' '}
+                            <span className="tabular text-ink-2">× {formatCount(l.quantity)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </Td>
+                    <Td className="max-w-[340px] align-top">
                       {r.state === 'DECLINED' ? (
-                        <>
-                          <Badge>Declined</Badge>{' '}
-                          <span className="text-ink-2">“{r.decisionNote}”</span>
-                        </>
+                        <div className="min-w-0 space-y-1">
+                          <Badge tone="neutral" marker="■">
+                            Declined
+                          </Badge>
+                          {r.decisionNote ? (
+                            <p className="text-xs break-words text-ink-2">“{r.decisionNote}”</p>
+                          ) : null}
+                        </div>
                       ) : movement ? (
-                        <>
-                          <MovementTypeBadge kind={movement.kind} />{' '}
-                          <span className="text-ink-2">
-                            {movement.kind === 'CENTRAL_TO_LAB'
-                              ? 'Sent from the Central Store.'
-                              : `Transfer from ${movement.fromLab?.name ?? 'a campus'}.`}{' '}
-                            {movement.state === 'COMPLETED'
-                              ? 'Received.'
-                              : 'Movement still in progress.'}
-                          </span>
-                        </>
+                        <div className="min-w-0 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <MovementTypeBadge kind={movement.kind} />
+                            {movement.state === 'COMPLETED' ? (
+                              <Badge tone="success" marker="●">
+                                Received
+                              </Badge>
+                            ) : (
+                              <Badge tone="warning" marker="→">
+                                In progress
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="text-xs">
+                            <MovementRoute m={movement} />
+                          </div>
+                        </div>
                       ) : (
-                        <Badge>Went ahead</Badge>
+                        <Badge tone="success" marker="●">
+                          Went ahead
+                        </Badge>
                       )}
                     </Td>
                     <Td className="align-top whitespace-nowrap">
-                      {r.decidedAt ? formatDate(r.decidedAt) : ''}
+                      <span className="tabular font-medium text-ink">
+                        {r.decidedAt ? formatDate(r.decidedAt) : '—'}
+                      </span>
                       {r.decidedBy ? <Sub>{r.decidedBy.name}</Sub> : null}
                     </Td>
                   </Tr>
@@ -237,66 +303,127 @@ export default async function RequestsPage({
               </tbody>
             </Table>
             {kind !== 'all' ? (
-              <p className="mt-2 text-sm text-ink-3">
-                Declined requests have no movement, so they appear only under All.
+              <p className="mt-3 flex items-start gap-2 rounded-md border border-line bg-brand-surface px-3.5 py-2.5 text-xs text-ink-2">
+                <Info
+                  aria-hidden
+                  size={15}
+                  strokeWidth={1.75}
+                  className="mt-0.5 shrink-0 text-accent"
+                />
+                <span>Declined requests have no movement, so they appear only under All.</span>
               </p>
             ) : null}
           </>
+        ) : kind !== 'all' && decided.length > 0 ? (
+          <EmptyState
+            icon={ArrowLeftRight}
+            title="No decided requests match this fulfilment filter"
+            action={
+              <LinkButton size="sm" href={href('decided', 'all')}>
+                Show all decided requests
+              </LinkButton>
+            }
+          >
+            Declined requests have no movement and appear only under All.
+          </EmptyState>
         ) : (
-          <EmptyState icon={ArrowLeftRight} title="No decided requests here yet" />
+          <EmptyState icon={ArrowLeftRight} title="No decided requests here yet">
+            Completed approvals and declined requests will be listed here for audit traceability.
+          </EmptyState>
         )}
-      </>
+      </div>
     );
   } else if (tab === 'campus') {
-    body = campusRequests.length ? (
-      <>
-        <Table caption="Your requests to campuses">
-          <thead>
-            <tr>
-              <Th>Campus</Th>
-              <Th>Items asked for</Th>
-              <Th>Reason</Th>
-              <Th>Where it is</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {campusRequests.map((r) => (
-              <Tr key={r.id}>
-                <Td className="align-top">
-                  <Link
-                    href={`/cm/requests/campus/${r.id}`}
-                    className="text-accent hover:underline"
-                  >
-                    {r.lab.name}
-                  </Link>
-                  <Sub>{r.labManager?.name ?? 'No Lab Manager'}</Sub>
-                  <Sub>Asked {formatDate(r.createdAt)}</Sub>
-                </Td>
-                <Td className="max-w-[260px] align-top">
-                  {requestItemsText(r)}
-                  {r.shipment && r.shipment.units !== r.requestedUnits ? (
-                    <Sub>
-                      {formatCount(r.shipment.units)} of {formatCount(r.requestedUnits)} sent
-                    </Sub>
-                  ) : null}
-                </Td>
-                <Td className="max-w-[220px] align-top break-words text-ink-2">{r.reason}</Td>
-                <Td className="max-w-[300px] align-top">
-                  <CampusRequestProgress r={r} />
-                </Td>
-              </Tr>
-            ))}
-          </tbody>
-        </Table>
-        <p className="mt-2 text-sm text-ink-3">
-          Asking moves nothing. The campus Lab Manager prepares and ships the items and stays
-          responsible until you accept them in Incoming.
-        </p>
-      </>
-    ) : (
-      <EmptyState icon={Building2} title="You haven't asked any campus for items">
-        Ask a campus when the Central Store needs items back from it.
-      </EmptyState>
+    body = (
+      <div className="min-w-0">
+        {campusRequests.length ? (
+          <>
+            <Table caption="Your requests to campuses">
+              <thead>
+                <tr>
+                  <Th>Campus</Th>
+                  <Th>Items asked for</Th>
+                  <Th>Reason</Th>
+                  <Th>Status &amp; progress</Th>
+                  <Th align="right">
+                    <span className="sr-only">Action</span>
+                  </Th>
+                </tr>
+              </thead>
+              <tbody>
+                {campusRequests.map((r) => (
+                  <Tr key={r.id}>
+                    <Td className="align-top">
+                      <Link
+                        href={`/cm/requests/campus/${r.id}`}
+                        className="cursor-pointer font-semibold text-brand-navy transition-colors duration-150 hover:text-accent hover:underline"
+                      >
+                        {r.lab.name}
+                      </Link>
+                      <Sub>
+                        {r.labManager?.name
+                          ? `${r.labManager.name} · ${labManagerRole}`
+                          : `No ${labManagerRole} assigned`}
+                      </Sub>
+                      <Sub>
+                        Asked <span className="tabular">{formatDate(r.createdAt)}</span>
+                      </Sub>
+                    </Td>
+                    <Td className="max-w-[260px] align-top">
+                      <span className="font-medium text-ink">{requestItemsText(r)}</span>
+                      {r.shipment && r.shipment.units !== r.requestedUnits ? (
+                        <Sub>
+                          <span className="tabular">
+                            {formatCount(r.shipment.units)} of {formatCount(r.requestedUnits)}
+                          </span>{' '}
+                          sent
+                        </Sub>
+                      ) : null}
+                    </Td>
+                    <Td className="max-w-[220px] align-top break-words text-ink-2">{r.reason}</Td>
+                    <Td className="max-w-[300px] align-top">
+                      <CampusRequestProgress r={r} />
+                    </Td>
+                    <Td align="right" className="align-top whitespace-nowrap">
+                      <LinkButton
+                        size="sm"
+                        variant="secondary"
+                        href={`/cm/requests/campus/${r.id}`}
+                      >
+                        Inspect
+                      </LinkButton>
+                    </Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+            <p className="mt-3 flex items-start gap-2 rounded-md border border-line bg-brand-surface px-3.5 py-2.5 text-xs text-ink-2">
+              <Info
+                aria-hidden
+                size={15}
+                strokeWidth={1.75}
+                className="mt-0.5 shrink-0 text-accent"
+              />
+              <span>
+                Asking moves nothing. The campus {labManagerRole} prepares and ships the items and
+                stays responsible until you accept them in Incoming.
+              </span>
+            </p>
+          </>
+        ) : (
+          <EmptyState
+            icon={Building2}
+            title="No requests to campuses yet"
+            action={
+              <LinkButton variant="primary" size="sm" href="/cm/requests/campus/new" icon={Plus}>
+                Ask a campus for items
+              </LinkButton>
+            }
+          >
+            Ask a campus when the Central Store needs equipment returned from it.
+          </EmptyState>
+        )}
+      </div>
     );
   } else {
     const counts = {
@@ -306,16 +433,16 @@ export default async function RequestsPage({
     };
     const shown = open.filter((m) => kind === 'all' || kindOf(m) === kind);
     body = (
-      <>
+      <div className="min-w-0">
         <KindFilterBar current={kind} hrefFor={(f) => href('movements', f)} counts={counts} />
         {shown.length ? (
           <>
             <Table caption="Movements in progress">
               <thead>
                 <tr>
-                  <Th>Movement</Th>
+                  <Th>Movement &amp; route</Th>
                   <Th>Items</Th>
-                  <Th>Where it is</Th>
+                  <Th>Transit status</Th>
                   <Th>Responsible</Th>
                 </tr>
               </thead>
@@ -323,28 +450,33 @@ export default async function RequestsPage({
                 {shown.map((m) => (
                   <Tr key={m.id}>
                     <Td className="align-top">
-                      <MovementTypeBadge kind={m.kind} />
-                      <span className="mt-1 block">
-                        <MovementRoute m={m} />
-                      </span>
-                      <Sub>Started {formatDate(m.createdAt)}</Sub>
-                      {m.transferRequestId ? (
-                        <Sub>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <MovementTypeBadge kind={m.kind} />
+                        {m.transferRequestId ? (
                           <Link
                             href={`/cm/requests/${m.transferRequestId}`}
-                            className="text-accent hover:underline"
+                            className="cursor-pointer rounded-md border border-accent-line bg-accent-subtle px-2 py-0.5 text-xs font-medium text-accent transition-colors duration-150 hover:border-accent hover:bg-accent hover:text-white"
                           >
                             For a request
                           </Link>
-                        </Sub>
-                      ) : null}
+                        ) : null}
+                      </div>
+                      <div className="mt-1.5">
+                        <MovementRoute m={m} />
+                      </div>
+                      <Sub>
+                        Started <span className="tabular">{formatDate(m.createdAt)}</span>
+                      </Sub>
                     </Td>
                     <Td className="max-w-[280px] align-top">
-                      {m.itemsSummary}
-                      <Sub>{formatCount(m.units)} units in total</Sub>
+                      <span className="font-medium text-ink">{m.itemsSummary}</span>
+                      <Sub>
+                        <span className="tabular">{formatCount(m.units)}</span>{' '}
+                        {m.units === 1 ? 'unit' : 'units'} in total
+                      </Sub>
                       {m.note ? (
-                        <span className="mt-1 block text-xs break-words text-ink-2">
-                          <span className="font-medium">Note:</span> {m.note}
+                        <span className="mt-1.5 block rounded-sm border border-line bg-subtle px-2 py-1 text-xs break-words text-ink-2">
+                          <span className="font-medium text-ink">Note:</span> {m.note}
                         </span>
                       ) : null}
                     </Td>
@@ -358,33 +490,53 @@ export default async function RequestsPage({
                 ))}
               </tbody>
             </Table>
-            <p className="mt-2 text-sm text-ink-3">
-              Movements stay open until the receiving Lab Manager accepts or flags every item. There
-              is no cancel step. Hand-backs from closing labs are under Incoming.
+            <p className="mt-3 flex items-start gap-2 rounded-md border border-line bg-brand-surface px-3.5 py-2.5 text-xs text-ink-2">
+              <Info
+                aria-hidden
+                size={15}
+                strokeWidth={1.75}
+                className="mt-0.5 shrink-0 text-accent"
+              />
+              <span>
+                Movements stay open until the receiving {labManagerRole} accepts or flags every
+                item. There is no cancel step. Hand-backs from closing labs are under Incoming.
+              </span>
             </p>
           </>
+        ) : kind !== 'all' && open.length > 0 ? (
+          <EmptyState
+            icon={Truck}
+            title="No movements in progress match this filter"
+            action={
+              <LinkButton size="sm" href={href('movements', 'all')}>
+                Show all movements in progress
+              </LinkButton>
+            }
+          >
+            Switch back to All to see every active Central Store shipment and campus transfer.
+          </EmptyState>
         ) : (
           <EmptyState icon={Truck} title="No movements in progress">
-            Shipments from the Central Store and transfers between campuses appear here until they
-            are accepted.
+            Shipments from the Central Store and transfers between campuses appear here until the
+            receiving {labManagerRole} accepts them.
           </EmptyState>
         )}
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="min-w-0">
       <PageHeader
         title="Requests"
-        description="Requests from Lab Managers, items moving to campuses, and your requests to campuses."
+        description={`Requests from ${labManagerRole}s, items moving to campuses, and your requests to campuses.`}
         actions={
           tab === 'campus' ? (
-            <LinkButton variant="primary" href="/cm/requests/campus/new">
+            <LinkButton variant="primary" href="/cm/requests/campus/new" icon={Plus}>
               Ask a campus for items
             </LinkButton>
           ) : (
-            <LinkButton variant="primary" href="/cm/send">
+            <LinkButton variant="primary" href="/cm/send" icon={Send}>
               Send to lab
             </LinkButton>
           )
@@ -397,7 +549,10 @@ export default async function RequestsPage({
             key: 'waiting',
             label: (
               <>
-                Waiting <Badge>{formatCount(waiting.page.total)}</Badge>
+                Waiting{' '}
+                <Badge tone={waiting.page.total > 0 ? 'warning' : 'neutral'} className="tabular">
+                  {formatCount(waiting.page.total)}
+                </Badge>
               </>
             ),
             href: '/cm/requests',
@@ -407,7 +562,10 @@ export default async function RequestsPage({
             key: 'movements',
             label: (
               <>
-                Movements in progress <Badge>{formatCount(open.length)}</Badge>
+                Movements in progress{' '}
+                <Badge tone={open.length > 0 ? 'info' : 'neutral'} className="tabular">
+                  {formatCount(open.length)}
+                </Badge>
               </>
             ),
             href: '/cm/requests?tab=movements',
@@ -416,7 +574,10 @@ export default async function RequestsPage({
             key: 'campus',
             label: (
               <>
-                Requests to campuses <Badge>{formatCount(campusOpen)}</Badge>
+                Requests to campuses{' '}
+                <Badge tone={campusOpen > 0 ? 'info' : 'neutral'} className="tabular">
+                  {formatCount(campusOpen)}
+                </Badge>
               </>
             ),
             href: '/cm/requests?tab=campus',
@@ -424,6 +585,6 @@ export default async function RequestsPage({
         ]}
       />
       {body}
-    </>
+    </div>
   );
 }

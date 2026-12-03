@@ -38,7 +38,7 @@ export function HistoryTimeline({
         return (
           <li key={h.id} id={`entry-${h.id}`}>
             {showDay ? (
-              <p className="border-b border-line pt-3 pb-1.5 text-xs font-semibold text-ink-2">
+              <p className="border-b border-line pt-4 pb-1.5 text-xs font-semibold tracking-[0.02em] text-brand-navy uppercase">
                 {formatDate(h.occurredAt)}
               </p>
             ) : null}

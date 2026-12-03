@@ -1,3 +1,4 @@
+import { Calendar, Camera, Folder, IndianRupee, Layers, Lock, Tag } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -49,16 +50,22 @@ export default async function ItemPage({
   ]);
   const highlight = first(sp.entry);
   const extras = Object.entries(item.extra);
+  const categoryEntry = extras.find(([k]) => k.toLowerCase() === 'category');
+  const needsAuditPhoto = item.unitCostPaise > AUDIT_PHOTO_THRESHOLD_PAISE;
+  const allocationCount = item.allocations.length;
+
   return (
-    <>
+    <div className="min-w-0">
       <PageHeader
         crumbs={[{ label: 'Stock', href: '/cm/stock' }, { label: item.name }]}
         title={item.name}
         description={
           item.serialOrTag ? (
-            <span className="font-mono">{item.serialOrTag}</span>
+            <span className="inline-block rounded-sm border border-line bg-subtle px-1.5 py-0.5 font-mono text-xs text-ink">
+              {item.serialOrTag}
+            </span>
           ) : (
-            'No serial or tag number'
+            'Quantity-tracked item · No serial or tag number'
           )
         }
         actions={
@@ -73,41 +80,137 @@ export default async function ItemPage({
           />
         }
       />
-      <div className="grid grid-cols-[minmax(300px,1fr)_2fr] items-start gap-6">
-        <section aria-labelledby="details">
-          <h2 id="details" className="mb-2 text-lg font-semibold">
+
+      <div
+        aria-label="Item summary"
+        className="mb-5 grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line shadow-card lg:grid-cols-4"
+      >
+        <div className="min-w-0 bg-surface px-4 py-3">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
+            <IndianRupee aria-hidden size={13} strokeWidth={1.75} className="shrink-0" />
+            <span>Unit cost</span>
+          </div>
+          <p className="tabular mt-1 text-base font-semibold text-brand-navy">
+            {formatMoney(item.unitCostPaise)}
+          </p>
+          {needsAuditPhoto ? (
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-3">
+              <Camera aria-hidden size={12} strokeWidth={1.75} className="shrink-0 text-accent" />
+              <span>Photo needed when audited</span>
+            </p>
+          ) : null}
+        </div>
+
+        <div className="min-w-0 bg-surface px-4 py-3">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
+            <Layers aria-hidden size={13} strokeWidth={1.75} className="shrink-0" />
+            <span>Total units</span>
+          </div>
+          <p className="tabular mt-1 text-base font-semibold text-brand-navy">
+            {units(item.totalQuantity)}
+          </p>
+          <p className="tabular mt-0.5 text-xs text-ink-3">
+            {formatCount(allocationCount)} {allocationCount === 1 ? 'allocation' : 'allocations'}
+          </p>
+        </div>
+
+        <div className="min-w-0 bg-surface px-4 py-3">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
+            <Tag aria-hidden size={13} strokeWidth={1.75} className="shrink-0" />
+            <span>Serial or tag</span>
+          </div>
+          <p className="mt-1 truncate text-base font-semibold text-brand-navy">
+            {item.serialOrTag ? (
+              <span className="font-mono text-sm font-medium">{item.serialOrTag}</span>
+            ) : (
+              <span className="font-normal text-ink-3">None</span>
+            )}
+          </p>
+          <p className="mt-0.5 text-xs text-ink-3">
+            {item.serialOrTag ? 'Serialized unit' : 'Quantity-tracked'}
+          </p>
+        </div>
+
+        <div className="min-w-0 bg-surface px-4 py-3">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
+            {categoryEntry ? (
+              <>
+                <Folder aria-hidden size={13} strokeWidth={1.75} className="shrink-0" />
+                <span>Category</span>
+              </>
+            ) : (
+              <>
+                <Calendar aria-hidden size={13} strokeWidth={1.75} className="shrink-0" />
+                <span>Added on</span>
+              </>
+            )}
+          </div>
+          <p className="mt-1 truncate text-base font-semibold text-brand-navy">
+            {categoryEntry ? categoryEntry[1] : formatDate(item.createdAt)}
+          </p>
+          <p className="mt-0.5 text-xs text-ink-3">
+            {categoryEntry ? `Added ${formatDate(item.createdAt)}` : 'Catalogue record'}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(280px,1fr)_2fr]">
+        <section aria-labelledby="details" className="min-w-0">
+          <h2 id="details" className="mb-2.5 text-base font-semibold tracking-[-0.01em] text-ink">
             Details
           </h2>
-          <dl className="grid grid-cols-[128px_1fr] gap-x-4 gap-y-2 rounded-md border border-line bg-surface p-4 text-sm">
-            <dt className="text-ink-2">Unit cost</dt>
-            <dd className="tabular">
-              {formatMoney(item.unitCostPaise)}
-              {item.unitCostPaise > AUDIT_PHOTO_THRESHOLD_PAISE ? (
-                <span className="text-ink-3"> · photo needed when audited</span>
-              ) : null}
-            </dd>
-            <dt className="text-ink-2">Total quantity</dt>
-            <dd>{units(item.totalQuantity)}</dd>
-            <dt className="text-ink-2">Added on</dt>
-            <dd>{formatDate(item.createdAt)}</dd>
+          <dl className="divide-y divide-line rounded-lg border border-line bg-surface px-4 text-sm shadow-card">
+            <div className="grid grid-cols-[120px_1fr] gap-3 py-2.5">
+              <dt className="text-ink-2">Unit cost</dt>
+              <dd className="tabular min-w-0 text-ink">
+                <span className="font-medium">{formatMoney(item.unitCostPaise)}</span>
+                {needsAuditPhoto ? (
+                  <span className="block text-xs text-ink-3">Photo needed when audited</span>
+                ) : null}
+              </dd>
+            </div>
+            <div className="grid grid-cols-[120px_1fr] gap-3 py-2.5">
+              <dt className="text-ink-2">Total quantity</dt>
+              <dd className="tabular min-w-0 font-medium text-ink">{units(item.totalQuantity)}</dd>
+            </div>
+            <div className="grid grid-cols-[120px_1fr] gap-3 py-2.5">
+              <dt className="text-ink-2">Serial or tag</dt>
+              <dd className="min-w-0">
+                {item.serialOrTag ? (
+                  <span className="font-mono text-xs text-ink">{item.serialOrTag}</span>
+                ) : (
+                  <span className="text-ink-3">None</span>
+                )}
+              </dd>
+            </div>
+            <div className="grid grid-cols-[120px_1fr] gap-3 py-2.5">
+              <dt className="text-ink-2">Added on</dt>
+              <dd className="tabular min-w-0 text-ink">{formatDate(item.createdAt)}</dd>
+            </div>
             {extras.map(([k, v]) => (
-              <div key={k} className="contents">
+              <div key={k} className="grid grid-cols-[120px_1fr] gap-3 py-2.5">
                 <dt className="text-ink-2">{k}</dt>
-                <dd>{v}</dd>
+                <dd className="min-w-0 text-ink">{v}</dd>
               </div>
             ))}
           </dl>
         </section>
-        <section aria-labelledby="where">
-          <h2 id="where" className="mb-2 text-lg font-semibold">
-            Where it is
-          </h2>
+
+        <section aria-labelledby="where" className="min-w-0">
+          <div className="mb-2.5 flex min-w-0 flex-wrap items-baseline justify-between gap-2">
+            <h2 id="where" className="text-base font-semibold tracking-[-0.01em] text-ink">
+              Where it is
+            </h2>
+            <span className="tabular text-xs font-medium text-ink-3">
+              {formatCount(allocationCount)} {allocationCount === 1 ? 'allocation' : 'allocations'}
+            </span>
+          </div>
           <Table caption="Where this item is and who is responsible">
             <thead>
               <tr>
                 <Th align="right">Qty</Th>
                 <Th>Status</Th>
-                <Th>Lab</Th>
+                <Th>Location</Th>
                 <Th>Responsible</Th>
                 <Th>
                   <span className="sr-only">Actions</span>
@@ -117,29 +220,34 @@ export default async function ItemPage({
             <tbody>
               {item.allocations.map((a) => (
                 <Tr key={a.allocationId}>
-                  <Td align="right">{formatCount(a.quantity)}</Td>
-                  <Td>
+                  <Td align="right" className="font-medium">
+                    {formatCount(a.quantity)}
+                  </Td>
+                  <Td className="whitespace-nowrap">
                     <StatusBadge status={a.status} />
                   </Td>
-                  <Td>
+                  <Td className="min-w-[140px]">
                     {a.lab ? (
                       <>
                         {a.status === 'IN_TRANSIT' && a.responsible.role === 'CENTRAL_MANAGER' ? (
                           <span className="text-ink-3">To </span>
                         ) : null}
-                        <Link className="text-accent hover:underline" href={`/cm/labs/${a.lab.id}`}>
+                        <Link
+                          className="cursor-pointer font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+                          href={`/cm/labs/${a.lab.id}`}
+                        >
                           {a.lab.name}
                         </Link>
                       </>
                     ) : (
-                      'Central Store'
+                      <span className="font-medium text-ink">Central Store</span>
                     )}
                   </Td>
-                  <Td>
+                  <Td className="min-w-[150px]">
                     {a.responsible.role === 'STUDENT' ? (
                       <Link
                         href={`/cm/students/${a.responsible.id}`}
-                        className="text-accent hover:underline"
+                        className="inline-block cursor-pointer text-accent transition-colors duration-150 hover:underline [&>span:first-child]:text-accent [&>span:first-child]:hover:text-accent-hover"
                       >
                         <Responsible person={a.responsible} status={a.status} />
                       </Link>
@@ -167,14 +275,18 @@ export default async function ItemPage({
           </Table>
         </section>
       </div>
-      <section aria-labelledby="history-title" className="mt-6" id="history">
-        <h2 id="history-title" className="mb-1 text-lg font-semibold">
-          History
-        </h2>
-        <p className="mb-2 text-sm text-ink-2">
-          History can&apos;t be edited or deleted. Times in IST.
-        </p>
-        <div className="rounded-md border border-line bg-surface">
+
+      <section aria-labelledby="history-title" className="mt-6 min-w-0" id="history">
+        <div className="mb-2.5 flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <h2 id="history-title" className="text-base font-semibold tracking-[-0.01em] text-ink">
+            History
+          </h2>
+          <p className="inline-flex items-center gap-1.5 text-xs text-ink-3">
+            <Lock aria-hidden size={12} strokeWidth={1.75} className="shrink-0" />
+            <span>History can&apos;t be edited or deleted. Times in IST.</span>
+          </p>
+        </div>
+        <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
           <HistoryTimeline
             lines={history.data.map(withShipmentNote)}
             highlightId={highlight}
@@ -183,6 +295,6 @@ export default async function ItemPage({
         </div>
         <Pagination page={history.page} path={`/cm/items/${item.id}`} params={sp} />
       </section>
-    </>
+    </div>
   );
 }
