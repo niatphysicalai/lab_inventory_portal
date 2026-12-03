@@ -216,6 +216,11 @@ export async function listHistory(
 const productKey = sql<string>`(case when ${items.serialOrTag} is null then 'item:' || ${items.id}::text else 'serial:' || lower(regexp_replace(btrim(${items.name}), '\\s+', ' ', 'g')) || '|' || ${items.unitCostPaise}::text end)`;
 
 export interface StockGroupFilter {
+  /**
+   * Lab scope (Lab Manager). When set, ONLY allocations at this lab (or moving to it) exist for the query: totals,
+   * available units and the product list are all computed from them. Always taken from the session, never input.
+   */
+  scopeLabId?: string;
   q?: string;
   /** 'central' = the Central Store; otherwise a lab id. */
   location?: string;
@@ -263,8 +268,14 @@ export interface StockGroupAllocationRecord {
   lab: { id: string; name: string } | null;
   destinationLab: { id: string; name: string } | null;
   responsible: { id: string; name: string; role: Role };
+  /** The student who holds, is returning, or has been handed the units (null otherwise). */
+  student: { id: string; name: string } | null;
   version: number;
 }
+
+/** Allocations at a lab: there, or moving to it (In transit, Reserved for transfer to it). */
+const atLab = (labId: string) =>
+  or(eq(allocations.labId, labId), eq(allocations.destinationLabId, labId))!;
 
 /**
  * One page of products that have at least one matching allocation (ordered by name), with EVERY allocation of
@@ -276,6 +287,8 @@ export async function listStockGroupAllocations(
   page: { page: number; pageSize: number },
 ): Promise<{ rows: StockGroupAllocationRecord[]; keys: string[]; total: number }> {
   const match = groupMatch(filter);
+  const scope = filter.scopeLabId ? atLab(filter.scopeLabId) : undefined;
+  const inScope = scope ? (match ? and(scope, match) : scope) : match;
   const keyRows = await db
     .select({
       key: productKey,
@@ -283,7 +296,7 @@ export async function listStockGroupAllocations(
     })
     .from(allocations)
     .innerJoin(items, eq(items.id, allocations.itemId))
-    .where(match)
+    .where(inScope)
     .groupBy(productKey)
     .orderBy(sql`lower(min(${items.name}))`, productKey)
     .limit(page.pageSize)
@@ -295,21 +308,38 @@ export async function listStockGroupAllocations(
       .select({ n: sql<number>`count(distinct ${productKey})`.mapWith(Number) })
       .from(allocations)
       .innerJoin(items, eq(items.id, allocations.itemId))
-      .where(match);
+      .where(inScope);
     total = r?.n ?? 0;
   }
   if (!keys.length) return { rows: [], keys, total };
 
-  const responsible = alias(users, 'responsible');
-  const lab = alias(labs, 'lab');
-  const destination = alias(labs, 'destination');
   const serialHit = filter.q
     ? sql<boolean>`coalesce(${ilike(items.serialOrTag, `%${escapeLike(filter.q)}%`)}, false)`
     : sql<boolean>`false`;
+  const rows = await selectGroupRecords(
+    db,
+    and(inArray(productKey, keys), scope),
+    match ? sql<boolean>`coalesce((${match}), false)` : sql<boolean>`true`,
+    serialHit,
+  );
+  return { keys, total, rows };
+}
+
+/** The shared allocation select used by the grouped stock page and the lab item page. */
+async function selectGroupRecords(
+  db: DbExecutor,
+  where: SQL | undefined,
+  matches: SQL<boolean>,
+  serialHit: SQL<boolean>,
+): Promise<StockGroupAllocationRecord[]> {
+  const responsible = alias(users, 'responsible');
+  const lab = alias(labs, 'lab');
+  const destination = alias(labs, 'destination');
+  const student = alias(users, 'student_user');
   const rows = await db
     .select({
       key: productKey,
-      matches: match ? sql<boolean>`coalesce((${match}), false)` : sql<boolean>`true`,
+      matches,
       serialHit,
       allocationId: allocations.id,
       itemId: items.id,
@@ -325,6 +355,8 @@ export async function listStockGroupAllocations(
       responsibleId: responsible.id,
       responsibleName: responsible.name,
       responsibleRole: responsible.role,
+      studentId: student.id,
+      studentName: student.name,
       version: allocations.version,
     })
     .from(allocations)
@@ -332,26 +364,38 @@ export async function listStockGroupAllocations(
     .innerJoin(responsible, eq(responsible.id, allocations.responsibleUserId))
     .leftJoin(lab, eq(lab.id, allocations.labId))
     .leftJoin(destination, eq(destination.id, allocations.destinationLabId))
-    .where(inArray(productKey, keys))
+    .leftJoin(student, eq(student.id, allocations.studentId))
+    .where(where)
     .orderBy(asc(items.name), asc(items.serialOrTag), asc(allocations.id));
-  return {
-    keys,
-    total,
-    rows: rows.map((r) => ({
-      key: r.key,
-      matches: r.matches === true || String(r.matches) === 't',
-      serialHit: r.serialHit === true || String(r.serialHit) === 't',
-      allocationId: r.allocationId,
-      itemId: r.itemId,
-      name: r.name,
-      unitCostPaise: r.unitCostPaise,
-      serialOrTag: r.serialOrTag,
-      quantity: r.quantity,
-      status: r.status,
-      lab: r.labId ? { id: r.labId, name: r.labName! } : null,
-      destinationLab: r.destinationId ? { id: r.destinationId, name: r.destinationName! } : null,
-      responsible: { id: r.responsibleId, name: r.responsibleName, role: r.responsibleRole },
-      version: r.version,
-    })),
-  };
+  return rows.map((r) => ({
+    key: r.key,
+    matches: r.matches === true || String(r.matches) === 't',
+    serialHit: r.serialHit === true || String(r.serialHit) === 't',
+    allocationId: r.allocationId,
+    itemId: r.itemId,
+    name: r.name,
+    unitCostPaise: r.unitCostPaise,
+    serialOrTag: r.serialOrTag,
+    quantity: r.quantity,
+    status: r.status,
+    lab: r.labId ? { id: r.labId, name: r.labName! } : null,
+    destinationLab: r.destinationId ? { id: r.destinationId, name: r.destinationName! } : null,
+    responsible: { id: r.responsibleId, name: r.responsibleName, role: r.responsibleRole },
+    student: r.studentId ? { id: r.studentId, name: r.studentName! } : null,
+    version: r.version,
+  }));
+}
+
+/** Every allocation of one item at one lab (there, or moving to it). Empty when the lab has none of it. */
+export async function listItemAllocationsAtLab(
+  db: DbExecutor,
+  itemId: string,
+  labId: string,
+): Promise<StockGroupAllocationRecord[]> {
+  return selectGroupRecords(
+    db,
+    and(eq(allocations.itemId, itemId), atLab(labId)),
+    sql<boolean>`true`,
+    sql<boolean>`false`,
+  );
 }
