@@ -174,6 +174,51 @@ export function createServiceDataSource(
       const rows = await movementReadsService.movements(deps, ctx, query);
       return rows.map((r) => ({ ...r, note: r.note ?? null }));
     },
+    async listCentralRequests(query) {
+      const { deps, ctx } = await svc();
+      const { centralRequestsService } =
+        await import('@/server/services/movement/central-requests-service');
+      const { withProgress } = await import('@/data-access/views-lm-movement');
+      const list = await centralRequestsService.list(deps, ctx, {
+        ...query,
+        page: 1,
+        pageSize: 200,
+      });
+      const ids = list.data.map((r) => r.resultingShipmentId).filter((x): x is string => !!x);
+      const byId = new Map(
+        (await movementReadsService.centralRequestShipments(deps, ctx, ids)).map((s) => [s.id, s]),
+      );
+      return list.data.map((r) =>
+        withProgress(r, r.resultingShipmentId ? byId.get(r.resultingShipmentId) : undefined),
+      );
+    },
+    async getCentralRequest(id) {
+      const { deps, ctx } = await svc();
+      const { centralRequestsService } =
+        await import('@/server/services/movement/central-requests-service');
+      const { withProgress } = await import('@/data-access/views-lm-movement');
+      const r = await centralRequestsService.get(deps, ctx, id);
+      if (!r) return null;
+      const [s] = r.resultingShipmentId
+        ? await movementReadsService.centralRequestShipments(deps, ctx, [r.resultingShipmentId])
+        : [];
+      return withProgress(r, s);
+    },
+    async listLabInLabStock(labId) {
+      const { deps, ctx } = await svc();
+      const { centralRequestsService } =
+        await import('@/server/services/movement/central-requests-service');
+      const { groupInLabStock } = await import('@/data-access/views-lm-movement');
+      return groupInLabStock(await centralRequestsService.inLabStock(deps, ctx, labId));
+    },
+    async countIncomingForCentral() {
+      const { deps, ctx } = await svc();
+      return movementReadsService.incomingForCentralCount(deps, ctx);
+    },
+    async getShipmentHistory(id) {
+      const { deps, ctx } = await svc();
+      return (await movementReadsService.shipmentHistory(deps, ctx, id)).map(withPhotoUrl);
+    },
     /* ===== end agent3-movement ===== */
 
     /* ===== reads: agent4-audits-day-end (only this agent edits between these markers) ===== */

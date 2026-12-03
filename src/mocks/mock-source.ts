@@ -55,7 +55,8 @@ import type {
 } from '@/data-access/views';
 import { parseCsv } from '@/mocks/csv';
 import { getMockDb, nextId, todayIst, type MockDb } from '@/mocks/db';
-import { createMockDb } from '@/mocks/fixtures';
+import { createMockDb, mockCentralRequestProgress, type FixtureDb } from '@/mocks/fixtures';
+import { groupInLabStock } from '@/data-access/views-lm-movement';
 
 type ErrorBody = ApiError['error'];
 
@@ -764,6 +765,47 @@ export function createMockDataSource(
           unitsFlagged: s.lines.reduce((t, l) => t + l.quantityFlagged, 0),
           receiver: person(user(lab(s.toLabId)?.labAssociateId)),
         }));
+    },
+    async listCentralRequests(q) {
+      const requests = (db as Partial<FixtureDb>).centralRequests ?? [];
+      return requests
+        .filter((r) => (!q.state || r.state === q.state) && (!q.labId || r.labId === q.labId))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map((r) => mockCentralRequestProgress(db, r, shipmentSummary));
+    },
+    async getCentralRequest(id) {
+      const r = ((db as Partial<FixtureDb>).centralRequests ?? []).find((x) => x.id === id);
+      return r ? mockCentralRequestProgress(db, r, shipmentSummary) : null;
+    },
+    async listLabInLabStock(labId) {
+      return groupInLabStock(
+        db.allocations
+          .filter((a) => a.labId === labId && a.status === 'IN_LAB')
+          .map((a) => {
+            const it = item(a.itemId) as Item;
+            return {
+              allocationId: a.id,
+              version: a.version,
+              itemId: a.itemId,
+              itemName: it.name,
+              serialOrTag: it.serialOrTag,
+              unitCostPaise: it.unitCostPaise,
+              quantity: a.quantity,
+            };
+          }),
+      );
+    },
+    async countIncomingForCentral() {
+      return db.shipments.filter(
+        (s) =>
+          s.state === 'IN_TRANSIT' && (s.kind === 'LAB_HANDBACK' || s.kind === 'LAB_TO_CENTRAL'),
+      ).length;
+    },
+    async getShipmentHistory(id) {
+      return db.history
+        .filter((h) => h.shipmentId === id)
+        .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+        .map(historyView);
     },
     /* ===== end agent3-movement ===== */
 

@@ -28,6 +28,8 @@ import type {
   User,
 } from '@/contracts';
 import { at, istDate, istDateTime, mockId, type MockAlert, type MockDb } from '@/mocks/db';
+import type { ShipmentSummaryView } from '@/data-access/views';
+import { withProgress, type CentralRequestProgressView } from '@/data-access/views-lm-movement';
 
 /** Mock sign-in for the fictional Central Manager. Shown on the sign-in page in mock mode only. */
 export const MOCK_CM_EMAIL = 'anjali.menon@example.org';
@@ -182,7 +184,27 @@ const noShipLine = {
   flagPhotoId: null,
 } as const;
 
-export function createMockDb(now = Date.now()): MockDb {
+/** D-030: a Central Manager request to a campus (fixture shape; the seed inserts header and lines). */
+export interface MockCentralRequest {
+  id: UUID;
+  labId: UUID;
+  requestedById: UUID;
+  reason: string;
+  instructions: string | null;
+  state: 'WAITING' | 'ACTIONED';
+  shortfallNote: string | null;
+  actionedById: UUID | null;
+  actionedAt: string | null;
+  resultingShipmentId: UUID | null;
+  createdAt: string;
+  version: number;
+  lines: { itemId: UUID; quantity: number }[];
+}
+
+/** The fixture database: the mock tables plus D-030 Central Manager requests. */
+export type FixtureDb = MockDb & { centralRequests: MockCentralRequest[] };
+
+export function createMockDb(now = Date.now()): FixtureDb {
   const rand = prng(20261201);
   const int = (min: number, max: number) => min + Math.floor(rand() * (max - min + 1));
   /** hh:mm IST `daysAgo` days ago; never later than one minute before `now` (seed time). */
@@ -1481,6 +1503,181 @@ export function createMockDb(now = Date.now()): MockDb {
     }
   });
 
+  /* ---------- Central Manager requests to campuses (D-030) ----------
+   * Added after audits and day-end so every earlier fixture id stays the same. No photos are needed here.
+   */
+  const centralRequests: MockCentralRequest[] = [];
+  const crId = (k: number): UUID => `b3000000-0000-4000-8000-${k.toString(16).padStart(12, '0')}`;
+  const centralEvents = (
+    a: Allocation,
+    labIndex: number,
+    shipmentId: UUID,
+    preparedDaysAgo: number,
+    shippedDaysAgo: number | null,
+  ): Ev[] => {
+    const lab = labAt(labIndex);
+    const la = laAt(labIndex);
+    const evs: Ev[] = [
+      {
+        type: 'PREPARED_FOR_CENTRAL',
+        by: la.id,
+        from: 'IN_LAB',
+        to: 'RESERVED_FOR_TRANSFER',
+        fromResp: la.id,
+        toResp: la.id,
+        fromLab: lab.id,
+        toLab: null,
+        daysAgo: preparedDaysAgo,
+        hh: 15,
+        shipmentId,
+      },
+    ];
+    if (shippedDaysAgo !== null)
+      evs.push({
+        type: 'SHIPPED_TO_CENTRAL',
+        by: la.id,
+        from: 'RESERVED_FOR_TRANSFER',
+        to: 'IN_TRANSIT',
+        fromResp: la.id,
+        toResp: la.id,
+        fromLab: lab.id,
+        toLab: null,
+        daysAgo: shippedDaysAgo,
+        hh: 11,
+        shipmentId,
+      });
+    return evs;
+  };
+
+  // CR1: waiting — the Central Manager asks Hyderabad for 10 Ultrasonic sensors (Hyderabad holds 12 In lab).
+  centralRequests.push({
+    id: crId(1),
+    labId: labAt(HYD).id,
+    requestedById: cm.id,
+    reason: 'Restocking the Central Store for the new campus starter kits.',
+    instructions: 'Please test each sensor before packing.',
+    state: 'WAITING',
+    shortfallNote: null,
+    actionedById: null,
+    actionedAt: null,
+    resultingShipmentId: null,
+    createdAt: dt(0, 9, 15),
+    version: 1,
+    lines: [{ itemId: bulk(B.ultrasonic).id, quantity: 10 }],
+  });
+
+  // CR2: Bengaluru prepared 4 ESP32 boards yesterday (Reserved for transfer); waiting for its Lab Manager to ship.
+  {
+    const lab = labAt(BLR);
+    const la = laAt(BLR);
+    const a = addAlloc(
+      bulk(B.esp32),
+      {
+        ...base,
+        quantity: 4,
+        status: 'RESERVED_FOR_TRANSFER',
+        responsibleUserId: la.id,
+        labId: lab.id,
+      },
+      1,
+    );
+    const s = addShipment(
+      {
+        kind: 'LAB_TO_CENTRAL',
+        state: 'RESERVED',
+        fromLabId: lab.id,
+        toLabId: null,
+        createdById: la.id,
+        senderId: la.id,
+        transferRequestId: null,
+        note: null,
+        createdAt: dt(1, 15),
+        shippedAt: null,
+        completedAt: null,
+        version: 1,
+      },
+      [sentLine(a)],
+    );
+    a.shipmentId = s.id;
+    record(a, [...toLabEvents(a, BLR, 33), ...centralEvents(a, BLR, s.id, 1, null)]);
+    centralRequests.push({
+      id: crId(2),
+      labId: lab.id,
+      requestedById: cm.id,
+      reason: 'ESP32 boards for the Wi-Fi robotics pilot run from the Central Store.',
+      instructions: null,
+      state: 'ACTIONED',
+      shortfallNote: null,
+      actionedById: la.id,
+      actionedAt: dt(1, 15),
+      resultingShipmentId: s.id,
+      createdAt: dt(2, 10),
+      version: 2,
+      lines: [{ itemId: bulk(B.esp32).id, quantity: 4 }],
+    });
+  }
+
+  // CR3: Chennai was asked for 6 breadboards and 2 IMU sensors, prepared 4 + 2 ("Partly sent", with a note) and
+  // shipped them yesterday. In transit to the Central Store; the Chennai Lab Manager stays responsible.
+  {
+    const lab = labAt(CHN);
+    const la = laAt(CHN);
+    const breadboard = bulk(5);
+    const imu = bulk(B.imu);
+    const moving = (item: Item, quantity: number) =>
+      addAlloc(
+        item,
+        { ...base, quantity, status: 'IN_TRANSIT', responsibleUserId: la.id, labId: lab.id },
+        1,
+      );
+    const a1 = moving(breadboard, 4);
+    const a2 = moving(imu, 2);
+    const s = addShipment(
+      {
+        kind: 'LAB_TO_CENTRAL',
+        state: 'IN_TRANSIT',
+        fromLabId: lab.id,
+        toLabId: null,
+        createdById: la.id,
+        senderId: la.id,
+        transferRequestId: null,
+        note: null,
+        createdAt: dt(2, 15),
+        shippedAt: dt(1, 11),
+        completedAt: null,
+        version: 2,
+      },
+      [sentLine(a1), sentLine(a2)],
+    );
+    for (const a of [a1, a2]) {
+      a.shipmentId = s.id;
+      record(a, [...toLabEvents(a, CHN, 36), ...centralEvents(a, CHN, s.id, 2, 1)]);
+    }
+    centralRequests.push({
+      id: crId(3),
+      labId: lab.id,
+      requestedById: cm.id,
+      reason: 'Spare breadboards and IMU sensors for the Jaipur workshop kits.',
+      instructions: 'Send them in one box if you can.',
+      state: 'ACTIONED',
+      shortfallNote: "Two breadboards are in use for this week's line-follower workshop.",
+      actionedById: la.id,
+      actionedAt: dt(2, 15),
+      resultingShipmentId: s.id,
+      createdAt: dt(3, 11),
+      version: 2,
+      lines: [
+        { itemId: breadboard.id, quantity: 6 },
+        { itemId: imu.id, quantity: 2 },
+      ],
+    });
+  }
+  // The new allocations add to their items' totals; keep STOCK_CREATED equal to each item's total.
+  for (const h of creationLines) {
+    const item = db.items.find((i) => i.id === h.itemId) as Item;
+    h.quantity = item.totalQuantity;
+  }
+
   /* ---------- alerts for the Central Manager (§9) ---------- */
   const alert = (
     k: number,
@@ -1588,5 +1785,54 @@ export function createMockDb(now = Date.now()): MockDb {
       : []),
   );
 
-  return db;
+  return Object.assign(db, { centralRequests });
+}
+
+/** D-030 (tests only): a fixture Central Manager request with its progress, in the data-access view shape. */
+export function mockCentralRequestProgress(
+  db: MockDb,
+  r: MockCentralRequest,
+  summary: (s: Shipment) => ShipmentSummaryView,
+): CentralRequestProgressView {
+  const lab = db.labs.find((l) => l.id === r.labId) as Lab;
+  const ref = (id: UUID | null) => {
+    const u = id ? db.users.find((x) => x.id === id) : undefined;
+    return u ? { id: u.id, name: u.name } : null;
+  };
+  const s = db.shipments.find((x) => x.id === r.resultingShipmentId);
+  const lines = r.lines.map((x) => {
+    const it = db.items.find((i) => i.id === x.itemId) as Item;
+    return {
+      itemId: x.itemId,
+      itemName: it.name,
+      serialOrTag: it.serialOrTag,
+      quantity: x.quantity,
+    };
+  });
+  return withProgress(
+    {
+      id: r.id,
+      lab: { id: lab.id, name: lab.name, lifecycle: lab.lifecycle },
+      labManager: ref(lab.labAssociateId),
+      requestedBy: ref(r.requestedById) as { id: UUID; name: string },
+      actionedBy: ref(r.actionedById),
+      reason: r.reason,
+      instructions: r.instructions,
+      state: r.state,
+      shortfallNote: r.shortfallNote,
+      actionedAt: r.actionedAt,
+      resultingShipmentId: r.resultingShipmentId,
+      createdAt: r.createdAt,
+      version: r.version,
+      lines,
+      requestedUnits: lines.reduce((n, x) => n + x.quantity, 0),
+    },
+    s
+      ? {
+          ...summary(s),
+          unitsAccepted: s.lines.reduce((t, x) => t + x.quantityAccepted, 0),
+          unitsFlagged: s.lines.reduce((t, x) => t + x.quantityFlagged, 0),
+        }
+      : undefined,
+  );
 }

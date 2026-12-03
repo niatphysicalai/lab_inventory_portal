@@ -10,6 +10,8 @@ import {
   allocations,
   auditLines,
   audits,
+  centralRequestLines,
+  centralRequests,
   checklistItems,
   checklistVersions,
   dayEndRecords,
@@ -112,15 +114,40 @@ export async function seedDevelopmentData(
         })),
       );
     }
-    // shipments.transfer_request_id is DEFERRABLE, so shipments can go in before transfer requests.
+    // shipments.transfer_request_id and shipments.central_request_id are DEFERRABLE, so shipments can go in
+    // before the requests that point back at them (D-030: a LAB_TO_CENTRAL shipment must name its request).
+    const centralRequestOf = new Map(
+      f.centralRequests
+        .filter((r) => r.resultingShipmentId)
+        .map((r) => [r.resultingShipmentId as string, r.id]),
+    );
     await tx.insert(shipments).values(
       f.shipments.map(withoutLines).map((s) => ({
         ...s,
+        centralRequestId: centralRequestOf.get(s.id) ?? null,
         createdAt: dd(s.createdAt),
         shippedAt: d(s.shippedAt),
         completedAt: d(s.completedAt),
       })),
     );
+    if (f.centralRequests.length) {
+      await tx.insert(centralRequests).values(
+        f.centralRequests.map(withoutLines).map((r) => ({
+          ...r,
+          createdAt: dd(r.createdAt),
+          actionedAt: d(r.actionedAt),
+        })),
+      );
+      await tx.insert(centralRequestLines).values(
+        f.centralRequests.flatMap((r) =>
+          r.lines.map((l) => ({
+            centralRequestId: r.id,
+            itemId: l.itemId,
+            quantity: l.quantity,
+          })),
+        ),
+      );
+    }
     await tx.insert(transferRequests).values(
       f.transferRequests.map(withoutLines).map((r) => ({
         ...r,

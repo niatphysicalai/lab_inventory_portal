@@ -111,6 +111,22 @@ export interface CentralManagerReads {
   listInLabHolders(itemIds: UUID[]): Promise<InLabHolderView[]>;
   /** D-029: Central Store shipments and transfers with accepted / flagged counts (no hand-backs). */
   listMovements(query: MovementQuery): Promise<MovementView[]>;
+  /** D-030: the Central Manager's requests to campuses with their progress (newest first). */
+  listCentralRequests(query: {
+    state?: 'WAITING' | 'ACTIONED';
+    labId?: UUID;
+  }): Promise<import('@/data-access/views-lm-movement').CentralRequestProgressView[]>;
+  getCentralRequest(
+    id: UUID,
+  ): Promise<import('@/data-access/views-lm-movement').CentralRequestProgressView | null>;
+  /** D-030: a campus's In lab stock grouped by product (read-only; reserves nothing). */
+  listLabInLabStock(
+    labId: UUID,
+  ): Promise<import('@/data-access/views-lm-movement').InLabStockGroupView[]>;
+  /** D-030: In transit shipments waiting in Incoming (closing hand-backs + campus shipments to the Central Store). */
+  countIncomingForCentral(): Promise<number>;
+  /** Permanent history lines of one shipment (newest first). */
+  getShipmentHistory(id: UUID): Promise<HistoryLineView[]>;
   /* ===== end agent3-movement ===== */
 
   /* ===== reads: agent4-audits-day-end (only this agent edits between these markers) ===== */

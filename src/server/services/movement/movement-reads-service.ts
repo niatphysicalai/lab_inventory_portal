@@ -12,10 +12,15 @@ import type { AuthContext } from '@/contracts/auth/context';
 import { Uuid } from '@/contracts/api/common';
 import {
   centralAvailabilityByItem,
+  countIncomingForCentral,
   inLabHoldersByItem,
   listShipmentSummaries,
+  requestCatalogue,
+  shipmentHistory,
   type ShipmentFilter,
 } from '@/server/repositories/read';
+import { shipmentsRepository } from '@/server/repositories';
+import { lineView } from '@/server/services/stock/stock-service';
 import { actorOf, requirePermission, type ServiceDeps } from '@/server/services/shared/context';
 import { parseInput } from '@/server/services/shared/mappers';
 import { shipmentSummaryView } from '@/server/services/movement/shipments-service';
@@ -63,5 +68,56 @@ export const movementReadsService = {
       pageSize: MOVEMENT_LIMIT,
     });
     return rows.map(shipmentSummaryView);
+  },
+
+  /**
+   * D-030: the LAB_TO_CENTRAL shipments that fulfil Central Manager requests (by shipment id). A Lab Manager sees
+   * only shipments from their own campus.
+   */
+  async centralRequestShipments(deps: ServiceDeps, ctx: AuthContext, ids: unknown) {
+    requirePermission(ctx, 'centralRequest.read');
+    const wanted = unique(parseInput(ItemIds, ids ?? []));
+    if (!wanted.length) return [];
+    const actor = actorOf(ctx);
+    const filter: ShipmentFilter = { kind: 'LAB_TO_CENTRAL', ids: wanted };
+    if (actor.labIds !== 'ALL') {
+      const own = actor.labIds[0];
+      if (!own) return [];
+      filter.labId = own;
+      filter.direction = 'OUTGOING';
+    }
+    const { rows } = await listShipmentSummaries(deps.db, filter, {
+      page: 1,
+      pageSize: MOVEMENT_LIMIT,
+    });
+    return rows.map(shipmentSummaryView);
+  },
+
+  /**
+   * D-030: shipments waiting for the Central Manager in Incoming — closing hand-backs AND campus shipments to the
+   * Central Store (LAB_TO_CENTRAL), In transit. The sidebar Incoming count should use this.
+   */
+  async incomingForCentralCount(deps: ServiceDeps, ctx: AuthContext): Promise<number> {
+    requirePermission(ctx, 'handback.receive');
+    return countIncomingForCentral(deps.db);
+  },
+
+  /** Permanent history lines of one shipment, for people who can see that shipment (lab scope). */
+  async shipmentHistory(deps: ServiceDeps, ctx: AuthContext, shipmentId: string) {
+    requirePermission(ctx, 'shipment.read');
+    if (!Uuid.safeParse(shipmentId).success) return [];
+    const found = await shipmentsRepository.findById(deps.db, shipmentId);
+    if (!found) return [];
+    const actor = actorOf(ctx);
+    const { fromLabId, toLabId } = found.shipment;
+    if (actor.labIds !== 'ALL' && !actor.labIds.some((l) => l === fromLabId || l === toLabId))
+      return [];
+    return (await shipmentHistory(deps.db, shipmentId)).map(lineView);
+  },
+
+  /** FR-10: item names a Lab Manager can ask for (bulk items carry their id; serialized products by name). */
+  async requestCatalogue(deps: ServiceDeps, ctx: AuthContext) {
+    requirePermission(ctx, 'transferRequest.create');
+    return requestCatalogue(deps.db);
   },
 };

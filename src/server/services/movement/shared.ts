@@ -43,7 +43,10 @@ export function assertDistinctPicks(picks: readonly Pick[]) {
 export async function moveIntoShipment(
   tx: DbExecutor,
   args: {
-    action: Extract<TransitionAction, 'SHIP_TO_LAB' | 'START_TRANSFER' | 'SHIP_HANDBACK'>;
+    action: Extract<
+      TransitionAction,
+      'SHIP_TO_LAB' | 'START_TRANSFER' | 'SHIP_HANDBACK' | 'PREPARE_FOR_CENTRAL'
+    >;
     actor: Actor;
     shipment: ShipmentRow;
     picks: readonly Pick[];

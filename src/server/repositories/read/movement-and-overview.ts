@@ -7,6 +7,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import type {
   AuditGroup,
   AuditMark,
+  CentralRequestState,
   LabLifecycle,
   ProblemSource,
   ShipmentKind,
@@ -18,8 +19,11 @@ import {
   allocations,
   auditLines,
   audits,
+  centralRequestLines,
+  centralRequests,
   checklistVersions,
   dayEndRecords,
+  historyLines,
   items,
   labs,
   problems,
@@ -66,6 +70,8 @@ export interface ShipmentSummaryRecord {
   toLab: Ref | null;
   sender: Ref;
   transferRequestId: string | null;
+  /** D-030: the Central Manager request a LAB_TO_CENTRAL shipment fulfils. */
+  centralRequestId: string | null;
   note: string | null;
   createdById: string;
   lineCount: number;
@@ -159,6 +165,7 @@ export async function listShipmentSummaries(
       toLab: r.s.toLabId ? { id: r.s.toLabId, name: r.toName! } : null,
       sender: { id: r.s.senderId, name: r.senderName },
       transferRequestId: r.s.transferRequestId,
+      centralRequestId: r.s.centralRequestId,
       note: r.s.note,
       createdById: r.s.createdById,
       lineCount: r.lineCount,
@@ -529,4 +536,221 @@ export async function alertsFor(db: DbExecutor, recipientId: string, limit: numb
     .where(eq(alerts.recipientId, recipientId))
     .orderBy(desc(alerts.createdAt), desc(alerts.id))
     .limit(limit);
+}
+
+/* ---------------- Central Manager requests to campuses (D-030) ---------------- */
+
+export interface CentralRequestRecord {
+  id: string;
+  lab: Ref & { lifecycle: LabLifecycle };
+  /** The campus's current Lab Manager (who prepares), if any. */
+  labManager: Ref | null;
+  requestedBy: Ref;
+  actionedBy: Ref | null;
+  reason: string;
+  instructions: string | null;
+  state: CentralRequestState;
+  shortfallNote: string | null;
+  actionedAt: Date | null;
+  resultingShipmentId: string | null;
+  createdAt: Date;
+  version: number;
+  lines: {
+    itemId: string;
+    itemName: string;
+    serialOrTag: string | null;
+    quantity: number;
+  }[];
+}
+
+export async function listCentralRequests(
+  db: DbExecutor,
+  f: { labId?: string; state?: CentralRequestState; id?: string },
+  p: { page: number; pageSize: number },
+): Promise<{ rows: CentralRequestRecord[]; total: number }> {
+  const requester = alias(users, 'cr_requester');
+  const actioner = alias(users, 'cr_actioner');
+  const manager = alias(users, 'cr_manager');
+  const rows = await db
+    .select({
+      r: centralRequests,
+      labName: labs.name,
+      lifecycle: labs.lifecycle,
+      managerId: manager.id,
+      managerName: manager.name,
+      requesterName: requester.name,
+      actionerName: actioner.name,
+      total: sql<number>`count(*) over ()`.mapWith(Number),
+    })
+    .from(centralRequests)
+    .innerJoin(labs, eq(labs.id, centralRequests.labId))
+    .leftJoin(manager, eq(manager.id, labs.labAssociateId))
+    .innerJoin(requester, eq(requester.id, centralRequests.requestedById))
+    .leftJoin(actioner, eq(actioner.id, centralRequests.actionedById))
+    .where(
+      and_([
+        f.id ? eq(centralRequests.id, f.id) : undefined,
+        f.labId ? eq(centralRequests.labId, f.labId) : undefined,
+        f.state ? eq(centralRequests.state, f.state) : undefined,
+      ]),
+    )
+    .orderBy(desc(centralRequests.createdAt), desc(centralRequests.id))
+    .limit(page(p).limit)
+    .offset(page(p).offset);
+  const ids = rows.map((r) => r.r.id);
+  const lines = ids.length
+    ? await db
+        .select({
+          requestId: centralRequestLines.centralRequestId,
+          itemId: centralRequestLines.itemId,
+          itemName: items.name,
+          serialOrTag: items.serialOrTag,
+          quantity: centralRequestLines.quantity,
+        })
+        .from(centralRequestLines)
+        .innerJoin(items, eq(items.id, centralRequestLines.itemId))
+        .where(inArray(centralRequestLines.centralRequestId, ids))
+        .orderBy(asc(items.name), asc(centralRequestLines.id))
+    : [];
+  return {
+    total: rows[0]?.total ?? 0,
+    rows: rows.map((x) => ({
+      id: x.r.id,
+      lab: { id: x.r.labId, name: x.labName, lifecycle: x.lifecycle },
+      labManager: x.managerId && x.managerName ? { id: x.managerId, name: x.managerName } : null,
+      requestedBy: { id: x.r.requestedById, name: x.requesterName },
+      actionedBy:
+        x.r.actionedById && x.actionerName ? { id: x.r.actionedById, name: x.actionerName } : null,
+      reason: x.r.reason,
+      instructions: x.r.instructions,
+      state: x.r.state,
+      shortfallNote: x.r.shortfallNote,
+      actionedAt: x.r.actionedAt,
+      resultingShipmentId: x.r.resultingShipmentId,
+      createdAt: x.r.createdAt,
+      version: x.r.version,
+      lines: lines
+        .filter((l) => l.requestId === x.r.id)
+        .map(({ itemId, itemName, serialOrTag, quantity }) => ({
+          itemId,
+          itemName,
+          serialOrTag,
+          quantity,
+        })),
+    })),
+  };
+}
+
+export interface InLabAllocationRecord {
+  allocationId: string;
+  version: number;
+  itemId: string;
+  itemName: string;
+  serialOrTag: string | null;
+  unitCostPaise: number;
+  quantity: number;
+}
+
+/**
+ * Stock In lab at one campus (never student-held, reserved or moving stock), one row per allocation.
+ * Optionally only for some items (a Central Manager request's lines).
+ */
+export async function inLabAllocationsAtLab(
+  db: DbExecutor,
+  labId: string,
+  itemIds?: readonly string[],
+): Promise<InLabAllocationRecord[]> {
+  if (itemIds && !itemIds.length) return [];
+  const rows = await db
+    .select({
+      allocationId: allocations.id,
+      version: allocations.version,
+      itemId: allocations.itemId,
+      itemName: items.name,
+      serialOrTag: items.serialOrTag,
+      unitCostPaise: items.unitCostPaise,
+      quantity: allocations.quantity,
+    })
+    .from(allocations)
+    .innerJoin(items, eq(items.id, allocations.itemId))
+    .where(
+      and_([
+        eq(allocations.labId, labId),
+        eq(allocations.status, 'IN_LAB'),
+        itemIds ? inArray(allocations.itemId, [...itemIds]) : undefined,
+      ]),
+    )
+    .orderBy(asc(items.name), asc(items.serialOrTag), asc(allocations.id));
+  return rows;
+}
+
+/** Items a Lab Manager can ask for (FR-10): every item name in the catalogue, bulk items with their id. */
+export async function requestCatalogue(
+  db: DbExecutor,
+): Promise<{ itemId: string | null; name: string; serialized: boolean }[]> {
+  const rows = await db
+    .select({ id: items.id, name: items.name, serialOrTag: items.serialOrTag })
+    .from(items)
+    .orderBy(asc(items.name), asc(items.id));
+  const byName = new Map<string, { itemId: string | null; name: string; serialized: boolean }>();
+  for (const r of rows) {
+    const k = r.name.trim().toLowerCase();
+    const existing = byName.get(k);
+    if (!existing)
+      byName.set(k, {
+        itemId: r.serialOrTag ? null : r.id,
+        name: r.name,
+        serialized: !!r.serialOrTag,
+      });
+    else if (existing.itemId && existing.itemId !== r.id) existing.itemId = null;
+  }
+  return [...byName.values()];
+}
+
+/** Shipments waiting for the Central Manager in Incoming: hand-backs and campus shipments to the Central Store. */
+export async function countIncomingForCentral(db: DbExecutor): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)`.mapWith(Number) })
+    .from(shipments)
+    .where(
+      and(
+        eq(shipments.state, 'IN_TRANSIT'),
+        inArray(shipments.kind, ['LAB_HANDBACK', 'LAB_TO_CENTRAL']),
+      ),
+    );
+  return row?.n ?? 0;
+}
+
+/** Permanent history lines of one shipment (newest first), with people's names. Read-only. */
+export async function shipmentHistory(db: DbExecutor, shipmentId: string, limit = 500) {
+  const actor = alias(users, 'sh_actor');
+  const fromR = alias(users, 'sh_from');
+  const toR = alias(users, 'sh_to');
+  const rows = await db
+    .select({
+      line: historyLines,
+      itemName: items.name,
+      actorName: actor.name,
+      fromName: fromR.name,
+      toName: toR.name,
+    })
+    .from(historyLines)
+    .innerJoin(items, eq(items.id, historyLines.itemId))
+    .innerJoin(actor, eq(actor.id, historyLines.actorId))
+    .leftJoin(fromR, eq(fromR.id, historyLines.fromResponsibleId))
+    .leftJoin(toR, eq(toR.id, historyLines.toResponsibleId))
+    .where(eq(historyLines.shipmentId, shipmentId))
+    .orderBy(desc(historyLines.occurredAt), desc(historyLines.id))
+    .limit(limit);
+  return rows.map(({ line, itemName, actorName, fromName, toName }) => ({
+    ...line,
+    itemName,
+    actor: { id: line.actorId, name: actorName },
+    ...(line.fromResponsibleId && fromName
+      ? { fromResponsible: { id: line.fromResponsibleId, name: fromName } }
+      : {}),
+    ...(line.toResponsibleId && toName
+      ? { toResponsible: { id: line.toResponsibleId, name: toName } }
+      : {}),
+  }));
 }

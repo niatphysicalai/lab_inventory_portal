@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Truck } from 'lucide-react';
+import { ArrowLeftRight, Building2, Truck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getDataSource } from '@/data-access/server';
@@ -16,6 +16,10 @@ import {
   kindOf,
   type KindFilter,
 } from '@/app/(cm)/cm/requests/movement-parts';
+import {
+  CampusRequestProgress,
+  requestItemsText,
+} from '@/app/(cm)/cm/requests/campus/campus-parts';
 import { Badge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -25,7 +29,7 @@ import { Tabs } from '@/components/ui/Tabs';
 
 export const metadata: Metadata = { title: 'Requests' };
 
-const TABS = ['waiting', 'decided', 'movements'] as const;
+const TABS = ['waiting', 'decided', 'movements', 'campus'] as const;
 type Tab = (typeof TABS)[number];
 
 const href = (tab: Tab, kind: KindFilter) => {
@@ -56,10 +60,12 @@ export default async function RequestsPage({
   const kind: KindFilter = k === 'central' || k === 'transfer' ? k : 'all';
   const data = getDataSource();
 
-  const [waiting, open] = await Promise.all([
+  const [waiting, open, campusRequests] = await Promise.all([
     data.listTransferRequests({ state: 'WAITING', page: 1, pageSize: 100 }),
     data.listMovements({ open: true }),
+    data.listCentralRequests({}),
   ]);
+  const campusOpen = campusRequests.filter((r) => r.stage !== 'RECEIVED').length;
 
   let body: React.ReactNode;
   if (tab === 'waiting') {
@@ -241,6 +247,57 @@ export default async function RequestsPage({
         )}
       </>
     );
+  } else if (tab === 'campus') {
+    body = campusRequests.length ? (
+      <>
+        <Table caption="Your requests to campuses">
+          <thead>
+            <tr>
+              <Th>Campus</Th>
+              <Th>Items asked for</Th>
+              <Th>Reason</Th>
+              <Th>Where it is</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {campusRequests.map((r) => (
+              <Tr key={r.id}>
+                <Td className="align-top">
+                  <Link
+                    href={`/cm/requests/campus/${r.id}`}
+                    className="text-accent hover:underline"
+                  >
+                    {r.lab.name}
+                  </Link>
+                  <Sub>{r.labManager?.name ?? 'No Lab Manager'}</Sub>
+                  <Sub>Asked {formatDate(r.createdAt)}</Sub>
+                </Td>
+                <Td className="max-w-[260px] align-top">
+                  {requestItemsText(r)}
+                  {r.shipment && r.shipment.units !== r.requestedUnits ? (
+                    <Sub>
+                      {formatCount(r.shipment.units)} of {formatCount(r.requestedUnits)} sent
+                    </Sub>
+                  ) : null}
+                </Td>
+                <Td className="max-w-[220px] align-top break-words text-ink-2">{r.reason}</Td>
+                <Td className="max-w-[300px] align-top">
+                  <CampusRequestProgress r={r} />
+                </Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+        <p className="mt-2 text-sm text-ink-3">
+          Asking moves nothing. The campus Lab Manager prepares and ships the items and stays
+          responsible until you accept them in Incoming.
+        </p>
+      </>
+    ) : (
+      <EmptyState icon={Building2} title="You haven't asked any campus for items">
+        Ask a campus when the Central Store needs items back from it.
+      </EmptyState>
+    );
   } else {
     const counts = {
       all: open.length,
@@ -320,11 +377,17 @@ export default async function RequestsPage({
     <>
       <PageHeader
         title="Requests"
-        description="Requests from Lab Managers, and items moving to campuses."
+        description="Requests from Lab Managers, items moving to campuses, and your requests to campuses."
         actions={
-          <LinkButton variant="primary" href="/cm/send">
-            Send to lab
-          </LinkButton>
+          tab === 'campus' ? (
+            <LinkButton variant="primary" href="/cm/requests/campus/new">
+              Ask a campus for items
+            </LinkButton>
+          ) : (
+            <LinkButton variant="primary" href="/cm/send">
+              Send to lab
+            </LinkButton>
+          )
         }
       />
       <Tabs
@@ -348,6 +411,15 @@ export default async function RequestsPage({
               </>
             ),
             href: '/cm/requests?tab=movements',
+          },
+          {
+            key: 'campus',
+            label: (
+              <>
+                Requests to campuses <Badge>{formatCount(campusOpen)}</Badge>
+              </>
+            ),
+            href: '/cm/requests?tab=campus',
           },
         ]}
       />
