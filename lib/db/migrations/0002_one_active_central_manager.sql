@@ -1,1 +1,0 @@
-CREATE UNIQUE INDEX "users_one_active_central_manager" ON "users" USING btree ("role") WHERE "users"."role" = 'CENTRAL_MANAGER' and "users"."status" = 'ACTIVE';

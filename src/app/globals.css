@@ -1,0 +1,123 @@
+@import 'tailwindcss';
+
+/*
+ * NxtWave Robotics Lab Portal — Master Design Tokens
+ * Brand palette derived from official NxtWave logo (#02294A Deep Navy + #036DC7 Brand Blue).
+ * Calibrated for WCAG AA+ contrast and dense enterprise operational interfaces (UI/UX Pro Max).
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-canvas: #f6f8fb;
+  --color-surface: #ffffff;
+  --color-subtle: #f1f4f8;
+  --color-selected: #e6eef7;
+  --color-brand-surface: #f4f8fc;
+  --color-line: #dfe5ee;
+  --color-line-strong: #94a3b8;
+
+  --color-brand-navy: #02294a;
+  --color-ink: #0f172a;
+  --color-ink-2: #475569;
+  --color-ink-3: #64748b;
+  --color-ink-disabled: #94a3b8;
+
+  --color-accent: #035ca8;
+  --color-accent-hover: #024a87;
+  --color-accent-bright: #036dc7;
+  --color-accent-subtle: #ebf4fc;
+  --color-accent-line: #bbd8f2;
+  --color-scrim: rgb(2 41 74 / 0.42);
+
+  /* Semantic status palette — strictly separated from brand accent */
+  --color-neutral-fg: #334155;
+  --color-neutral-bg: #f1f5f9;
+  --color-neutral-line: #cbd5e1;
+  --color-success-fg: #116236;
+  --color-success-bg: #e8f6ee;
+  --color-success-line: #b2dfc5;
+  --color-info-fg: #035ca8;
+  --color-info-bg: #ebf4fc;
+  --color-info-line: #bbd8f2;
+  --color-warning-fg: #8a4b00;
+  --color-warning-bg: #fef5e7;
+  --color-warning-line: #f3d299;
+  --color-reserved-fg: #5b32a8;
+  --color-reserved-bg: #f3eefc;
+  --color-reserved-line: #d5c4f2;
+  --color-danger-fg: #a61b1b;
+  --color-danger-bg: #fdf0f0;
+  --color-danger-line: #f3c1c1;
+  --color-danger-solid: #b42318;
+
+  --font-sans: var(--font-inter), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-lg: 16px;
+  --text-lg--line-height: 22px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --shadow-xs: 0 1px 2px rgb(2 41 74 / 0.05);
+  --shadow-card: 0 1px 2px rgb(2 41 74 / 0.04), 0 1px 3px rgb(2 41 74 / 0.03);
+  --shadow-overlay: 0 10px 28px rgb(2 41 74 / 0.14), 0 2px 6px rgb(2 41 74 / 0.06);
+
+  --animate-drawer-in: drawer-in 160ms cubic-bezier(0.2, 0, 0, 1);
+  @keyframes drawer-in {
+    from {
+      transform: translateX(24px);
+      opacity: 0.6;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    /* Desktop browser product (PRD §1, §11): adapts cleanly down to 768px windows without horizontal page overflow. */
+    min-width: 768px;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-feature-settings: 'cv11' 1;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent-bright);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: var(--color-scrim);
+  }
+  dialog[data-variant='drawer']::backdrop {
+    background: rgb(2 41 74 / 0.28);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    transition-duration: 0ms !important;
+  }
+}

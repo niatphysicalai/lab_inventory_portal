@@ -1,57 +1,53 @@
-# See https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+# Dependencies
+node_modules/
+.pnpm-store/
 
-# compiled output
-dist
-tmp
-out-tsc
+# Next.js / build output
+.next/
+out/
+build/
+dist/
 *.tsbuildinfo
-.expo
-.expo-shared
-.next
-.turbo
-.svelte-kit
-.nuxt
-.output
-.vercel
+next-env.d.ts
 
-# dependencies
-node_modules
+# Environment & secrets — NEVER commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
 
-# IDEs and editors
-/.idea
-.project
-.classpath
-.c9/
-*.launch
-.settings/
-*.sublime-workspace
+# Local uploads / photo storage during development
+/uploads/
+/storage/
+/tmp/
 
-# IDE - VSCode
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
+# Testing
+coverage/
+playwright-report/
+test-results/
 
-# misc
-/.sass-cache
-/connect.lock
-/coverage
-/libpeerconnection.log
-npm-debug.log
-yarn-error.log
-testem.log
-/typings
+# Logs
+*.log
+npm-debug.log*
 
-# System Files
+# OS / editor
 .DS_Store
 Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 
-.cursor/rules/nx-rules.mdc
-.github/instructions/nx.instructions.md
+# Claude Code local-only settings
+.claude/settings.local.json
 
-# Replit
+# Replit local state
 .cache/
-.local/
-/generated-artifacts/
-/.data/
+.upm/
+
+# Database backups (contain personal data) — never commit
+*.dump
+*.sql.gz
+
+# Claude Code agent worktrees
+.claude/worktrees/
