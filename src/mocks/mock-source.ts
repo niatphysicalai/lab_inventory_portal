@@ -602,26 +602,11 @@ export function createMockDataSource(
     async getDashboard() {
       return {
         today: today(),
-        overview: { requestsWaiting: 0, incoming: 0, problems: 0 },
+        overview: { requestsWaiting: 0, campusRequests: 0 },
         transferRequests: { total: 0, items: [] },
         stockRequests: { total: 0, items: [] },
-        incoming: { total: 0, items: [] },
-        problems: { total: 0, items: [] },
-        yesterday: {
-          day: today(),
-          counts: {
-            sentToCampuses: 0,
-            receivedBack: 0,
-            transfersInitiated: 0,
-            itemsAccepted: 0,
-            itemsFlagged: 0,
-            corrections: 0,
-          },
-          entries: [],
-          isEmpty: true,
-        },
+        campusRequests: { total: 0, items: [] },
         labOperations: { today: today(), closing: [], notClosedToday: [], activeLabs: 0 },
-        recent: [],
       };
     },
     async getNavCounts() {

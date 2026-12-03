@@ -2,6 +2,7 @@ import { homePathFor } from '@/contracts/auth/home-path';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getPageAccess } from '@/data-access/server';
+import { BrandMark } from '@/components/brand/BrandMark';
 import { Banner } from '@/components/ui/Banner';
 import { SignInForm } from '@/app/(public)/sign-in/SignInForm';
 import { ChangePasswordForm } from '@/app/(public)/sign-in/ChangePasswordForm';
@@ -27,15 +28,7 @@ export default async function SignInPage({
     <div className="flex min-h-dvh flex-col">
       <main className="grid flex-1 place-items-center p-6">
         <div className="w-[400px] rounded-md border border-line bg-surface p-8">
-          <p className="mb-6 flex items-center gap-2 font-semibold">
-            <span
-              aria-hidden
-              className="grid size-5 place-items-center rounded-sm border-[1.5px] border-ink text-[11px]"
-            >
-              L
-            </span>
-            NxtWave Lab Portal
-          </p>
+          <BrandMark className="mb-6" />
           {mustChange ? (
             <>
               <h1 className="mb-2 text-2xl font-semibold">Set a new password</h1>

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { labs } from '@/server/db/schema';
+import { centralRequestLines, centralRequests, labs, shipments } from '@/server/db/schema';
 import { checklistsRepository, dayEndRepository } from '@/server/repositories';
 import {
   handbacksService,
@@ -8,7 +8,7 @@ import {
   shipmentsService,
   transfersService,
 } from '@/server/services';
-import { dashboardService, istDayRange } from '@/server/services/overview/dashboard-service';
+import { dashboardService } from '@/server/services/overview/dashboard-service';
 import { createStock, key, ok, setup, type Env } from './helpers';
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -21,29 +21,47 @@ afterEach(async () => {
   await env.close();
 }, 60_000);
 
-/** Sends `quantity` of a fresh item from the Central Store to a lab at instant `at`. */
-async function sendTo(labId: string, name: string, quantity: number, at: Date) {
-  env.setNow(at);
-  const { allocation } = await createStock(env, name, quantity);
-  return ok(
-    await shipmentsService.create(
-      env.deps,
-      env.ctx.cm,
-      { toLabId: labId, lines: [{ allocationId: allocation.id, expectedVersion: 1, quantity }] },
-      key(),
-    ),
-  );
-}
-
 const NOW = new Date('2026-12-02T06:30:00.000Z'); // 12:00 IST on 2 Dec
 
-describe('IST day window', () => {
-  it('covers 00:00 IST to the next 00:00 IST', () => {
-    const { from, to } = istDayRange('2026-12-01');
-    expect(from.toISOString()).toBe('2026-11-30T18:30:00.000Z');
-    expect(to.toISOString()).toBe('2026-12-01T18:30:00.000Z');
+/** Inserts an ACTIONED request to Lab A with a LAB_TO_CENTRAL shipment in the given state (test fixture). */
+async function insertCampusRequest(
+  itemId: string,
+  quantity: number,
+  state: 'RESERVED' | 'IN_TRANSIT',
+  shortfallNote?: string,
+) {
+  return env.db.transaction(async (tx) => {
+    const [req] = await tx
+      .insert(centralRequests)
+      .values({ labId: env.people.labA.id, requestedById: env.people.cm.id, reason: 'Needed' })
+      .returning();
+    await tx.insert(centralRequestLines).values({ centralRequestId: req!.id, itemId, quantity });
+    const [ship] = await tx
+      .insert(shipments)
+      .values({
+        kind: 'LAB_TO_CENTRAL',
+        state,
+        fromLabId: env.people.labA.id,
+        createdById: env.people.la.id,
+        senderId: env.people.la.id,
+        centralRequestId: req!.id,
+        shippedAt: state === 'IN_TRANSIT' ? NOW : null,
+      })
+      .returning();
+    await tx
+      .update(centralRequests)
+      .set({
+        state: 'ACTIONED',
+        version: 2,
+        actionedById: env.people.la.id,
+        actionedAt: NOW,
+        resultingShipmentId: ship!.id,
+        shortfallNote: shortfallNote ?? null,
+      })
+      .where(eq(centralRequests.id, req!.id));
+    return { requestId: req!.id, shipmentId: ship!.id };
   });
-});
+}
 
 describe('Home dashboard reads (D-029)', () => {
   it('is for the Central Manager only', async () => {
@@ -58,77 +76,20 @@ describe('Home dashboard reads (D-029)', () => {
   it('shows empty states when nothing has happened', async () => {
     const d = await dashboardService.dashboard(env.deps, env.ctx.cm);
     expect(d.today).toBe('2026-12-02');
-    expect(d.yesterday).toMatchObject({ day: '2026-12-01', isEmpty: true, entries: [] });
-    expect(d.yesterday.counts).toEqual({
-      sentToCampuses: 0,
-      receivedBack: 0,
-      transfersInitiated: 0,
-      itemsAccepted: 0,
-      itemsFlagged: 0,
-      corrections: 0,
-    });
     expect(d.transferRequests).toEqual({ total: 0, items: [] });
     expect(d.stockRequests).toEqual({ total: 0, items: [] });
-    expect(d.incoming).toEqual({ total: 0, items: [] });
-    expect(d.problems).toEqual({ total: 0, items: [] });
-    expect(d.recent).toEqual([]);
+    expect(d.campusRequests).toEqual({ total: 0, items: [] });
+    // Removed from Home (D-030 section 2): no activity feed, incoming or problems lists.
+    expect(d).not.toHaveProperty('recent');
+    expect(d).not.toHaveProperty('incoming');
+    expect(d).not.toHaveProperty('problems');
+    expect(d).not.toHaveProperty('yesterday');
     expect(d.labOperations.closing).toEqual([]);
     expect(await dashboardService.navCounts(env.deps, env.ctx.cm)).toEqual({
       incoming: 0,
       requests: 0,
       problems: 0,
     });
-  });
-
-  it('yesterday uses the IST calendar day, including both boundaries, and tells You from others apart', async () => {
-    // 23:59:59 IST on 30 Nov: before the window.
-    await sendTo(env.people.labA.id, 'Too early', 9, new Date('2026-11-30T18:29:59.000Z'));
-    // 00:00:00 IST on 1 Dec: first moment of yesterday.
-    const s1 = await sendTo(
-      env.people.labA.id,
-      'Arduino Uno R4',
-      20,
-      new Date('2026-11-30T18:30:00.000Z'),
-    );
-    // The Lab Associate accepts it during yesterday.
-    env.setNow(new Date('2026-12-01T04:00:00.000Z'));
-    ok(
-      await shipmentsService.receive(
-        env.deps,
-        env.ctx.la,
-        s1.id,
-        {
-          expectedVersion: 1,
-          lines: [{ shipmentLineId: s1.lines[0]!.id, quantityAccepted: 20, quantityFlagged: 0 }],
-        },
-        key(),
-      ),
-    );
-    // 23:59:59 IST on 1 Dec: last moment of yesterday.
-    await sendTo(env.people.labB.id, 'Sensor', 2, new Date('2026-12-01T18:29:59.000Z'));
-    // 00:00:00 IST on 2 Dec: today, excluded.
-    await sendTo(env.people.labB.id, 'Too late', 7, new Date('2026-12-01T18:30:00.000Z'));
-    env.setNow(NOW);
-
-    const d = await dashboardService.dashboard(env.deps, env.ctx.cm);
-    expect(d.yesterday.isEmpty).toBe(false);
-    expect(d.yesterday.counts.sentToCampuses).toBe(22);
-    const texts = d.yesterday.entries.map((e) => e.text);
-    expect(texts).toContain('Sent 20 × Arduino Uno R4 to Lab A');
-    expect(texts).toContain('Sent 2 × Sensor to Lab B');
-    expect(texts.join('|')).not.toContain('Too early');
-    expect(texts.join('|')).not.toContain('Too late');
-    expect(d.yesterday.entries.find((e) => e.text.startsWith('Sent 20'))).toMatchObject({
-      byYou: true,
-      kind: 'SENT',
-    });
-    expect(d.yesterday.entries.find((e) => e.text.includes('accepted'))).toMatchObject({
-      byYou: false,
-      actorName: 'Test LA A',
-    });
-    // Recent activity is real wording, never a vague placeholder or an internal note.
-    expect(d.recent.length).toBeGreaterThan(0);
-    for (const e of d.recent) expect(e.text).not.toMatch(/something changed/i);
   });
 
   it('splits waiting requests with the shared classification and counts match the sidebar', async () => {
@@ -178,7 +139,7 @@ describe('Home dashboard reads (D-029)', () => {
     expect(d.overview.requestsWaiting).toBe(nav.requests);
   });
 
-  it('counts open problem records (not units) and hand-backs in transit', async () => {
+  it('counts open problem records (not units) and hand-backs in transit (Incoming badge)', async () => {
     const { allocation } = await createStock(env, 'Sensor', 5);
     const s = ok(
       await shipmentsService.create(
@@ -211,16 +172,7 @@ describe('Home dashboard reads (D-029)', () => {
         key(),
       ),
     );
-    const d = await dashboardService.dashboard(env.deps, env.ctx.cm);
-    // One flagged line of 2 units is one open problem record.
-    expect(d.problems.total).toBe(1);
-    expect(d.problems.items[0]).toMatchObject({
-      sourceLabel: 'Flagged on receipt',
-      quantity: 2,
-      lab: { name: 'Lab A' },
-    });
-    expect(d.yesterday.counts.itemsFlagged).toBe(0); // happened today, not yesterday
-    expect(d.recent.map((e) => e.text)).toContain('Flagged 2 × Sensor at Lab A');
+    // One flagged line of 2 units is one open problem record (the sidebar badge counts records).
     expect((await dashboardService.navCounts(env.deps, env.ctx.cm)).problems).toBe(1);
 
     // Hand-back: the lab begins closing, ships what it holds back; it shows under Incoming and Lab operations.
@@ -246,12 +198,6 @@ describe('Home dashboard reads (D-029)', () => {
       ),
     );
     const afterShip = await dashboardService.dashboard(env.deps, env.ctx.cm);
-    expect(afterShip.incoming.total).toBe(1);
-    expect(afterShip.incoming.items[0]).toMatchObject({
-      lab: { name: 'Lab A' },
-      units: 3,
-      status: 'In transit',
-    });
     expect(afterShip.labOperations.closing).toEqual([
       { id: labRow!.id, name: 'Lab A', stillInLab: 0, onTheWay: 3 },
     ]);
@@ -270,13 +216,52 @@ describe('Home dashboard reads (D-029)', () => {
         key(),
       ),
     );
-    env.setNow(new Date(NOW.getTime() + 24 * 3_600_000));
-    const next = await dashboardService.dashboard(env.deps, env.ctx.cm);
-    expect(next.incoming.total).toBe(0);
-    expect(next.yesterday.counts).toMatchObject({ receivedBack: 1, itemsAccepted: 3 });
-    expect(next.yesterday.entries.map((e) => e.text)).toContain(
-      'Received back 3 × Sensor from Lab A',
-    );
+    expect((await dashboardService.navCounts(env.deps, env.ctx.cm)).incoming).toBe(0);
+  });
+
+  it('Incoming badge also counts campus-request shipments in transit (LAB_TO_CENTRAL)', async () => {
+    const { item } = await createStock(env, 'Router', 6);
+    const { requestId, shipmentId } = await insertCampusRequest(item.id, 6, 'IN_TRANSIT');
+    expect((await dashboardService.navCounts(env.deps, env.ctx.cm)).incoming).toBe(1);
+    const d = await dashboardService.dashboard(env.deps, env.ctx.cm);
+    expect(d.campusRequests.items[0]).toMatchObject({ id: requestId, progress: 'On the way' });
+    // Completed shipments are no longer outstanding and no longer counted.
+    await env.db
+      .update(shipments)
+      .set({ state: 'COMPLETED', completedAt: NOW, version: 2 })
+      .where(eq(shipments.id, shipmentId));
+    expect((await dashboardService.navCounts(env.deps, env.ctx.cm)).incoming).toBe(0);
+    expect((await dashboardService.dashboard(env.deps, env.ctx.cm)).campusRequests.total).toBe(0);
+  });
+
+  it('lists the Central Manager own outstanding requests to campuses with plain progress', async () => {
+    const { item } = await createStock(env, 'Sensor kit', 10);
+    const [waiting] = await env.db
+      .insert(centralRequests)
+      .values({ labId: env.people.labA.id, requestedById: env.people.cm.id, reason: 'Audit' })
+      .returning();
+    await env.db
+      .insert(centralRequestLines)
+      .values({ centralRequestId: waiting!.id, itemId: item.id, quantity: 4 });
+    const prepared = await insertCampusRequest(item.id, 3, 'RESERVED', 'Only 3 were left');
+    const d = await dashboardService.dashboard(env.deps, env.ctx.cm);
+    expect(d.campusRequests.total).toBe(2);
+    expect(d.overview.campusRequests).toBe(2);
+    const byId = new Map(d.campusRequests.items.map((r) => [r.id, r]));
+    expect(byId.get(waiting!.id)).toMatchObject({
+      lab: { name: 'Lab A' },
+      totalQuantity: 4,
+      lines: [{ description: 'Sensor kit', quantity: 4 }],
+      progress: 'Waiting for Test LA A to prepare',
+      responsible: 'Test LA A',
+      partlySent: false,
+    });
+    expect(byId.get(prepared.requestId)).toMatchObject({
+      progress: 'Prepared, waiting to ship',
+      partlySent: true,
+    });
+    // A waiting campus request is not a Lab Manager request and never inflates the Requests badge.
+    expect((await dashboardService.navCounts(env.deps, env.ctx.cm)).requests).toBe(0);
   });
 
   it('lab operations uses the same day-end records as the Day-End page, for today in IST', async () => {

@@ -10,7 +10,7 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: 'Lab Portal', template: '%s · Lab Portal' },
+  title: { default: 'NxtWave Lab Portal', template: '%s · NxtWave Lab Portal' },
   description: 'NxtWave Robotics Lab Inventory and Operations Portal',
   robots: { index: false, follow: false },
 };

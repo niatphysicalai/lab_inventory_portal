@@ -1,13 +1,12 @@
 /**
- * Read models for the Central Manager Home dashboard (D-029). Read-only, no business rules.
+ * Read models for the Central Manager Home dashboard (D-029, D-030 §2). Read-only, no business rules.
  * Counts here define the sidebar badges too, so Home and the sidebar always agree.
  */
-import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
-import type { HistoryEventType, ShipmentKind } from '@/contracts/domain/enums';
+import { and, asc, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import {
   allocations,
-  historyLines,
+  centralRequestLines,
+  centralRequests,
   items,
   labs,
   problems,
@@ -36,12 +35,16 @@ export async function centralAvailability(
   return new Map(rows.map((r) => [r.itemId, r.units]));
 }
 
-/** Sidebar and Home counts: Incoming = hand-backs in transit; Requests = Waiting; Problems = open records. */
+/**
+ * Sidebar counts. Incoming = everything the Central Manager must receive: hand-backs (LAB_HANDBACK) and
+ * campus-request shipments (LAB_TO_CENTRAL) in transit. Requests = Waiting Lab Manager requests.
+ * Problems = open records.
+ */
 export async function dashboardCounts(db: DbExecutor) {
   const [row] = await db
     .select({
       incoming:
-        sql<number>`(select count(*) from ${shipments} where ${shipments.kind} = 'LAB_HANDBACK' and ${shipments.state} = 'IN_TRANSIT')`.mapWith(
+        sql<number>`(select count(*) from ${shipments} where ${shipments.kind}::text in ('LAB_HANDBACK', 'LAB_TO_CENTRAL') and ${shipments.state} = 'IN_TRANSIT')`.mapWith(
           Number,
         ),
       requests:
@@ -54,70 +57,67 @@ export async function dashboardCounts(db: DbExecutor) {
   return row!;
 }
 
-export interface DashboardHistoryRow {
+/** A Central Manager request to a campus that is still outstanding (D-030 §3). */
+export interface OutstandingCampusRequestRow {
   id: string;
-  occurredAt: Date;
-  eventType: HistoryEventType;
-  quantity: number;
-  itemId: string;
-  itemName: string;
-  actorId: string;
-  actorName: string;
-  fromLabName: string | null;
-  toLabName: string | null;
-  toStatus: string | null;
-  note: string | null;
-  shipmentId: string | null;
-  shipmentKind: ShipmentKind | null;
-  correlationId: string;
+  labId: string;
+  labName: string;
+  createdAt: Date;
+  shortfallNote: string | null;
+  state: 'WAITING' | 'ACTIONED';
+  shipmentState: 'RESERVED' | 'IN_TRANSIT' | 'COMPLETED' | null;
+  responsibleName: string | null;
+  lines: { description: string; quantity: number }[];
 }
 
-/** History lines with names, newest first. `from` inclusive, `to` exclusive (UTC instants). */
-export async function historyLinesForDashboard(
+/**
+ * Outstanding = Waiting, or Actioned with a shipment that is not Completed. Oldest first. The responsible
+ * person is the campus's current Lab Manager.
+ */
+export async function outstandingCampusRequests(
   db: DbExecutor,
-  range: { from?: Date; to?: Date },
-  limit: number,
-): Promise<DashboardHistoryRow[]> {
-  const actor = alias(users, 'actor');
-  const fromLab = alias(labs, 'from_lab');
-  const toLab = alias(labs, 'to_lab');
-  const conditions = [
-    range.from ? gte(historyLines.occurredAt, range.from) : undefined,
-    range.to ? lt(historyLines.occurredAt, range.to) : undefined,
-  ].filter((c): c is NonNullable<typeof c> => !!c);
+): Promise<OutstandingCampusRequestRow[]> {
   const rows = await db
     .select({
-      line: historyLines,
-      itemName: items.name,
-      actorName: actor.name,
-      fromLabName: fromLab.name,
-      toLabName: toLab.name,
-      shipmentKind: shipments.kind,
+      id: centralRequests.id,
+      labId: centralRequests.labId,
+      labName: labs.name,
+      createdAt: centralRequests.createdAt,
+      shortfallNote: centralRequests.shortfallNote,
+      state: centralRequests.state,
+      shipmentState: shipments.state,
+      responsibleName: users.name,
     })
-    .from(historyLines)
-    .innerJoin(items, eq(items.id, historyLines.itemId))
-    .innerJoin(actor, eq(actor.id, historyLines.actorId))
-    .leftJoin(fromLab, eq(fromLab.id, historyLines.fromLabId))
-    .leftJoin(toLab, eq(toLab.id, historyLines.toLabId))
-    .leftJoin(shipments, eq(shipments.id, historyLines.shipmentId))
-    .where(conditions.length ? and(...conditions) : undefined)
-    .orderBy(desc(historyLines.occurredAt), desc(historyLines.id))
-    .limit(limit);
-  return rows.map(({ line, itemName, actorName, fromLabName, toLabName, shipmentKind }) => ({
-    id: line.id,
-    occurredAt: line.occurredAt,
-    eventType: line.eventType,
-    quantity: line.quantity,
-    itemId: line.itemId,
-    itemName,
-    actorId: line.actorId,
-    actorName,
-    fromLabName,
-    toLabName,
-    toStatus: line.toStatus,
-    note: line.note,
-    shipmentId: line.shipmentId,
-    shipmentKind,
-    correlationId: line.correlationId,
+    .from(centralRequests)
+    .innerJoin(labs, eq(labs.id, centralRequests.labId))
+    .leftJoin(users, eq(users.id, labs.labAssociateId))
+    .leftJoin(shipments, eq(shipments.id, centralRequests.resultingShipmentId))
+    .where(
+      or(
+        eq(centralRequests.state, 'WAITING'),
+        and(eq(centralRequests.state, 'ACTIONED'), ne(shipments.state, 'COMPLETED')),
+      ),
+    )
+    .orderBy(asc(centralRequests.createdAt), asc(centralRequests.id));
+  if (!rows.length) return [];
+  const lines = await db
+    .select({
+      requestId: centralRequestLines.centralRequestId,
+      description: items.name,
+      quantity: centralRequestLines.quantity,
+    })
+    .from(centralRequestLines)
+    .innerJoin(items, eq(items.id, centralRequestLines.itemId))
+    .where(
+      inArray(
+        centralRequestLines.centralRequestId,
+        rows.map((r) => r.id),
+      ),
+    );
+  return rows.map((r) => ({
+    ...r,
+    lines: lines
+      .filter((l) => l.requestId === r.id)
+      .map((l) => ({ description: l.description, quantity: l.quantity })),
   }));
 }

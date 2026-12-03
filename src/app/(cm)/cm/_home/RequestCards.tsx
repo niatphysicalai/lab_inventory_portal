@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type {
-  DashboardRequestLine,
+  DashboardCampusRequest,
   DashboardStockRequest,
   DashboardTransferRequest,
 } from '@/data-access/views-home';
@@ -9,18 +9,12 @@ import { buttonClass } from '@/components/ui/Button';
 import { formatCount } from '@/client/format';
 import { Card, CardEmpty, ageLabel } from './Card';
 
-function Lines({ lines, showStock }: { lines: DashboardRequestLine[]; showStock?: boolean }) {
+function Lines({ lines }: { lines: { description: string; quantity: number }[] }) {
   return (
     <ul className="text-sm">
       {lines.map((l, i) => (
         <li key={i}>
           <span className="tabular font-medium">{formatCount(l.quantity)} ×</span> {l.description}
-          {showStock && l.centralAvailable !== null ? (
-            <span className="text-ink-3">
-              {' '}
-              ({formatCount(l.centralAvailable)} in Central Store)
-            </span>
-          ) : null}
         </li>
       ))}
     </ul>
@@ -36,65 +30,29 @@ function Reason({ text }: { text: string }) {
   );
 }
 
-const ROW = 'grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] items-start gap-4 px-4 py-3';
+function More({ total, shown }: { total: number; shown: number }) {
+  return total > shown ? (
+    <p className="border-t border-line px-4 py-2 text-xs text-ink-3">
+      Showing the oldest {shown} of {total}.
+    </p>
+  ) : null;
+}
 
-/** Waiting requests that need a supplying campus. The supplying campus is chosen at Review, never guessed. */
-export function TransferRequestsCard({
-  total,
-  items,
-  className,
-}: {
-  total: number;
-  items: DashboardTransferRequest[];
-  className?: string;
-}) {
+const ROW =
+  'grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] items-start gap-6 border-b border-line px-4 py-3.5 last:border-b-0';
+
+function ReviewCell({ id, lab, age }: { id: string; lab: string; age: number }) {
   return (
-    <Card
-      id="home-transfer-requests"
-      title="Transfer requests"
-      count={total}
-      tone="warning"
-      action={{ href: '/cm/requests?tab=waiting&source=transfer', label: 'View all requests' }}
-      className={className}
-    >
-      {items.length ? (
-        <ul>
-          {items.map((r) => (
-            <li key={r.id} className={`${ROW} border-b border-line last:border-b-0`}>
-              <div className="min-w-0">
-                <p className="font-medium">{r.lab.name}</p>
-                <Lines lines={r.lines} />
-                <p className="mt-1 text-xs text-ink-3">Requested by {r.requestedBy}</p>
-              </div>
-              <div className="min-w-0">
-                <Reason text={r.reason} />
-                <p className="mt-1 text-xs text-ink-3">Supplying campus: not chosen yet</p>
-              </div>
-              <div className="flex flex-col items-end gap-2">
-                <span className="flex items-center gap-2 text-xs text-ink-3">
-                  <Badge tone="warning">Waiting</Badge>
-                  {ageLabel(r.ageDays)}
-                </span>
-                <Link
-                  href={`/cm/requests/${r.id}`}
-                  className={buttonClass('primary', 'sm')}
-                  aria-label={`Review request from ${r.lab.name}`}
-                >
-                  Review
-                </Link>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <CardEmpty>No transfer requests are waiting.</CardEmpty>
-      )}
-      {total > items.length ? (
-        <p className="border-t border-line px-4 py-2 text-xs text-ink-3">
-          Showing the oldest {items.length} of {total}.
-        </p>
-      ) : null}
-    </Card>
+    <div className="flex flex-col items-end gap-2">
+      <span className="text-xs text-ink-3">{ageLabel(age)}</span>
+      <Link
+        href={`/cm/requests/${id}`}
+        className={buttonClass('primary', 'sm')}
+        aria-label={`Review request from ${lab}`}
+      >
+        Review
+      </Link>
+    </div>
   );
 }
 
@@ -102,11 +60,9 @@ export function TransferRequestsCard({
 export function StockRequestsCard({
   total,
   items,
-  className,
 }: {
   total: number;
   items: DashboardStockRequest[];
-  className?: string;
 }) {
   return (
     <Card
@@ -114,40 +70,122 @@ export function StockRequestsCard({
       title="Stock requests"
       count={total}
       tone="info"
-      action={{ href: '/cm/requests?tab=waiting&source=central', label: 'View all requests' }}
-      className={className}
+      action={{ href: '/cm/requests?tab=waiting&source=central', label: 'View all' }}
     >
       {items.length ? (
         <ul>
           {items.map((r) => (
-            <li key={r.id} className={`${ROW} border-b border-line last:border-b-0`}>
+            <li key={r.id} className={ROW}>
               <div className="min-w-0">
                 <p className="font-medium">{r.lab.name}</p>
-                <Lines lines={r.lines} showStock />
+                <Lines lines={r.lines} />
                 <p className="mt-1 text-xs text-ink-3">Requested by {r.requestedBy}</p>
               </div>
               <Reason text={r.reason} />
-              <div className="flex flex-col items-end gap-2">
-                <span className="text-xs text-ink-3">{ageLabel(r.ageDays)}</span>
-                <Link
-                  href={`/cm/send?source=central&to=${r.lab.id}&request=${r.id}`}
-                  className={buttonClass('primary', 'sm')}
-                  aria-label={`Send items to ${r.lab.name}`}
-                >
-                  Send from Central Store
-                </Link>
-              </div>
+              <ReviewCell id={r.id} lab={r.lab.name} age={r.ageDays} />
             </li>
           ))}
         </ul>
       ) : (
         <CardEmpty>No requests are waiting for Central Store stock.</CardEmpty>
       )}
-      {total > items.length ? (
-        <p className="border-t border-line px-4 py-2 text-xs text-ink-3">
-          Showing the oldest {items.length} of {total}.
-        </p>
-      ) : null}
+      <More total={total} shown={items.length} />
+    </Card>
+  );
+}
+
+/** Waiting requests that need another campus. The supplying campus is chosen at Review, never guessed. */
+export function TransferRequestsCard({
+  total,
+  items,
+}: {
+  total: number;
+  items: DashboardTransferRequest[];
+}) {
+  return (
+    <Card
+      id="home-transfer-requests"
+      title="Transfer requests"
+      count={total}
+      tone="warning"
+      action={{ href: '/cm/requests?tab=waiting&source=transfer', label: 'View all' }}
+    >
+      {items.length ? (
+        <ul>
+          {items.map((r) => (
+            <li key={r.id} className={ROW}>
+              <div className="min-w-0">
+                <p className="font-medium">{r.lab.name}</p>
+                <Lines lines={r.lines} />
+                <p className="mt-1 text-xs text-ink-3">
+                  Requested by {r.requestedBy} · Supplying campus: not chosen yet
+                </p>
+              </div>
+              <Reason text={r.reason} />
+              <ReviewCell id={r.id} lab={r.lab.name} age={r.ageDays} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <CardEmpty>No transfer requests are waiting.</CardEmpty>
+      )}
+      <More total={total} shown={items.length} />
+    </Card>
+  );
+}
+
+/** The Central Manager's own outstanding requests to campuses (D-030 §3). */
+export function CampusRequestsCard({
+  total,
+  items,
+}: {
+  total: number;
+  items: DashboardCampusRequest[];
+}) {
+  return (
+    <Card
+      id="home-campus-requests"
+      title="Requests to campuses"
+      count={total}
+      tone="info"
+      action={{ href: '/cm/requests?tab=campus', label: 'View all' }}
+    >
+      {items.length ? (
+        <ul>
+          {items.map((r) => (
+            <li key={r.id} className={ROW}>
+              <div className="min-w-0">
+                <p className="font-medium">{r.lab.name}</p>
+                <Lines lines={r.lines} />
+                <p className="mt-1 text-xs text-ink-3">
+                  {r.responsible ? `Lab Manager: ${r.responsible}` : 'No Lab Manager assigned'}
+                </p>
+              </div>
+              <div className="min-w-0 text-sm">
+                <p className="text-ink-2">{r.progress}</p>
+                {r.partlySent ? (
+                  <Badge tone="warning" className="mt-1">
+                    Partly sent
+                  </Badge>
+                ) : null}
+              </div>
+              <div className="flex flex-col items-end gap-2">
+                <span className="text-xs text-ink-3">{ageLabel(r.ageDays)}</span>
+                <Link
+                  href={`/cm/requests/campus/${r.id}`}
+                  className={buttonClass('secondary', 'sm')}
+                  aria-label={`Inspect request to ${r.lab.name}`}
+                >
+                  Inspect
+                </Link>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <CardEmpty>You have no open requests to campuses.</CardEmpty>
+      )}
+      <More total={total} shown={items.length} />
     </Card>
   );
 }

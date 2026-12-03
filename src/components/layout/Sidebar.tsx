@@ -24,6 +24,8 @@ import { usePathname } from 'next/navigation';
 
 import { useSyncExternalStore } from 'react';
 
+import { BrandMark } from '@/components/brand/BrandMark';
+
 import { cn } from '@/components/ui/cn';
 
 import { NotificationBadge } from '@/components/ui/NotificationBadge';
@@ -225,20 +227,10 @@ export function Sidebar({
         className={cn(
           'flex h-[52px] shrink-0 items-center border-b border-line',
 
-          collapsed ? 'justify-center' : 'gap-2 pr-2 pl-4',
+          collapsed ? 'justify-center' : 'pr-2 pl-4',
         )}
       >
-        <span
-          aria-hidden
-
-          className="grid size-6 shrink-0 place-items-center rounded-sm bg-ink text-xs font-semibold text-white"
-        >
-          L
-        </span>
-
-        {collapsed ? null : (
-          <span className="min-w-0 flex-1 truncate font-semibold">NxtWave Lab Portal</span>
-        )}
+        <BrandMark variant={collapsed ? 'compact' : 'full'} />
       </div>
 
       <nav aria-label="Main" className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-2">
