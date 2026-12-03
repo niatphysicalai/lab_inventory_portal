@@ -1,6 +1,8 @@
-import { homePathFor } from '@/contracts/auth/home-path';
+import { GraduationCap } from 'lucide-react';
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { homePathFor } from '@/contracts/auth/home-path';
 import { getPageAccess } from '@/data-access/server';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { Banner } from '@/components/ui/Banner';
@@ -18,10 +20,10 @@ export default async function SignInPage({
   const { reason } = await searchParams;
   const access = await getPageAccess();
   if (access.kind === 'allowed') redirect('/cm');
-  // A signed-in Lab Manager goes to their own workspace (D-030); role comes only from the session.
-  if (access.kind === 'wrong-role' && reason !== 'role' && reason !== 'no-lab') {
-    const home = homePathFor(access.user.role);
-    if (home) redirect(home);
+  // A signed-in user goes to their own workspace (D-030); role comes only from the session.
+  const ownHome = access.kind === 'wrong-role' ? homePathFor(access.user.role) : null;
+  if (ownHome && reason !== 'role' && reason !== 'no-lab') {
+    redirect(ownHome);
   }
   const mustChange = access.kind === 'change-password';
   return (
@@ -54,25 +56,58 @@ export default async function SignInPage({
                 {reason === 'no-lab' ? (
                   <Banner
                     tone="info"
-                    title="You are not assigned to an active lab."
+                    title="You are not assigned to an active campus lab."
                     className="mb-5"
                   >
-                    Ask the Central Manager to assign you to a lab, then sign in again.
+                    Ask the Central Manager to assign you to an active campus lab, then sign in
+                    again.
                   </Banner>
                 ) : reason === 'role' || access.kind === 'wrong-role' ? (
                   <Banner
                     tone="info"
                     title="This page is not part of your workspace."
                     className="mb-5"
+                    actions={
+                      ownHome ? (
+                        <Link
+                          href={ownHome}
+                          className="cursor-pointer text-sm font-medium text-accent underline underline-offset-2 transition-colors duration-150 hover:text-accent-hover"
+                        >
+                          Return to your workspace
+                        </Link>
+                      ) : undefined
+                    }
                   >
-                    Sign in with the account for that role. Screens for Instructors and students are
-                    not available yet.
+                    Sign in with the account for that role, or return to your own workspace.
                   </Banner>
                 ) : null}
                 <SignInForm />
-                <p className="mt-5 border-t border-line pt-4 text-xs text-ink-3">
-                  Students sign in through the NxtWave learning portal.
-                </p>
+                <section
+                  aria-labelledby="student-sso-heading"
+                  className="mt-6 rounded-md border border-line bg-brand-surface/60 p-4"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <GraduationCap
+                      aria-hidden="true"
+                      size={17}
+                      strokeWidth={1.75}
+                      className="mt-0.5 shrink-0 text-accent"
+                    />
+                    <div className="min-w-0">
+                      <h2
+                        id="student-sso-heading"
+                        className="text-sm font-semibold text-brand-navy"
+                      >
+                        Student sign in (NxtWave SSO)
+                      </h2>
+                      <p className="mt-1 text-xs leading-relaxed text-ink-2">
+                        Students sign in through NxtWave SSO via the NxtWave learning portal.
+                        NxtWave SSO configuration is handled by the NxtWave learning portal
+                        integration and does not use a separate password here.
+                      </p>
+                    </div>
+                  </div>
+                </section>
               </>
             )}
           </div>

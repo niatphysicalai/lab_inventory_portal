@@ -38,7 +38,7 @@ export function ChangePasswordForm({ email }: { email: string | null }) {
         try {
           const r = await changePassword(current, next);
           if (r.ok) {
-            router.replace('/cm');
+            router.replace('/');
             router.refresh();
             return;
           }
