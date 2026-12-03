@@ -232,9 +232,31 @@ export function api(
 
       // CSRF: every state-changing request must come from the app's own origin.
       if (method !== 'GET' && method !== 'HEAD') {
-        const origin = request.headers.get('origin');
-        if (!origin || origin !== config.appOrigin)
+        const rawOrigin = request.headers.get('origin');
+        let normalizedOrigin: string | null = null;
+        if (rawOrigin) {
+          try {
+            normalizedOrigin = new URL(rawOrigin).origin;
+          } catch {
+            normalizedOrigin = null;
+          }
+        }
+        if (!normalizedOrigin || normalizedOrigin !== config.appOrigin) {
+          deps.log?.({
+            level: 'info',
+            event: 'csrf.rejected',
+            requestId,
+            detail: {
+              receivedOrigin: rawOrigin ?? '(missing)',
+              expectedOrigin: config.appOrigin,
+              host: request.headers.get('host'),
+              forwardedHost: request.headers.get('x-forwarded-host'),
+              forwardedProto: request.headers.get('x-forwarded-proto'),
+              secFetchSite: request.headers.get('sec-fetch-site'),
+            },
+          });
           throw fail('CSRF_REJECTED', 'This request came from another site, so it was refused.');
+        }
       }
 
       // Session → AuthContext, from the database only.
