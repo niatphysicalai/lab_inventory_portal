@@ -40,7 +40,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             onMouseLeave={() => setPaused(false)}
             onFocus={() => setPaused(true)}
             onBlur={() => setPaused(false)}
-            className="flex items-center gap-2 rounded-md bg-ink px-3.5 py-2.5 text-sm text-white shadow-overlay"
+            className="flex items-center gap-2 rounded-lg bg-brand-navy px-4 py-2.5 text-sm font-medium text-white shadow-overlay"
           >
             <Check aria-hidden size={16} strokeWidth={1.5} />
             {message}

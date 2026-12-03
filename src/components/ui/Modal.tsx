@@ -5,8 +5,8 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { cn } from '@/components/ui/cn';
 
 /**
- * Dialog and drawer built on the native <dialog> element (modal, inert background, Esc handling).
- * Focus returns to the element that opened it (COMPONENT_SPECIFICATIONS §13, §15).
+ * Dialog and drawer built on native <dialog> (modal, inert background, Esc handling).
+ * Focus returns to the element that opened it.
  */
 export function Modal({
   open,
@@ -76,17 +76,17 @@ export function Modal({
         width,
         variant === 'drawer'
           ? 'animate-drawer-in fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh max-w-[calc(100vw-48px)] border-l border-line'
-          : 'm-auto max-h-[calc(100dvh-64px)] max-w-[calc(100vw-48px)] rounded-md',
+          : 'm-auto max-h-[calc(100dvh-64px)] max-w-[calc(100vw-48px)] rounded-lg border border-line',
       )}
     >
       <header
         className={cn(
-          'flex shrink-0 items-start gap-3 px-5',
-          variant === 'drawer' ? 'h-[52px] items-center border-b border-line' : 'pt-4 pb-2',
+          'flex shrink-0 items-start gap-3 border-b border-line bg-brand-surface/50 px-6',
+          variant === 'drawer' ? 'min-h-14 items-center py-3.5' : 'py-4',
         )}
       >
         <div className="min-w-0 flex-1">
-          <h2 id={titleId} className="text-lg font-semibold">
+          <h2 id={titleId} className="text-lg font-semibold tracking-[-0.01em] text-brand-navy">
             {title}
           </h2>
           {description ? (
@@ -100,21 +100,16 @@ export function Modal({
           onClick={() => dismissible && onClose()}
           disabled={!dismissible}
           aria-label="Close"
-          className="grid size-7 place-items-center rounded-sm text-ink-2 hover:bg-subtle disabled:text-ink-disabled"
+          className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-ink-2 transition-colors hover:bg-subtle hover:text-brand-navy disabled:cursor-not-allowed disabled:text-ink-disabled"
         >
-          <X aria-hidden size={16} strokeWidth={1.5} />
+          <X aria-hidden size={16} strokeWidth={1.75} />
         </button>
       </header>
-      <div
-        className={cn(
-          'min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-5 text-sm',
-          variant === 'drawer' ? 'py-5' : 'pb-4',
-        )}
-      >
+      <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-6 py-5 text-sm">
         {open ? children : null}
       </div>
       {footer ? (
-        <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line bg-surface px-5 py-3">
+        <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line bg-canvas/70 px-6 py-3.5">
           {footer}
         </footer>
       ) : null}

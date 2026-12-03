@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/components/ui/cn';
 
-/** Data table primitives (COMPONENT_SPECIFICATIONS §7). Real table semantics; numbers right-aligned. */
+/** Data table primitives. Real table semantics; numbers right-aligned; contained horizontal scroll only when needed. */
 export function Table({
   caption,
   children,
@@ -20,9 +20,7 @@ export function Table({
   return (
     <div
       className={cn(
-        // The wrapper scrolls sideways only when a table truly cannot fit; the page never does.
-        // relative: keeps absolutely positioned children (sr-only labels) inside the scroll container.
-        'relative max-w-full min-w-0 overflow-x-auto rounded-md border border-line bg-surface',
+        'relative max-w-full min-w-0 overflow-x-auto rounded-lg border border-line bg-surface shadow-card',
         stickyHeader && 'max-h-[calc(100dvh-240px)] overflow-y-auto',
         className,
       )}
@@ -51,7 +49,7 @@ export function Th({
     <th
       scope="col"
       className={cn(
-        'h-9 whitespace-nowrap border-b border-line bg-subtle px-3 text-xs font-medium text-ink-2 group-data-[sticky]/table:sticky group-data-[sticky]/table:top-0 group-data-[sticky]/table:z-[1]',
+        'h-10 border-b border-line bg-subtle px-3.5 text-xs font-semibold tracking-[0.015em] whitespace-nowrap text-ink-2 group-data-[sticky]/table:sticky group-data-[sticky]/table:top-0 group-data-[sticky]/table:z-[1]',
         align === 'right' ? 'text-right' : 'text-left',
         className,
       )}
@@ -76,7 +74,7 @@ export function Td({
   return (
     <td
       className={cn(
-        'h-11 border-b border-line px-3 py-1.5 align-middle group-last/row:border-b-0',
+        'h-12 border-b border-line px-3.5 py-2 align-middle text-ink transition-colors duration-150 group-last/row:border-b-0',
         align === 'right' && 'tabular text-right',
         truncate && 'max-w-0 truncate',
         className,
@@ -90,7 +88,7 @@ export function Td({
 
 export function Tr({ className, children, ...rest }: ComponentProps<'tr'>) {
   return (
-    <tr className={cn('group/row hover:[&>td]:bg-canvas', className)} {...rest}>
+    <tr className={cn('group/row hover:[&>td]:bg-brand-surface/70', className)} {...rest}>
       {children}
     </tr>
   );
@@ -98,5 +96,7 @@ export function Tr({ className, children, ...rest }: ComponentProps<'tr'>) {
 
 /** Secondary line under a cell's main value. */
 export function Sub({ children, mono }: { children: ReactNode; mono?: boolean }) {
-  return <span className={cn('block text-xs text-ink-3', mono && 'font-mono')}>{children}</span>;
+  return (
+    <span className={cn('mt-0.5 block text-xs text-ink-3', mono && 'font-mono')}>{children}</span>
+  );
 }

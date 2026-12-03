@@ -26,10 +26,10 @@ function useParamUpdater() {
 
 export function Toolbar({ children, count }: { children: ReactNode; count?: ReactNode }) {
   return (
-    <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2">
+    <div className="mb-3.5 flex min-w-0 flex-wrap items-center gap-2.5">
       {children}
       {count !== undefined ? (
-        <span aria-live="polite" className="ml-auto text-sm text-ink-2">
+        <span aria-live="polite" className="tabular ml-auto text-xs font-medium text-ink-3">
           {count}
         </span>
       ) : null}
@@ -37,7 +37,7 @@ export function Toolbar({ children, count }: { children: ReactNode; count?: Reac
   );
 }
 
-/** Debounced list search (300 ms) bound to a URL param (COMPONENT_SPECIFICATIONS §9). */
+/** Debounced list search (300 ms) bound to a URL param. */
 export function SearchField({
   label,
   placeholder,
@@ -59,12 +59,12 @@ export function SearchField({
     [],
   );
   return (
-    <div className={cn('relative w-[280px]', className)}>
+    <div className={cn('relative w-full max-w-[300px] min-w-[200px] sm:w-[260px]', className)}>
       <Search
         aria-hidden
-        size={16}
-        strokeWidth={1.5}
-        className="pointer-events-none absolute top-[9px] left-2.5 text-ink-3"
+        size={15}
+        strokeWidth={1.75}
+        className="pointer-events-none absolute top-[10px] left-3 text-ink-3"
       />
       <input
         type="search"
@@ -78,26 +78,37 @@ export function SearchField({
           if (timer.current) clearTimeout(timer.current);
           timer.current = setTimeout(() => update(param, v.trim() || null), 300);
         }}
-        className={cn(inputClass, 'pl-8')}
+        className={cn(inputClass, 'pl-9')}
       />
     </div>
   );
 }
 
-/** A labelled select filter showing its current value ("Lab: All"). */
+/**
+ * Clean select filter without redundant "Lab:" / "Status:" prefixes on every option.
+ * Uses semantic default allLabel (e.g. "All labs", "All statuses") unless overridden.
+ */
 export function FilterSelect({
   label,
   param,
   options,
-  allLabel = 'All',
+  allLabel,
+  prefix = false,
 }: {
   label: string;
   param: string;
   options: { value: string; label: string }[];
   allLabel?: string;
+  /** Keep "Label: Value" prefix only when context is ambiguous (e.g. Sort). */
+  prefix?: boolean;
 }) {
   const { update, params } = useParamUpdater();
   const current = params.get(param) ?? '';
+  const defaultAll =
+    allLabel ??
+    (label.toLowerCase().endsWith('s')
+      ? `All ${label.toLowerCase()}`
+      : `All ${label.toLowerCase()}s`);
   return (
     <Combobox
       ariaLabel={label}
@@ -106,10 +117,13 @@ export function FilterSelect({
       searchable={options.length > 8}
       searchPlaceholder={`Search ${label.toLowerCase()}`}
       options={[
-        { value: '', label: `${label}: ${allLabel}` },
-        ...options.map((o) => ({ value: o.value, label: `${label}: ${o.label}` })),
+        { value: '', label: prefix ? `${label}: ${allLabel ?? 'All'}` : defaultAll },
+        ...options.map((o) => ({
+          value: o.value,
+          label: prefix ? `${label}: ${o.label}` : o.label,
+        })),
       ]}
-      className="w-auto max-w-[260px] min-w-[150px]"
+      className="w-auto max-w-[240px] min-w-[155px]"
     />
   );
 }
@@ -122,7 +136,7 @@ export function DateFilter({ label, param }: { label: string; param: string }) {
       aria-label={label}
       value={params.get(param) ?? ''}
       onChange={(e) => update(param, e.target.value || null)}
-      className={cn(controlClass, 'w-[160px]')}
+      className={cn(controlClass, 'tabular w-[156px] cursor-pointer')}
     />
   );
 }
@@ -130,14 +144,14 @@ export function DateFilter({ label, param }: { label: string; param: string }) {
 export function CheckboxFilter({ label, param }: { label: string; param: string }) {
   const { update, params } = useParamUpdater();
   return (
-    <label className="flex items-center gap-1.5 text-sm">
+    <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm text-ink transition-colors hover:border-line-strong">
       <input
         type="checkbox"
         checked={params.get(param) === '1'}
         onChange={(e) => update(param, e.target.checked ? '1' : null)}
-        className="size-4 accent-accent"
+        className="size-4 cursor-pointer accent-accent"
       />
-      {label}
+      <span>{label}</span>
     </label>
   );
 }

@@ -4,14 +4,14 @@ import { cn } from '@/components/ui/cn';
 
 /** Control styling without a width, for inline controls (filters, quantities). */
 export const controlClass =
-  'h-[34px] rounded-sm border border-line-strong bg-surface px-2.5 text-base text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent read-only:bg-subtle read-only:text-ink-2 disabled:bg-subtle disabled:text-ink-disabled aria-invalid:border-danger-fg';
+  'h-9 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink transition-colors duration-150 placeholder:text-ink-3 hover:border-brand-navy/45 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-bright/25 read-only:bg-subtle read-only:text-ink-2 disabled:cursor-not-allowed disabled:bg-subtle disabled:text-ink-disabled aria-invalid:border-danger-fg';
 
 /** Full-width form control. */
 export const inputClass = `${controlClass} w-full`;
 
 /**
- * Labelled form field (COMPONENT_SPECIFICATIONS §6): visible label, optional marker, help text,
- * and an error that replaces the help text. Ids wire `aria-describedby` for the control.
+ * Labelled form field: visible label, optional marker, help text, and an inline error
+ * wired to the control via aria-describedby.
  */
 export function Field({
   id,
@@ -32,15 +32,15 @@ export function Field({
 }) {
   return (
     <div className={cn('mb-4 flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
-        {optional ? <span className="font-normal text-ink-3"> Optional</span> : null}
+        {optional ? <span className="ml-1 font-normal text-ink-3">(Optional)</span> : null}
       </label>
       {children}
       {error ? (
         <FieldError id={id}>{error}</FieldError>
       ) : help ? (
-        <p id={`${id}-help`} className="text-sm text-ink-3">
+        <p id={`${id}-help`} className="text-xs text-ink-3">
           {help}
         </p>
       ) : null}
@@ -63,7 +63,7 @@ export function TextInput({ className, ...rest }: ComponentProps<'input'>) {
 
 export function Select({ className, children, ...rest }: ComponentProps<'select'>) {
   return (
-    <select className={cn(inputClass, 'pr-8', className)} {...rest}>
+    <select className={cn(inputClass, 'cursor-pointer pr-8', className)} {...rest}>
       {children}
     </select>
   );
@@ -72,7 +72,7 @@ export function Select({ className, children, ...rest }: ComponentProps<'select'
 export function Textarea({ className, ...rest }: ComponentProps<'textarea'>) {
   return (
     <textarea
-      className={cn(inputClass, 'h-auto min-h-[72px] resize-y py-2', className)}
+      className={cn(inputClass, 'h-auto min-h-[80px] resize-y py-2', className)}
       {...rest}
     />
   );

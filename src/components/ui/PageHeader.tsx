@@ -6,7 +6,7 @@ export interface Crumb {
   href?: string;
 }
 
-/** Breadcrumbs + the page's single <h1> + one-line description + actions (COMPONENT_SPECIFICATIONS §3–4). */
+/** Breadcrumbs + the page's single <h1> + concise supporting description + primary/secondary actions. */
 export function PageHeader({
   title,
   description,
@@ -24,18 +24,25 @@ export function PageHeader({
     <div className="mb-5">
       {crumbs?.length ? (
         <nav aria-label="Breadcrumb" className="mb-2">
-          <ol className="flex flex-wrap items-center gap-1.5 text-sm text-ink-2">
+          <ol className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink-3">
             {crumbs.map((c, i) => (
               <li key={`${c.label}-${i}`} className="flex items-center gap-1.5">
-                {i > 0 ? <span aria-hidden>/</span> : null}
+                {i > 0 ? (
+                  <span aria-hidden className="text-line-strong">
+                    /
+                  </span>
+                ) : null}
                 {c.href && i < crumbs.length - 1 ? (
-                  <Link href={c.href} className="hover:text-ink hover:underline">
+                  <Link
+                    href={c.href}
+                    className="transition-colors hover:text-accent hover:underline"
+                  >
                     {c.label}
                   </Link>
                 ) : (
                   <span
                     aria-current={i === crumbs.length - 1 ? 'page' : undefined}
-                    className="text-ink"
+                    className="text-ink-2"
                   >
                     {c.label}
                   </span>
@@ -45,16 +52,16 @@ export function PageHeader({
           </ol>
         </nav>
       ) : null}
-      <div className="flex min-w-0 items-start gap-4">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1">
-          <h1 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xl font-semibold tracking-[-0.01em]">
+          <h1 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-2xl font-semibold tracking-[-0.02em] text-brand-navy">
             {title}
             {badge}
           </h1>
-          {description ? <div className="mt-0.5 text-sm text-ink-2">{description}</div> : null}
+          {description ? <div className="mt-1 text-sm text-ink-2">{description}</div> : null}
         </div>
         {actions ? (
-          <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-2">{actions}</div>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div>
         ) : null}
       </div>
     </div>

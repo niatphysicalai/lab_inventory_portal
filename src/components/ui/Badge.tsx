@@ -12,7 +12,7 @@ export const toneClass: Record<Tone, string> = {
   danger: 'border-danger-line bg-danger-bg text-danger-fg',
 };
 
-/** Badge: marker (decorative) + text. Colour is never the only signal (ACCESSIBILITY §2). */
+/** Badge: marker (decorative) + text. Colour is never the only signal (WCAG AA). */
 export function Badge({
   tone = 'neutral',
   marker,
@@ -27,13 +27,13 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-sm border px-1.5 text-xs font-medium',
+        'inline-flex h-[22px] items-center gap-1 rounded-md border px-2 text-xs font-medium whitespace-nowrap',
         toneClass[tone],
         className,
       )}
     >
       {marker ? (
-        <span aria-hidden className="text-[11px] leading-none">
+        <span aria-hidden className="text-[10px] leading-none">
           {marker}
         </span>
       ) : null}

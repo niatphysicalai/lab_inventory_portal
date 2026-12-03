@@ -18,7 +18,7 @@ function pages(current: number, total: number): (number | '…')[] {
   return out;
 }
 
-/** Page-based pagination with shareable URLs (API_CONTRACTS §5; COMPONENT_SPECIFICATIONS §10). */
+/** Page-based pagination with shareable URLs. */
 export function Pagination({
   page,
   path,
@@ -33,21 +33,30 @@ export function Pagination({
   const to = Math.min(page.total, page.page * page.pageSize);
   const href = (p: number) => withParams(path, params, { page: p === 1 ? null : String(p) });
   const cell =
-    'grid h-7 min-w-7 place-items-center rounded-sm border border-line bg-surface px-1.5 text-sm';
+    'grid h-8 min-w-8 cursor-pointer place-items-center rounded-md border border-line bg-surface px-2.5 text-sm transition-colors duration-150 hover:border-line-strong hover:bg-subtle';
   return (
-    <nav aria-label="Pagination" className="mt-3 flex items-center gap-2 text-sm text-ink-2">
-      <span aria-live="polite">
+    <nav
+      aria-label="Pagination"
+      className="mt-3.5 flex flex-wrap items-center gap-2 text-xs text-ink-3"
+    >
+      <span aria-live="polite" className="tabular font-medium">
         Showing {formatCount(from)}–{formatCount(to)} of {formatCount(page.total)}
       </span>
       {page.totalPages > 1 ? (
-        <ol className="ml-auto flex items-center gap-1">
+        <ol className="ml-auto flex flex-wrap items-center gap-1">
           <li>
             {page.page > 1 ? (
               <Link className={cell} href={href(page.page - 1)}>
                 Previous
               </Link>
             ) : (
-              <span className={cn(cell, 'text-ink-disabled')} aria-disabled>
+              <span
+                className={cn(
+                  cell,
+                  'cursor-not-allowed text-ink-disabled hover:border-line hover:bg-surface',
+                )}
+                aria-disabled
+              >
                 Previous
               </span>
             )}
@@ -60,7 +69,12 @@ export function Pagination({
             ) : (
               <li key={p}>
                 <Link
-                  className={cn(cell, p === page.page && 'border-accent font-semibold text-accent')}
+                  className={cn(
+                    cell,
+                    'tabular',
+                    p === page.page &&
+                      'border-accent bg-accent-subtle font-semibold text-brand-navy hover:border-accent hover:bg-accent-subtle',
+                  )}
                   href={href(p)}
                   aria-current={p === page.page ? 'page' : undefined}
                   aria-label={`Page ${p}`}
@@ -76,7 +90,13 @@ export function Pagination({
                 Next
               </Link>
             ) : (
-              <span className={cn(cell, 'text-ink-disabled')} aria-disabled>
+              <span
+                className={cn(
+                  cell,
+                  'cursor-not-allowed text-ink-disabled hover:border-line hover:bg-surface',
+                )}
+                aria-disabled
+              >
                 Next
               </span>
             )}

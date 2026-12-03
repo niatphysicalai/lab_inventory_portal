@@ -5,13 +5,8 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { cn } from '@/components/ui/cn';
 
 /**
- * Shared select / searchable combobox (CM refinement, D-029). SHARED CONTRACT: page agents use these props;
- * the design-system owner may restyle it but must keep the props stable.
- *
- * - Button-triggered listbox (WAI-ARIA "select-only combobox" when `searchable` is false; a filter box inside the
- *   popup when true). Keyboard: ArrowUp/Down, Home/End, Enter/Space selects, Escape closes, type to filter.
- * - The popup opens upward when there is not enough room below (viewport-aware) and is never clipped by a
- *   parent with `overflow: hidden` because it is `position: fixed` relative to the trigger.
+ * Shared select / searchable combobox. Preserves full WAI-ARIA keyboard navigation and viewport-aware
+ * positioning so menus never clip inside tables or narrow viewports.
  */
 export interface ComboboxOption {
   value: string;
@@ -80,7 +75,7 @@ export function Combobox({
     if (!r) return;
     const below = window.innerHeight - r.bottom;
     const want = 320;
-    const width = Math.max(r.width, 200);
+    const width = Math.max(r.width, 210);
     const left = Math.min(r.left, Math.max(8, window.innerWidth - width - 8));
     setPos(
       below < want && r.top > below
@@ -182,9 +177,8 @@ export function Combobox({
           }
         }}
         className={cn(
-          'inline-flex h-[34px] max-w-full min-w-0 items-center justify-between gap-2 rounded-sm border border-line-strong bg-surface px-2.5 text-left text-base text-ink',
-          'focus:border-accent focus:ring-2 focus:ring-accent focus:outline-none disabled:bg-subtle disabled:text-ink-disabled',
-          // Full width by default; a width class from the caller wins (both would otherwise conflict).
+          'inline-flex h-9 max-w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-md border border-line-strong bg-surface px-3 text-left text-sm text-ink transition-colors duration-150',
+          'hover:border-brand-navy/45 focus:border-accent focus:ring-2 focus:ring-accent-bright/25 focus:outline-none disabled:cursor-not-allowed disabled:bg-subtle disabled:text-ink-disabled',
           !/(^|\s)w-/.test(className ?? '') && 'w-full',
           invalid && 'border-danger-fg',
           className,
@@ -207,10 +201,10 @@ export function Combobox({
             top: pos.top,
             bottom: pos.bottom,
           }}
-          className="z-[80] flex max-h-80 flex-col overflow-hidden rounded-md border border-line bg-surface shadow-overlay focus:outline-none"
+          className="z-[80] flex max-h-80 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-overlay focus:outline-none"
         >
           {searchable ? (
-            <div className="flex items-center gap-2 border-b border-line px-2.5">
+            <div className="flex items-center gap-2 border-b border-line bg-canvas px-3">
               <Search aria-hidden className="size-4 shrink-0 text-ink-3" />
               <input
                 ref={searchRef}
@@ -225,7 +219,7 @@ export function Combobox({
                   setQuery(e.target.value);
                   setActive(0);
                 }}
-                className="h-9 w-full min-w-0 bg-transparent text-base text-ink placeholder:text-ink-3 focus:outline-none"
+                className="h-9 w-full min-w-0 bg-transparent text-sm text-ink placeholder:text-ink-3 focus:outline-none"
               />
             </div>
           ) : null}
@@ -236,7 +230,7 @@ export function Combobox({
             aria-activedescendant={
               !searchable && filtered[active] ? `${listId}-${active}` : undefined
             }
-            className="overflow-y-auto py-1"
+            className="overflow-y-auto p-1"
           >
             {filtered.length === 0 ? (
               <li className="px-3 py-2 text-sm text-ink-3">No matches</li>
@@ -254,8 +248,9 @@ export function Combobox({
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => choose(o)}
                     className={cn(
-                      'flex min-h-9 cursor-pointer items-center gap-2 px-3 py-1.5 text-base',
-                      i === active && 'bg-subtle',
+                      'flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors duration-100',
+                      isSel && 'bg-accent-subtle/80 font-medium text-brand-navy',
+                      !isSel && i === active && 'bg-subtle text-ink',
                       o.disabled && 'cursor-not-allowed text-ink-disabled',
                     )}
                   >

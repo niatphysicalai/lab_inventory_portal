@@ -1,45 +1,53 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens — docs/design/DESIGN_TOKENS.md (approved design).
- * The default Tailwind colour palette is cleared so only approved tokens can be used.
+ * NxtWave Robotics Lab Portal — Master Design Tokens
+ * Brand palette derived from official NxtWave logo (#02294A Deep Navy + #036DC7 Brand Blue).
+ * Calibrated for WCAG AA+ contrast and dense enterprise operational interfaces (UI/UX Pro Max).
  */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-canvas: #f7f8fa;
+  --color-canvas: #f6f8fb;
   --color-surface: #ffffff;
-  --color-subtle: #f2f4f7;
-  --color-selected: #e9ecf1;
-  --color-line: #e3e6eb;
-  --color-line-strong: #8a93a0;
-  --color-ink: #16191d;
-  --color-ink-2: #4a5361;
-  --color-ink-3: #667080;
-  --color-ink-disabled: #9aa2ae;
-  --color-accent: #2357c6;
-  --color-accent-hover: #1c489f;
-  --color-accent-subtle: #ebf1fd;
-  --color-scrim: rgb(22 25 29 / 0.4);
+  --color-subtle: #f1f4f8;
+  --color-selected: #e6eef7;
+  --color-brand-surface: #f4f8fc;
+  --color-line: #dfe5ee;
+  --color-line-strong: #94a3b8;
 
-  --color-neutral-fg: #3d4652;
-  --color-neutral-bg: #eef0f3;
-  --color-neutral-line: #d5dae1;
+  --color-brand-navy: #02294a;
+  --color-ink: #0f172a;
+  --color-ink-2: #475569;
+  --color-ink-3: #64748b;
+  --color-ink-disabled: #94a3b8;
+
+  --color-accent: #035ca8;
+  --color-accent-hover: #024a87;
+  --color-accent-bright: #036dc7;
+  --color-accent-subtle: #ebf4fc;
+  --color-accent-line: #bbd8f2;
+  --color-scrim: rgb(2 41 74 / 0.42);
+
+  /* Semantic status palette — strictly separated from brand accent */
+  --color-neutral-fg: #334155;
+  --color-neutral-bg: #f1f5f9;
+  --color-neutral-line: #cbd5e1;
   --color-success-fg: #116236;
-  --color-success-bg: #e7f5ec;
-  --color-success-line: #b6dfc5;
-  --color-info-fg: #1d4fa8;
-  --color-info-bg: #eaf1fc;
-  --color-info-line: #bcd0f2;
+  --color-success-bg: #e8f6ee;
+  --color-success-line: #b2dfc5;
+  --color-info-fg: #035ca8;
+  --color-info-bg: #ebf4fc;
+  --color-info-line: #bbd8f2;
   --color-warning-fg: #8a4b00;
-  --color-warning-bg: #fdf3e2;
-  --color-warning-line: #f1d19c;
+  --color-warning-bg: #fef5e7;
+  --color-warning-line: #f3d299;
   --color-reserved-fg: #5b32a8;
-  --color-reserved-bg: #f2edfb;
-  --color-reserved-line: #d4c5f0;
+  --color-reserved-bg: #f3eefc;
+  --color-reserved-line: #d5c4f2;
   --color-danger-fg: #a61b1b;
-  --color-danger-bg: #fcecec;
-  --color-danger-line: #f2bfbf;
+  --color-danger-bg: #fdf0f0;
+  --color-danger-line: #f3c1c1;
   --color-danger-solid: #b42318;
 
   --font-sans: var(--font-inter), system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -52,7 +60,7 @@
   --text-base: 14px;
   --text-base--line-height: 20px;
   --text-lg: 16px;
-  --text-lg--line-height: 24px;
+  --text-lg--line-height: 22px;
   --text-xl: 20px;
   --text-xl--line-height: 28px;
   --text-2xl: 24px;
@@ -60,8 +68,11 @@
 
   --radius-sm: 4px;
   --radius-md: 6px;
+  --radius-lg: 8px;
 
-  --shadow-overlay: 0 8px 24px rgb(22 25 29 / 0.12), 0 1px 2px rgb(22 25 29 / 0.08);
+  --shadow-xs: 0 1px 2px rgb(2 41 74 / 0.05);
+  --shadow-card: 0 1px 2px rgb(2 41 74 / 0.04), 0 1px 3px rgb(2 41 74 / 0.03);
+  --shadow-overlay: 0 10px 28px rgb(2 41 74 / 0.14), 0 2px 6px rgb(2 41 74 / 0.06);
 
   --animate-drawer-in: drawer-in 160ms cubic-bezier(0.2, 0, 0, 1);
   @keyframes drawer-in {
@@ -77,7 +88,7 @@
     color-scheme: light;
   }
   body {
-    /* Desktop browser product (PRD §1, §11): layouts adapt down to compact windows; no phone layouts. */
+    /* Desktop browser product (PRD §1, §11): adapts cleanly down to 768px windows without horizontal page overflow. */
     min-width: 768px;
     background: var(--color-canvas);
     color: var(--color-ink);
@@ -87,14 +98,14 @@
     font-feature-settings: 'cv11' 1;
   }
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-accent-bright);
     outline-offset: 2px;
   }
   dialog::backdrop {
     background: var(--color-scrim);
   }
   dialog[data-variant='drawer']::backdrop {
-    background: rgb(22 25 29 / 0.25);
+    background: rgb(2 41 74 / 0.28);
   }
 }
 

@@ -15,7 +15,11 @@ const tones: Record<BannerTone, { box: string; icon: string; Icon: typeof Info }
     icon: 'text-warning-fg',
     Icon: TriangleAlert,
   },
-  info: { box: 'border-info-line border-l-info-fg bg-info-bg', icon: 'text-info-fg', Icon: Info },
+  info: {
+    box: 'border-accent-line border-l-accent-bright bg-accent-subtle/70',
+    icon: 'text-accent',
+    Icon: Info,
+  },
   success: {
     box: 'border-success-line border-l-success-fg bg-success-bg',
     icon: 'text-success-fg',
@@ -41,16 +45,16 @@ export function Banner({
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
       className={cn(
-        'flex gap-2.5 rounded-md border border-l-[3px] px-4 py-3 text-sm text-ink',
+        'flex gap-3 rounded-lg border border-l-[3px] px-4 py-3 text-sm text-ink',
         t.box,
         className,
       )}
     >
-      <t.Icon aria-hidden size={16} strokeWidth={1.5} className={cn('mt-0.5 shrink-0', t.icon)} />
+      <t.Icon aria-hidden size={17} strokeWidth={1.75} className={cn('mt-0.5 shrink-0', t.icon)} />
       <div className="min-w-0 flex-1">
-        <p className="text-base font-semibold">{title}</p>
-        {children ? <div className="mt-0.5">{children}</div> : null}
-        {actions ? <div className="mt-2 flex gap-2">{actions}</div> : null}
+        <p className="font-semibold text-ink">{title}</p>
+        {children ? <div className="mt-0.5 text-ink-2">{children}</div> : null}
+        {actions ? <div className="mt-2.5 flex flex-wrap gap-2">{actions}</div> : null}
       </div>
     </div>
   );

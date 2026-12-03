@@ -7,22 +7,22 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dang
 export type ButtonSize = 'md' | 'sm';
 
 const base =
-  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm border font-medium transition-colors disabled:cursor-not-allowed aria-disabled:cursor-not-allowed';
+  'inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border font-medium transition-colors duration-150 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed';
 const variants: Record<ButtonVariant, string> = {
   primary:
-    'border-accent bg-accent text-white hover:border-accent-hover hover:bg-accent-hover disabled:border-line disabled:bg-subtle disabled:text-ink-disabled',
+    'border-accent bg-accent text-white shadow-xs hover:border-accent-hover hover:bg-accent-hover disabled:border-line disabled:bg-subtle disabled:text-ink-disabled disabled:shadow-none',
   secondary:
-    'border-line-strong bg-surface text-ink hover:bg-subtle disabled:border-line disabled:bg-subtle disabled:text-ink-disabled',
+    'border-line-strong bg-surface text-ink shadow-xs hover:border-brand-navy/40 hover:bg-subtle disabled:border-line disabled:bg-subtle disabled:text-ink-disabled disabled:shadow-none',
   ghost:
-    'border-transparent bg-transparent text-ink-2 hover:bg-subtle hover:text-ink disabled:text-ink-disabled',
+    'border-transparent bg-transparent text-ink-2 hover:bg-subtle hover:text-brand-navy disabled:text-ink-disabled',
   danger:
-    'border-danger-solid bg-danger-solid text-white hover:brightness-95 disabled:border-line disabled:bg-subtle disabled:text-ink-disabled',
+    'border-danger-solid bg-danger-solid text-white shadow-xs hover:brightness-95 disabled:border-line disabled:bg-subtle disabled:text-ink-disabled disabled:shadow-none',
   'danger-text':
-    'border-line-strong bg-surface text-danger-fg hover:bg-danger-bg disabled:border-line disabled:bg-subtle disabled:text-ink-disabled',
+    'border-danger-line bg-surface text-danger-fg hover:bg-danger-bg disabled:border-line disabled:bg-subtle disabled:text-ink-disabled',
 };
 const sizes: Record<ButtonSize, string> = {
-  md: 'h-[34px] px-3.5 text-base',
-  sm: 'h-7 px-2.5 text-sm',
+  md: 'h-9 px-3.5 text-sm',
+  sm: 'h-8 px-2.5 text-sm',
 };
 
 export function buttonClass(
@@ -61,9 +61,9 @@ export function Button({
       {...rest}
     >
       {pending ? (
-        <LoaderCircle aria-hidden size={16} strokeWidth={1.5} className="animate-spin" />
+        <LoaderCircle aria-hidden size={15} strokeWidth={1.75} className="animate-spin" />
       ) : Icon ? (
-        <Icon aria-hidden size={16} strokeWidth={1.5} />
+        <Icon aria-hidden size={15} strokeWidth={1.75} />
       ) : null}
       {pending && pendingLabel ? pendingLabel : children}
     </button>
@@ -80,7 +80,7 @@ export function LinkButton({
 }: CommonProps & ComponentProps<typeof Link>) {
   return (
     <Link className={buttonClass(variant, size, className)} {...rest}>
-      {Icon ? <Icon aria-hidden size={16} strokeWidth={1.5} /> : null}
+      {Icon ? <Icon aria-hidden size={15} strokeWidth={1.75} /> : null}
       {children}
     </Link>
   );
@@ -98,12 +98,12 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        'grid size-7 place-items-center rounded-sm text-ink-2 hover:bg-subtle hover:text-ink disabled:cursor-not-allowed disabled:text-ink-disabled disabled:hover:bg-transparent',
+        'grid size-8 cursor-pointer place-items-center rounded-md text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy disabled:cursor-not-allowed disabled:text-ink-disabled disabled:hover:bg-transparent',
         className,
       )}
       {...rest}
     >
-      <Icon aria-hidden size={16} strokeWidth={1.5} />
+      <Icon aria-hidden size={16} strokeWidth={1.75} />
     </button>
   );
 }
