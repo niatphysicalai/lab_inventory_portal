@@ -285,12 +285,14 @@ function GroupTable({
                           Photo needed (over ₹5,000)
                         </Badge>
                         <PhotoInput
+                          step="AUDIT"
                           label={`photo of ${l.itemName}`}
                           onChange={(photoId) => set(l.id, { photoId })}
                         />
                       </div>
                     ) : (
                       <PhotoInput
+                        step="AUDIT"
                         label={`photo of ${l.itemName}`}
                         onChange={(photoId) => set(l.id, { photoId })}
                       />

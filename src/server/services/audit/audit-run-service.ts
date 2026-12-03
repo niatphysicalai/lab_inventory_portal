@@ -42,8 +42,8 @@ import { ServiceError, forbidden, notFound } from '@/server/services/shared/erro
 import { isoRequired, parseInput } from '@/server/services/shared/mappers';
 import { newCorrelationId } from '@/server/services/shared/transition';
 
-/** Photos for an audit line come from the shared photo step: AUDIT, or FLAG from the shared photo input. */
-const AUDIT_PHOTO_STEPS = new Set(['AUDIT', 'FLAG']);
+/** Photos for an audit line must be uploaded for the audit step. */
+const AUDIT_PHOTO_STEPS = new Set(['AUDIT']);
 
 /** The one lab the signed-in Lab Manager works for (never taken from the request). */
 export function ownLabId(ctx: AuthContext): string {

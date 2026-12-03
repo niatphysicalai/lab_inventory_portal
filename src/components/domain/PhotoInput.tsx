@@ -3,7 +3,11 @@
 import { Camera, ImageIcon, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { uploadPhoto } from '@/data-access/client';
-import { uploadHandoverPhoto, uploadReturnPhoto } from '@/data-access/lm-client/borrowing';
+import {
+  uploadHandoverPhoto,
+  uploadReturnPhoto,
+  uploadStepPhoto,
+} from '@/data-access/lm-client/borrowing';
 import { useCommand } from '@/client/use-command';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -15,6 +19,7 @@ const UPLOADERS = {
   FLAG: uploadPhoto,
   HAND_OVER: uploadHandoverPhoto,
   RETURN: uploadReturnPhoto,
+  AUDIT: (file: File, key: string) => uploadStepPhoto(file, 'AUDIT', key),
 } as const;
 
 /**
