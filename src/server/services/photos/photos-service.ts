@@ -11,6 +11,7 @@ import { PhotoUploadFields } from '@/contracts/api/photos';
 import { inLabScope } from '@/domain/inventory/transitions';
 import { photosRepository } from '@/server/repositories';
 import { photoLabIds } from '@/server/repositories/read/photos';
+import { borrowingRepository } from '@/server/repositories/borrowing/borrowing';
 import {
   actorOf,
   nowOf,
@@ -75,7 +76,11 @@ export const photosService = {
     if (!photo) return null;
     const actor = actorOf(ctx);
     if (actor.labIds !== 'ALL' && photo.uploadedById !== ctx.userId) {
-      const labs = await photoLabIds(deps.db, id);
+      // D-030: the back and side handover photos are referenced only by handover_photos, not by history.
+      const labs = [
+        ...(await photoLabIds(deps.db, id)),
+        ...(await borrowingRepository.handoverPhotoLabIds(deps.db, id)),
+      ];
       if (!labs.some((l) => inLabScope(actor, l))) return null;
     }
     const bytes = await store.get(photo.storageKey);

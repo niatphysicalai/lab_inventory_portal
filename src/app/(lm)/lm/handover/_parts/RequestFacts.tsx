@@ -1,0 +1,62 @@
+import type { ReactNode } from 'react';
+import { formatDateTime } from '@/client/format';
+import { StatusBadge } from '@/components/domain/StatusBadge';
+import type { BorrowingRequestSummary } from '@/data-access/views-lm-borrowing';
+import type { InventoryStatus } from '@/contracts/domain/enums';
+
+/** "Rahul (HYD2401)". */
+export const studentLabel = (r: BorrowingRequestSummary) =>
+  r.student.studentNumber ? `${r.student.name} (${r.student.studentNumber})` : r.student.name;
+
+/** Current status badges of a request's units (usually one status). */
+export function UnitStatuses({ units }: { units: BorrowingRequestSummary['units'] }) {
+  const entries = Object.entries(units) as [InventoryStatus, number][];
+  if (!entries.length) return <span className="text-ink-3">Nothing set aside</span>;
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {entries.map(([status, n]) => (
+        <StatusBadge key={status} status={status} quantity={n} />
+      ))}
+    </span>
+  );
+}
+
+/** The facts the Lab Manager checks before a hand-over or a return (read-only). */
+export function RequestFacts({
+  request: r,
+  extra = [],
+}: {
+  request: BorrowingRequestSummary;
+  extra?: [string, ReactNode][];
+}) {
+  const rows: [string, ReactNode][] = [
+    ['Student', studentLabel(r)],
+    ['Item', r.item.name],
+    ['Serial or tag', r.item.serialOrTag ?? <span className="text-ink-3">None</span>],
+    ['Quantity', r.quantity],
+    [
+      'Reason',
+      <span key="reason" className="break-words whitespace-pre-line">
+        {r.reason}
+      </span>,
+    ],
+    [
+      'Approved by',
+      r.instructor
+        ? `${r.instructor.name} (Instructor)${r.approvedAt ? ` on ${formatDateTime(r.approvedAt)} IST` : ''}`
+        : 'Not approved yet',
+    ],
+    ['Current status', <UnitStatuses key="status" units={r.units} />],
+    ...extra,
+  ];
+  return (
+    <dl className="grid grid-cols-[150px_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
+      {rows.map(([label, value]) => (
+        <div key={label} className="contents">
+          <dt className="text-ink-2">{label}</dt>
+          <dd className="min-w-0">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
