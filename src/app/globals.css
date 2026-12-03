@@ -1,4 +1,5 @@
-@import 'tailwindcss';
+/* Scope Tailwind v4 content scanning to src/ so host symlinks (e.g. Replit's /replit/cafs/skills) never crash Turbopack. */
+@import 'tailwindcss' source('..');
 
 /*
  * NxtWave Robotics Lab Portal — Master Design Tokens
