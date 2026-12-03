@@ -29,6 +29,7 @@ import {
 } from '@/server/db/schema';
 import type { DbExecutor } from '@/server/repositories/types';
 import { createMockDb, MOCK_CM_EMAIL } from '@/mocks/fixtures';
+import { samplePhotoAsset } from '@/server/db/seed/sample-photos';
 
 const d = (iso: string | null | undefined) => (iso ? new Date(iso) : null);
 const dd = (iso: string) => new Date(iso);
@@ -45,6 +46,7 @@ export interface SeedResult {
   items: number;
   allocations: number;
   historyLines: number;
+  photos: number;
   centralManagerEmail: string;
   /** Lab Manager sign-ins, one per campus (development only). */
   labManagerEmails: { lab: string; email: string }[];
@@ -102,8 +104,20 @@ export async function seedDevelopmentData(
       await tx.insert(items).values(part.map((i) => ({ ...i, createdAt: dd(i.createdAt) })));
     }
     // Photos before shipment lines (flag photos) and history lines.
+    // Use real SHA-256 and byte length from the bundled sample evidence JPEGs so metadata matches storage.
     for (const part of chunk(f.photos)) {
-      await tx.insert(photos).values(part.map((p) => ({ ...p, createdAt: dd(p.createdAt) })));
+      await tx.insert(photos).values(
+        part.map((p) => {
+          const asset = samplePhotoAsset(p.step);
+          return {
+            ...p,
+            sha256: asset.sha256,
+            sizeBytes: asset.sizeBytes,
+            contentType: asset.contentType,
+            createdAt: dd(p.createdAt),
+          };
+        }),
+      );
     }
     if (f.studentRequests.length) {
       await tx.insert(studentRequests).values(
@@ -230,6 +244,7 @@ export async function seedDevelopmentData(
     items: f.items.length,
     allocations: f.allocations.length,
     historyLines: f.history.length,
+    photos: f.photos.length,
     centralManagerEmail: MOCK_CM_EMAIL,
     labManagerEmails: f.labs
       .map((l) => ({

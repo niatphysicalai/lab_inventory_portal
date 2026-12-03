@@ -1,8 +1,10 @@
 import { count, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { allocations, items, labs, users } from '@/server/db/schema';
+import { allocations, items, labs, photos, users } from '@/server/db/schema';
 import { createDevCentralManager, hashPassword } from '@/server/db/seed/dev-accounts';
 import { seedDevelopmentData } from '@/server/db/seed/dev-seed';
+import { samplePhotoAsset, seedSamplePhotoObjects } from '@/server/db/seed/sample-photos';
+import { createMemoryPhotoStore, sniffImageType } from '@/server/storage/photo-store';
 import { checklistsRepository, usersRepository } from '@/server/repositories';
 import { verify } from '@node-rs/argon2';
 import { createTestDb, type TestDb } from '../../fixtures/test-db';
@@ -57,6 +59,30 @@ describe('development seed (five fictional campuses, D-029)', () => {
     await expect(seedDevelopmentData(db, { centralManagerPasswordHash: 'x' })).rejects.toThrow(
       'already contains data',
     );
+  });
+
+  it('populates real JPEG sample photos idempotently with matching SHA-256 metadata', async () => {
+    const store = createMemoryPhotoStore();
+    const first = await seedSamplePhotoObjects(db, store);
+    expect(first.total).toBeGreaterThan(0);
+    expect(first.uploaded).toBe(first.total);
+    expect(first.skipped).toBe(0);
+
+    // Every uploaded sample photo is a valid JPEG matching its DB metadata row.
+    const rows = await db.select().from(photos);
+    expect(rows.length).toBe(first.total);
+    for (const row of rows) {
+      const bytes = await store.get(row.storageKey);
+      expect(bytes).not.toBeNull();
+      expect(sniffImageType(bytes!)).toBe('image/jpeg');
+      const asset = samplePhotoAsset(row.step);
+      expect(row.sha256).toBe(asset.sha256);
+      expect(row.sizeBytes).toBe(asset.sizeBytes);
+    }
+
+    // Re-running respects write-once storage: skips all existing keys and never overwrites.
+    const second = await seedSamplePhotoObjects(db, store);
+    expect(second).toEqual({ uploaded: 0, skipped: first.total, total: first.total });
   });
 
   it('refuses a second development Central Manager', async () => {

@@ -38,9 +38,19 @@ const securityHeaders = [
     : []),
 ];
 
+const replitDevOrigins = [
+  ...(process.env.REPLIT_DEV_DOMAIN ? [process.env.REPLIT_DEV_DOMAIN] : []),
+  ...(process.env.REPLIT_DOMAINS
+    ? process.env.REPLIT_DOMAINS.split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : []),
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  ...(isDev && replitDevOrigins.length > 0 ? { allowedDevOrigins: replitDevOrigins } : {}),
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

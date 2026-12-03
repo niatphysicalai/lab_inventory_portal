@@ -3,11 +3,14 @@
  * The driver is exercised against an in-memory fake of the App Storage client; the real bucket can only be
  * reached from a Replit App, so that check is part of docs/deployment/RELEASE_CHECKLIST.md.
  */
+import { spawnSync } from 'node:child_process';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createAppStoragePhotoStore,
   type AppStorageClient,
 } from '@/server/storage/replit-photo-store';
+import { samplePhotoAsset } from '@/server/db/seed/sample-photos';
+import { sniffImageType } from '@/server/storage/photo-store';
 
 vi.mock('server-only', () => ({}));
 
@@ -110,4 +113,40 @@ describe('Replit App Storage photo driver', () => {
     );
     expect(b.objects.size).toBe(0);
   });
+
+  it('stores and retrieves valid sample demo JPEGs for all four evidence steps', async () => {
+    const b = fakeBucket();
+    const store = createAppStoragePhotoStore(b.client);
+    for (const step of ['HAND_OVER', 'RETURN', 'AUDIT', 'FLAG'] as const) {
+      const asset = samplePhotoAsset(step);
+      expect(sniffImageType(asset.bytes)).toBe('image/jpeg');
+      const key = `mock/photos/${step.toLowerCase()}.jpg`;
+      await store.put(key, asset.bytes, asset.contentType);
+      const back = await store.get(key);
+      expect(back).toEqual(asset.bytes);
+    }
+  });
+});
+
+describe('demo seed CLI guards', () => {
+  const runDemo = (extra: Record<string, string>) =>
+    spawnSync(
+      process.execPath,
+      ['node_modules/tsx/dist/cli.mjs', 'src/server/db/seed/cli.ts', 'demo-seed'],
+      {
+        env: {
+          PATH: process.env.PATH ?? '',
+          DATABASE_URL: 'postgres://nobody@127.0.0.1:1/none',
+          ...extra,
+        } as unknown as NodeJS.ProcessEnv,
+        encoding: 'utf8',
+      },
+    );
+
+  it('refuses demo-seed without ALLOW_DEMO_SEED=1 and refuses short DEV_CM_PASSWORD', () => {
+    expect(runDemo({}).stderr).toMatch(/ALLOW_DEMO_SEED=1/);
+    expect(runDemo({ ALLOW_DEMO_SEED: '1', DEV_CM_PASSWORD: 'short' }).stderr).toMatch(
+      /at least 12 characters/,
+    );
+  }, 30_000);
 });
