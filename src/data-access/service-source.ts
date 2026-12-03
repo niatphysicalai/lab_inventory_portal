@@ -182,7 +182,7 @@ export function createServiceDataSource(
       const list = await centralRequestsService.list(deps, ctx, {
         ...query,
         page: 1,
-        pageSize: 200,
+        pageSize: 100, // the shared list limit (ListQuery max 100)
       });
       const ids = list.data.map((r) => r.resultingShipmentId).filter((x): x is string => !!x);
       const byId = new Map(
