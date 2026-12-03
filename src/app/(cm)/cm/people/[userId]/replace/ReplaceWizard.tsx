@@ -50,7 +50,7 @@ export function ReplaceWizard({
               <Field
                 id="replace-new"
                 label={`Who replaces ${oldPerson.name} at ${lab.name}?`}
-                help="Only Lab Associates without a lab are listed."
+                help="Only Lab Managers without a lab are listed."
               >
                 <Combobox
                   id="replace-new"
@@ -64,11 +64,7 @@ export function ReplaceWizard({
                 />
               </Field>
             ) : (
-              <Banner
-                tone="info"
-                title="No unassigned Lab Associate is available."
-                className="mb-4"
-              >
+              <Banner tone="info" title="No unassigned Lab Manager is available." className="mb-4">
                 Add the new person in People first, then come back to this page.
               </Banner>
             )}
@@ -178,7 +174,7 @@ export function ReplaceWizard({
         }}
       >
         <p>
-          {newName} becomes the Lab Associate of {lab.name} and becomes responsible for everything{' '}
+          {newName} becomes the Lab Manager of {lab.name} and becomes responsible for everything{' '}
           {oldPerson.name} holds there
           {deactivateOld ? `. ${oldPerson.name}'s account is then deactivated` : ''}.
         </p>

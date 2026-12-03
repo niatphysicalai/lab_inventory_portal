@@ -96,14 +96,14 @@ export function AssignStaffDrawer({
           <>
             <Field
               id="assign-la"
-              label="Lab Associate"
-              help="Lab Associates already looking after another lab can't be chosen."
+              label="Lab Manager"
+              help="Lab Managers already looking after another lab can't be chosen."
             >
               <Combobox
                 id="assign-la"
                 aria-describedby="assign-la-help"
                 searchable
-                searchPlaceholder="Search Lab Associates"
+                searchPlaceholder="Search Lab Managers"
                 value={la}
                 onChange={setLa}
                 options={[
@@ -141,7 +141,7 @@ export function AssignStaffDrawer({
             <ChangeSummary
               rows={[
                 [
-                  'Lab Associate',
+                  'Lab Manager',
                   <Change
                     key="la"
                     from={lab.labAssociate?.name ?? 'Not assigned'}
@@ -158,7 +158,7 @@ export function AssignStaffDrawer({
                 ],
                 [
                   'Items',
-                  'If the Lab Associate changes, everything the current one is responsible for at this lab moves to the new one, with a history line for each. Removing a Lab Associate without a replacement moves nothing.',
+                  'If the Lab Manager changes, everything the current one is responsible for at this lab moves to the new one, with a history line for each. Removing a Lab Manager without a replacement moves nothing.',
                 ],
               ]}
             />

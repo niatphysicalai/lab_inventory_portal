@@ -112,7 +112,7 @@ describe('lab management', () => {
     );
   });
 
-  it('assigns staff: only an active person of the right role, one lab per Lab Associate; Instructors cover many labs', async () => {
+  it('assigns staff: only an active person of the right role, one lab per Lab Manager; Instructors cover many labs', async () => {
     const lab = ok(
       await labsService.create(
         env.deps,
@@ -153,7 +153,7 @@ describe('lab management', () => {
     expect(assigned.instructorId).toBe(env.people.instructor.id); // third lab for the same Instructor
   });
 
-  it('replacing a Lab Associate moves everything they hold for the lab, with one history line each (Q-12 decision)', async () => {
+  it('replacing a Lab Manager moves everything they hold for the lab, with one history line each (Q-12 decision)', async () => {
     const a = await stockInLabA(env, 'Kit', 5);
     await lendToStudent(env, a.inLab.id, 1, 'HANDED_OVER');
     const newLa = ok(
@@ -285,7 +285,7 @@ describe('lab management', () => {
     expect(await unitsByStatus(env, item.id)).toEqual({ WITH_CENTRAL_MANAGER: 4 });
   });
 
-  it('a flagged hand-back keeps the lab Closing, with the Lab Associate still responsible (§10, Q-16)', async () => {
+  it('a flagged hand-back keeps the lab Closing, with the Lab Manager still responsible (§10, Q-16)', async () => {
     const { item, inLab } = await stockInLabA(env, 'Drone', 3);
     ok(
       await labsService.beginDeactivation(

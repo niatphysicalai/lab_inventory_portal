@@ -28,7 +28,8 @@ BEGIN
   EXECUTE 'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO lab_portal_app';
 
   -- Append-only tables: read and insert only (history and evidence are never edited or deleted).
-  EXECUTE 'REVOKE UPDATE ON history_lines, photos, problems, day_end_records, checklist_versions, checklist_items
+  EXECUTE 'REVOKE UPDATE ON history_lines, photos, problems, day_end_records, checklist_versions, checklist_items,
+           handover_photos, central_request_lines
            FROM lab_portal_app';
 
   -- Deletable bookkeeping only: sessions (sign-out), throttling records and idempotency keys (purge).

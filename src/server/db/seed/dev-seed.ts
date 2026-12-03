@@ -44,6 +44,8 @@ export interface SeedResult {
   allocations: number;
   historyLines: number;
   centralManagerEmail: string;
+  /** Lab Manager sign-ins, one per campus (development only). */
+  labManagerEmails: { lab: string; email: string }[];
 }
 
 /** Inserts the fixtures. Refuses if the database already has people in it. */
@@ -72,7 +74,9 @@ export async function seedDevelopmentData(
           name: u.name,
           email: u.email,
           status: u.status,
-          passwordHash: u.email === MOCK_CM_EMAIL ? options.centralManagerPasswordHash : null,
+          // D-030: every fictional staff account (Central Manager, Lab Managers, Instructors) gets the one
+          // development password so each role can sign in locally. Students sign in through SSO (none here).
+          passwordHash: u.role === 'STUDENT' ? null : options.centralManagerPasswordHash,
           mustChangePassword: u.mustChangePassword ?? false,
           ssoSubject: u.ssoSubject ?? null,
           studentId: u.studentId ?? null,
@@ -200,5 +204,11 @@ export async function seedDevelopmentData(
     allocations: f.allocations.length,
     historyLines: f.history.length,
     centralManagerEmail: MOCK_CM_EMAIL,
+    labManagerEmails: f.labs
+      .map((l) => ({
+        lab: l.name,
+        email: f.users.find((u) => u.id === l.labAssociateId)?.email ?? '',
+      }))
+      .filter((x) => x.email),
   };
 }

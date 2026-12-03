@@ -115,7 +115,7 @@ export default async function AuditPage({ params }: { params: Promise<{ auditId:
           <p className="text-sm text-ink-2">No items were with students.</p>
         )}
         <p className="mt-2 text-sm text-ink-3">
-          For items with students, Present means the Lab Associate confirmed with the student that
+          For items with students, Present means the Lab Manager confirmed with the student that
           they still hold it.
         </p>
       </section>

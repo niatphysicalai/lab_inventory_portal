@@ -268,11 +268,11 @@ export function LabFormDrawer({
             <Field
               id="lab-la"
 
-              label="Lab Associate"
+              label="Lab Manager"
 
               optional
 
-              help="Each Lab Associate looks after one lab."
+              help="Each Lab Manager looks after one lab."
             >
               <Combobox
                 {...describedBy('lab-la', undefined, true)}
@@ -281,7 +281,7 @@ export function LabFormDrawer({
 
                 searchable
 
-                searchPlaceholder="Search Lab Associates"
+                searchPlaceholder="Search Lab Managers"
 
                 placeholder="Assign later"
 

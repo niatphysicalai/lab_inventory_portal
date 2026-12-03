@@ -19,6 +19,8 @@ import {
   SHIPMENT_KINDS,
   SHIPMENT_STATES,
   TRANSFER_REQUEST_STATES,
+  CENTRAL_REQUEST_STATES,
+  PHOTO_POSITIONS,
 } from '@/contracts/domain/enums';
 
 export const roleEnum = pgEnum('role', ROLES);
@@ -29,6 +31,8 @@ export const requestStatusEnum = pgEnum('request_status', REQUEST_STATUSES);
 export const shipmentKindEnum = pgEnum('shipment_kind', SHIPMENT_KINDS);
 export const shipmentStateEnum = pgEnum('shipment_state', SHIPMENT_STATES);
 export const transferRequestStateEnum = pgEnum('transfer_request_state', TRANSFER_REQUEST_STATES);
+export const centralRequestStateEnum = pgEnum('central_request_state', CENTRAL_REQUEST_STATES);
+export const photoPositionEnum = pgEnum('photo_position', PHOTO_POSITIONS);
 export const photoStepEnum = pgEnum('photo_step', PHOTO_STEPS);
 export const photoContentTypeEnum = pgEnum('photo_content_type', PHOTO_CONTENT_TYPES);
 export const historyEventTypeEnum = pgEnum('history_event_type', HISTORY_EVENT_TYPES);

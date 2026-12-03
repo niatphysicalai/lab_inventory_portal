@@ -5,6 +5,7 @@
  * Nothing here commits; the surrounding command transaction does, or rolls everything back.
  */
 import { randomUUID } from 'node:crypto';
+import type { ShipmentKind } from '@/contracts/domain/enums';
 import {
   applyTransition,
   type Actor,
@@ -59,7 +60,7 @@ export interface TransitionStep {
   evidence?: { photoId?: string | null; note?: string | null };
   sourceLab?: LabRow | null;
   targetLab?: LabRow | null;
-  shipment?: { id: string; kind: 'CENTRAL_TO_LAB' | 'LAB_TO_LAB' | 'LAB_HANDBACK' } | null;
+  shipment?: { id: string; kind: ShipmentKind } | null;
   studentRequest?: { id: string; studentId: string; labId: string } | null;
   correlationId: string;
   now: Date;

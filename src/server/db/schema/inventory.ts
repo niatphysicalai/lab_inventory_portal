@@ -122,7 +122,9 @@ export const allocations = pgTable(
     ),
     check(
       'allocations_reserved_for_transfer_shape',
-      sql`${t.status} <> 'RESERVED_FOR_TRANSFER' or (${t.labId} is not null and ${t.destinationLabId} is not null)`,
+      // D-030: a transfer reserves for another lab; a Central Manager request reserves for the Central Store
+      // (no destination lab). Either way the allocation belongs to a shipment.
+      sql`${t.status} <> 'RESERVED_FOR_TRANSFER' or (${t.labId} is not null and ${t.shipmentId} is not null)`,
     ),
     check(
       'allocations_in_transit_shape',

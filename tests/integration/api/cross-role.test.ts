@@ -75,7 +75,7 @@ async function stockInLabA(quantity: number) {
 }
 
 describe('cross-role workflows seen by the Central Manager', () => {
-  it('receiving Lab Associate acceptance moves the holder; every CM screen agrees', async () => {
+  it('receiving Lab Manager acceptance moves the holder; every CM screen agrees', async () => {
     const { itemId, alloc } = await stockInLabA(4);
     expect(alloc).toMatchObject({
       status: 'IN_LAB',

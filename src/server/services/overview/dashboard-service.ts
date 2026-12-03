@@ -122,6 +122,10 @@ function describe(m: Movement): { kind: YesterdayKind; text: string } {
       return { kind: 'OTHER', text: `${from} shipped ${what} to ${to}` };
     case 'HANDBACK_SHIPPED':
       return { kind: 'OTHER', text: `${from} shipped ${what} back to the Central Manager` };
+    case 'PREPARED_FOR_CENTRAL':
+      return { kind: 'OTHER', text: `${from} prepared ${what} for the Central Store` };
+    case 'SHIPPED_TO_CENTRAL':
+      return { kind: 'OTHER', text: `${from} shipped ${what} to the Central Store` };
     case 'STOCK_CORRECTED':
       return { kind: 'CORRECTION', text: `Corrected the stock record of ${what}` };
     case 'STOCK_CREATED':

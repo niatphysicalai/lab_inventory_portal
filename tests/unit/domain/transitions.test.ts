@@ -206,6 +206,40 @@ const VALID: Record<keyof typeof TRANSITIONS, TransitionInput> = {
     sourceLab: labA,
     shipment: { id: 'sh-2', kind: 'LAB_TO_LAB' },
   },
+  PREPARE_FOR_CENTRAL: {
+    action: 'PREPARE_FOR_CENTRAL',
+    actor: laA,
+    allocation: alloc({ status: 'IN_LAB', responsibleUserId: LA_A, labId: 'lab-a' }),
+    quantity: 3,
+    sourceLab: labA,
+    shipment: { id: 'sh-3', kind: 'LAB_TO_CENTRAL' },
+  },
+  SHIP_TO_CENTRAL: {
+    action: 'SHIP_TO_CENTRAL',
+    actor: laA,
+    allocation: alloc({
+      status: 'RESERVED_FOR_TRANSFER',
+      responsibleUserId: LA_A,
+      labId: 'lab-a',
+      shipmentId: 'sh-3',
+    }),
+    quantity: 3,
+    sourceLab: labA,
+    shipment: { id: 'sh-3', kind: 'LAB_TO_CENTRAL' },
+  },
+  ACCEPT_FROM_LAB: {
+    action: 'ACCEPT_FROM_LAB',
+    actor: cm,
+    allocation: alloc({
+      status: 'IN_TRANSIT',
+      responsibleUserId: LA_A,
+      labId: 'lab-a',
+      shipmentId: 'sh-3',
+    }),
+    quantity: 3,
+    sourceLab: labA,
+    shipment: { id: 'sh-3', kind: 'LAB_TO_CENTRAL' },
+  },
 };
 
 /** Expected responsible person after each transition (PRD §4 / STATE_TRANSITIONS §6). */
@@ -223,6 +257,9 @@ const EXPECTED_HOLDER: Record<keyof typeof TRANSITIONS, string> = {
   START_RETURN: STU,
   ACCEPT_RETURN: LA_A,
   SHIP_TRANSFER: LA_A,
+  PREPARE_FOR_CENTRAL: LA_A, // D-030: the campus keeps it until the Central Manager accepts
+  SHIP_TO_CENTRAL: LA_A,
+  ACCEPT_FROM_LAB: CM,
 };
 
 describe('transition table', () => {
@@ -244,6 +281,9 @@ describe('transition table', () => {
       'T-11',
       'T-12',
       'T-13',
+      'T-14',
+      'T-15',
+      'T-16',
     ]);
     for (const r of Object.values(TRANSITIONS)) {
       expect(INVENTORY_STATUSES).toContain(r.from);
@@ -260,7 +300,7 @@ describe('transition table', () => {
       .filter((r) => r.responsibility === 'TO_ACTOR')
       .map((r) => r.id)
       .sort();
-    expect(toActor).toEqual(['T-02', 'T-03', 'T-04', 'T-10', 'T-12']);
+    expect(toActor).toEqual(['T-02', 'T-03', 'T-04', 'T-10', 'T-12', 'T-16']);
   });
 
   for (const [action, input] of Object.entries(VALID) as [
@@ -310,7 +350,7 @@ describe('transition table', () => {
 });
 
 describe('actor, lab, evidence and lifecycle checks', () => {
-  it('only the Lab Associate of the destination lab can accept (wrong lab → FORBIDDEN)', () => {
+  it('only the Lab Manager of the destination lab can accept (wrong lab → FORBIDDEN)', () => {
     expectError({ ...VALID.ACCEPT_SHIPMENT, actor: laB }, 'FORBIDDEN');
     // Same person id but not assigned to the lab in their context → refused (scope from the session only).
     expectError({ ...VALID.ACCEPT_SHIPMENT, actor: { ...laA, labIds: [] } }, 'FORBIDDEN');
@@ -338,7 +378,7 @@ describe('actor, lab, evidence and lifecycle checks', () => {
     expect(out.placement.responsibleUserId).toBe(CM);
   });
 
-  it('hand-back flags are made by the Central Manager and stay with the Lab Associate', () => {
+  it('hand-back flags are made by the Central Manager and stay with the Lab Manager', () => {
     const input: TransitionInput = {
       ...VALID.ACCEPT_HANDBACK,
       action: 'FLAG_ON_RECEIPT',
@@ -370,7 +410,7 @@ describe('actor, lab, evidence and lifecycle checks', () => {
     expectError({ ...VALID.STUDENT_ACCEPT, actor: stu2 }, 'FORBIDDEN');
   });
 
-  it('shipments and transfers go only to an Active lab with a Lab Associate (Q-27 decision)', () => {
+  it('shipments and transfers go only to an Active lab with a Lab Manager (Q-27 decision)', () => {
     expectError(
       { ...VALID.SHIP_TO_LAB, targetLab: lab('lab-a', LA_A, { lifecycle: 'CLOSING' }) },
       'LAB_NOT_ACTIVE',

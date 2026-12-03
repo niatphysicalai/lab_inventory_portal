@@ -180,7 +180,7 @@ export function PersonFormDrawer({
                     }}
                     className="accent-accent"
                   />
-                  {r === 'LAB_ASSOCIATE' ? 'Lab Associate' : 'Instructor'}
+                  {r === 'LAB_ASSOCIATE' ? 'Lab Manager' : 'Instructor'}
                 </label>
               ))}
             </fieldset>
@@ -190,7 +190,7 @@ export function PersonFormDrawer({
               optional
               help={
                 role === 'LAB_ASSOCIATE'
-                  ? 'Only labs without a Lab Associate are listed.'
+                  ? 'Only labs without a Lab Manager are listed.'
                   : 'An Instructor can look after several labs.'
               }
             >

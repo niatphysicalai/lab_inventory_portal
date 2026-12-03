@@ -25,6 +25,7 @@ export const SHIPMENT_KIND_LABEL: Record<ShipmentKind, string> = {
   CENTRAL_TO_LAB: 'Shipment to a lab',
   LAB_TO_LAB: 'Transfer between labs',
   LAB_HANDBACK: 'Hand-back from a closing lab',
+  LAB_TO_CENTRAL: 'Sent to the Central Store on request',
 };
 
 /** Verb phrase used in history sentences: "<actor> <phrase>". */
@@ -45,6 +46,8 @@ export const HISTORY_PHRASE: Record<HistoryEventType, string> = {
   AUDIT_RESULT: 'recorded an audit result',
   STOCK_CORRECTED: 'corrected the item details',
   RESPONSIBILITY_REASSIGNED: 'reassigned responsibility',
+  PREPARED_FOR_CENTRAL: 'prepared the item for the Central Store',
+  SHIPPED_TO_CENTRAL: 'shipped the item to the Central Store',
 };
 
 export const LIFECYCLE_HELP: Record<LabLifecycle, string> = {

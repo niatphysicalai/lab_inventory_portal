@@ -133,7 +133,7 @@ export default async function LabPage({
     body = (
       <div className="max-w-[640px] rounded-md border border-line bg-surface p-4">
         <dl className="grid grid-cols-[160px_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-ink-2">Lab Associate</dt>
+          <dt className="text-ink-2">Lab Manager</dt>
           <dd>
             {lab.labAssociate ? (
               <Link
@@ -213,7 +213,7 @@ export default async function LabPage({
       </Table>
     ) : (
       <EmptyState icon={ClipboardCheck} title="No audits yet">
-        Audits appear here after the Lab Associate submits them.
+        Audits appear here after the Lab Manager submits them.
       </EmptyState>
     );
   } else if (tab === 'day-end') {
@@ -329,7 +329,7 @@ export default async function LabPage({
       ) : null}
       <dl className="mb-4 grid grid-cols-5 rounded-md border border-line bg-surface text-sm">
         {[
-          ['Lab Associate', lab.labAssociate?.name ?? 'Not assigned'],
+          ['Lab Manager', lab.labAssociate?.name ?? 'Not assigned'],
           ['Instructor', lab.instructor?.name ?? 'Not assigned'],
           ['Items', formatCount(lab.itemCount)],
           ['Latest audit', lab.latestAuditDate ? formatDate(lab.latestAuditDate) : 'No audit yet'],

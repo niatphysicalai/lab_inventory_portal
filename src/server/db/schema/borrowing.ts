@@ -1,9 +1,18 @@
 /** Borrowing module (shared foundation for the Student and Instructor milestones): student requests. */
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { labs, users } from '@/server/db/schema/access';
-import { requestStatusEnum } from '@/server/db/schema/enums';
-import { items } from '@/server/db/schema/inventory';
+import { photoPositionEnum, requestStatusEnum } from '@/server/db/schema/enums';
+import { items, photos } from '@/server/db/schema/inventory';
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
@@ -44,5 +53,32 @@ export const studentRequests = pgTable(
       sql`${t.status} in ('WAITING', 'CANCELLED') or ${t.decidedAt} is not null`,
     ),
     check('student_requests_version_positive', sql`${t.version} >= 1`),
+  ],
+);
+
+/**
+ * D-030: four handover photos (front, back, left, right) per handed-over student request. A student request is
+ * one item line, so this is "four photos per item line"; a serialized item is its own request line, so each unit
+ * gets its own four. Append-only (trigger in 0004): evidence is never edited or deleted.
+ */
+export const handoverPhotos = pgTable(
+  'handover_photos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    studentRequestId: uuid('student_request_id')
+      .notNull()
+      .references(() => studentRequests.id),
+    photoId: uuid('photo_id')
+      .notNull()
+      .references(() => photos.id),
+    position: photoPositionEnum('position').notNull(),
+    attachedById: uuid('attached_by_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('handover_photos_request_position_unique').on(t.studentRequestId, t.position),
+    uniqueIndex('handover_photos_photo_unique').on(t.photoId),
   ],
 );

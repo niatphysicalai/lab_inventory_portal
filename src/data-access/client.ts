@@ -44,7 +44,8 @@ import type {
 
 type Body = { json?: unknown; form?: FormData };
 
-async function send<T>(
+/** Shared command sender for every role's browser commands (D-030: Lab Manager client modules use it too). */
+export async function send<T>(
   method: string,
   path: string,
   body: Body = {},

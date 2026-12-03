@@ -260,7 +260,7 @@ export const peopleService = {
         if (replacement.role !== person.role)
           throw new ServiceError(
             'VALIDATION_FAILED',
-            `The replacement must also be a ${person.role === 'LAB_ASSOCIATE' ? 'Lab Associate' : 'Instructor'}.`,
+            `The replacement must also be a ${person.role === 'LAB_ASSOCIATE' ? 'Lab Manager' : 'Instructor'}.`,
           );
         if (replacement.status !== 'ACTIVE')
           throw new ServiceError(
@@ -275,7 +275,7 @@ export const peopleService = {
           if (already.length)
             throw new ServiceError(
               'DUPLICATE',
-              `${replacement.name} is already the Lab Associate of another lab.`,
+              `${replacement.name} is already the Lab Manager of another lab.`,
             );
         }
         const correlationId = newCorrelationId();

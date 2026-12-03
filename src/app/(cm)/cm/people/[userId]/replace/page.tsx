@@ -4,7 +4,7 @@ import { getDataSource } from '@/data-access/server';
 import { ReplaceWizard } from '@/app/(cm)/cm/people/[userId]/replace/ReplaceWizard';
 import { PageHeader } from '@/components/ui/PageHeader';
 
-export const metadata: Metadata = { title: 'Replace Lab Associate' };
+export const metadata: Metadata = { title: 'Replace Lab Manager' };
 
 /** W10 Replace a Lab Associate (design S-03). Assigning the new Lab Associate moves the old one's items for the lab (Q-12 decision 2026-12-02). */
 export default async function ReplacePage({ params }: { params: Promise<{ userId: string }> }) {
@@ -32,7 +32,7 @@ export default async function ReplacePage({ params }: { params: Promise<{ userId
           { label: 'Replace' },
         ]}
         title={`Replace ${person.name}`}
-        description={`Hand ${lab.name} over to another Lab Associate.`}
+        description={`Hand ${lab.name} over to another Lab Manager.`}
       />
       <ReplaceWizard
         oldPerson={{

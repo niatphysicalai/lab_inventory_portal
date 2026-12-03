@@ -60,7 +60,7 @@ export default async function RequestReviewPage({
       <PageHeader
         crumbs={[{ label: 'Requests', href: '/cm/requests' }, { label: title }]}
         title={title}
-        description={`Asked by ${request.requestedBy.name} (Lab Associate) on ${formatDateTime(request.createdAt)} IST.`}
+        description={`Asked by ${request.requestedBy.name} (Lab Manager) on ${formatDateTime(request.createdAt)} IST.`}
         badge={
           waiting ? (
             <Badge tone="warning">Waiting</Badge>
@@ -129,7 +129,7 @@ export default async function RequestReviewPage({
                             </Link>
                           </>
                         ) : null}
-                        {!h.labAssociate ? <Sub>No Lab Associate to ship it</Sub> : null}
+                        {!h.labAssociate ? <Sub>No Lab Manager to ship it</Sub> : null}
                       </span>
                     ))
                   ) : (
@@ -228,8 +228,8 @@ export default async function RequestReviewPage({
           />
           {movement && movement.state !== 'COMPLETED' ? (
             <p className="mt-2 text-sm text-ink-3">
-              The request is decided. The movement completes when the receiving Lab Associate
-              accepts or flags every item.
+              The request is decided. The movement completes when the receiving Lab Manager accepts
+              or flags every item.
             </p>
           ) : null}
         </section>

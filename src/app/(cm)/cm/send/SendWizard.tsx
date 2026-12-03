@@ -47,10 +47,10 @@ function labHint(l: LabOption, extra?: string) {
       : l.lifecycle === 'DEACTIVATED'
         ? 'Deactivated'
         : !l.labAssociate
-          ? 'No Lab Associate'
+          ? 'No Lab Manager'
           : null;
   return [
-    why ?? (l.labAssociate ? `Lab Associate: ${l.labAssociate.name}` : null),
+    why ?? (l.labAssociate ? `Lab Manager: ${l.labAssociate.name}` : null),
     extra,
     l.collegeName,
   ]
@@ -256,7 +256,7 @@ export function SendWizard({
         setConfirm(false);
         toast(
           type === 'central'
-            ? `Sent ${units(total)} to ${to.name}. They are In transit until ${to.labAssociate?.name ?? 'the Lab Associate'} accepts.`
+            ? `Sent ${units(total)} to ${to.name}. They are In transit until ${to.labAssociate?.name ?? 'the Lab Manager'} accepts.`
             : `Transfer started: ${units(total)} are Reserved for transfer at ${from?.name}.`,
         );
         router.push('/cm/requests?tab=movements');
@@ -283,8 +283,8 @@ export function SendWizard({
     );
   const afterConfirm =
     type === 'central'
-      ? `The items become In transit. You (Central Manager) stay responsible until ${to?.labAssociate?.name ?? 'the receiving Lab Associate'} at ${to?.name ?? 'the receiving campus'} accepts them.`
-      : `The items become Reserved for transfer at ${from?.name ?? 'the supplying campus'}. ${from?.labAssociate?.name ?? 'The supplying Lab Associate'} stays responsible, packs them and marks them shipped; only then do they become In transit. They stay responsible until ${to?.labAssociate?.name ?? 'the receiving Lab Associate'} at ${to?.name ?? 'the receiving campus'} accepts them.`;
+      ? `The items become In transit. You (Central Manager) stay responsible until ${to?.labAssociate?.name ?? 'the receiving Lab Manager'} at ${to?.name ?? 'the receiving campus'} accepts them.`
+      : `The items become Reserved for transfer at ${from?.name ?? 'the supplying campus'}. ${from?.labAssociate?.name ?? 'The supplying Lab Manager'} stays responsible, packs them and marks them shipped; only then do they become In transit. They stay responsible until ${to?.labAssociate?.name ?? 'the receiving Lab Manager'} at ${to?.name ?? 'the receiving campus'} accepts them.`;
 
   const footer = (
     <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-surface px-4 py-3">
@@ -391,14 +391,14 @@ export function SendWizard({
                   Central Store
                 </p>
                 <p className="text-sm text-ink-3">
-                  Items stay with you (Central Manager) until the receiving Lab Associate accepts.
+                  Items stay with you (Central Manager) until the receiving Lab Manager accepts.
                 </p>
               </div>
             ) : (
               <Field
                 id="send-from"
                 label="Supplying campus"
-                help="Only campuses that are Active and have a Lab Associate can ship items."
+                help="Only campuses that are Active and have a Lab Manager can ship items."
               >
                 <Combobox
                   id="send-from"
@@ -418,7 +418,7 @@ export function SendWizard({
               help={
                 request
                   ? `Fixed by the request: items go to ${request.labName}.`
-                  : 'Only campuses that are Active and have a Lab Associate can receive items.'
+                  : 'Only campuses that are Active and have a Lab Manager can receive items.'
               }
             >
               <Combobox
@@ -555,7 +555,7 @@ export function SendWizard({
               ['From', type === 'central' ? 'Central Store' : (from?.name ?? '')],
               [
                 'To',
-                `${to?.name ?? ''}${to?.labAssociate ? ` (Lab Associate: ${to.labAssociate.name})` : ''}`,
+                `${to?.name ?? ''}${to?.labAssociate ? ` (Lab Manager: ${to.labAssociate.name})` : ''}`,
               ],
               ...(request
                 ? ([['For request', `${request.labName}, asked by ${request.requestedBy}`]] as [

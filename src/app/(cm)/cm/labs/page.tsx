@@ -57,7 +57,7 @@ export default async function LabsPage({
             <tr>
               <Th className="w-[30%]">Lab</Th>
               <Th className="w-[110px]">Status</Th>
-              <Th className="w-[15%]">Lab Associate</Th>
+              <Th className="w-[15%]">Lab Manager</Th>
               <Th className="w-[15%]">Instructor</Th>
               <Th align="right" className="w-[70px]">
                 Items

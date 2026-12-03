@@ -58,7 +58,7 @@ export default async function DayEndPage({
     <>
       <PageHeader
         title="Day-End Checklist"
-        description="Which campuses completed their end-of-day checklist. You review submitted checklists here; Lab Associates complete them. Times are in IST."
+        description="Which campuses completed their end-of-day checklist. You review submitted checklists here; Lab Managers complete them. Times are in IST."
         actions={
           <Link href="/cm/settings/checklist" className="text-sm text-accent hover:underline">
             Checklist settings

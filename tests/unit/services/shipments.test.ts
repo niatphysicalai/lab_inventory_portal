@@ -172,7 +172,7 @@ describe('shipments and the shared receipt service', () => {
     expect(await env.db.select().from(shipments)).toHaveLength(0);
   });
 
-  it('only ships stock that is With Central Manager, to an Active lab with a Lab Associate (Q-27)', async () => {
+  it('only ships stock that is With Central Manager, to an Active lab with a Lab Manager (Q-27)', async () => {
     const { allocation } = await createStock(env, 'Gear', 4);
     // No Lab Associate on Lab B.
     ok(
@@ -201,7 +201,7 @@ describe('shipments and the shared receipt service', () => {
     failsWith(await send(env, allocation.id, 2, 1), 'TRANSITION_NOT_ALLOWED');
   });
 
-  it('a receipt by the wrong Lab Associate is refused; a second receipt is told it already happened', async () => {
+  it('a receipt by the wrong Lab Manager is refused; a second receipt is told it already happened', async () => {
     const { allocation } = await createStock(env, 'Drone frame', 2);
     const shipment = ok(await send(env, allocation.id, 1, 2));
     const body = {

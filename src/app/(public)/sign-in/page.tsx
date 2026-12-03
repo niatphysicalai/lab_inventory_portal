@@ -1,3 +1,4 @@
+import { homePathFor } from '@/contracts/auth/home-path';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getPageAccess } from '@/data-access/server';
@@ -13,9 +14,14 @@ export default async function SignInPage({
 }: {
   searchParams: Promise<{ reason?: string }>;
 }) {
+  const { reason } = await searchParams;
   const access = await getPageAccess();
   if (access.kind === 'allowed') redirect('/cm');
-  const { reason } = await searchParams;
+  // A signed-in Lab Manager goes to their own workspace (D-030); role comes only from the session.
+  if (access.kind === 'wrong-role' && reason !== 'role' && reason !== 'no-lab') {
+    const home = homePathFor(access.user.role);
+    if (home) redirect(home);
+  }
   const mustChange = access.kind === 'change-password';
   return (
     <div className="flex min-h-dvh flex-col">
@@ -41,13 +47,18 @@ export default async function SignInPage({
           ) : (
             <>
               <h1 className="mb-5 text-2xl font-semibold">Sign in</h1>
-              {reason === 'role' || access.kind === 'wrong-role' ? (
+              {reason === 'no-lab' ? (
+                <Banner tone="info" title="You are not assigned to an active lab." className="mb-4">
+                  Ask the Central Manager to assign you to a lab, then sign in again.
+                </Banner>
+              ) : reason === 'role' || access.kind === 'wrong-role' ? (
                 <Banner
                   tone="info"
-                  title="This part of the portal is for the Central Manager."
+                  title="This page is not part of your workspace."
                   className="mb-4"
                 >
-                  Screens for other roles are not available yet.
+                  Sign in with the account for that role. Screens for Instructors and students are
+                  not available yet.
                 </Banner>
               ) : null}
               <SignInForm />

@@ -1,5 +1,6 @@
 'use client';
 
+import { homePathFor } from '@/contracts/auth/home-path';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { signIn } from '@/data-access/client';
@@ -33,7 +34,9 @@ export function SignInForm() {
           if (result.ok) {
             // A temporary password must be replaced first (Q-17); the sign-in page shows that step.
             router.replace(
-              result.data.mustChangePassword ? '/sign-in?reason=change-password' : '/cm',
+              result.data.mustChangePassword
+                ? '/sign-in?reason=change-password'
+                : (homePathFor(result.data.user.role) ?? '/sign-in?reason=role'),
             );
             router.refresh();
             return;

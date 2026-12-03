@@ -44,6 +44,9 @@ async function main(): Promise<void> {
         `Seeded ${result.labs} labs, ${result.users} people, ${result.items} items, ${result.allocations} allocations, ${result.historyLines} history lines.`,
       );
       console.log(`Development Central Manager: ${result.centralManagerEmail}`);
+      for (const m of result.labManagerEmails)
+        console.log(`Development Lab Manager (${m.lab}): ${m.email}`);
+      console.log('All development staff accounts use the same development password.');
     } else if (command === 'dev-cm') {
       const email = arg('email');
       const name = arg('name');

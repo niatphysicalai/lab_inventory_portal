@@ -390,7 +390,7 @@ describe('D-029 campus-to-campus transfer with a note, through partial acceptanc
     ).toBe(false);
   });
 
-  it('movement reads are Central Manager reads: a Lab Associate sees no cross-lab movements', async () => {
+  it('movement reads are Central Manager reads: a Lab Manager sees no cross-lab movements', async () => {
     expect(await movementReadsService.movements(env.deps, env.ctx.la, { open: true })).toEqual([]);
     await expect(
       movementReadsService.centralAvailability(env.deps, env.ctx.la, []),

@@ -55,7 +55,7 @@ const staff = (
   await api('GET', '/staff?role=LAB_ASSOCIATE&status=ACTIVE&pageSize=100')
 ).data.filter((p) => p.labs.length === 0);
 if (staff.length < 2)
-  throw new Error('Needs two unassigned active Lab Associates (re-seed the database).');
+  throw new Error('Needs two unassigned active Lab Managers (re-seed the database).');
 const [first, second] = staff;
 
 // 1. Edit lab.
@@ -78,10 +78,7 @@ await dialog().getByRole('button', { name: 'Review change' }).click();
 await dialog().getByRole('button', { name: 'Save changes' }).click();
 await page.waitForSelector('text=Staff updated.');
 await page.reload({ waitUntil: 'networkidle' });
-ok(
-  `Lab Associate assigned (${first.name})`,
-  (await page.locator(`text=${first.name}`).count()) >= 1,
-);
+ok(`Lab Manager assigned (${first.name})`, (await page.locator(`text=${first.name}`).count()) >= 1);
 
 // 3. Replace that Lab Associate with the other one and deactivate the old account.
 await go(`/cm/people/${first.id}/replace`);

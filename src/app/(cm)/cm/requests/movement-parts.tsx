@@ -63,7 +63,7 @@ export function MovementTypeBadge({ kind }: { kind: MovementView['kind'] }) {
  * request: a request is decided when the movement is created.
  */
 export function MovementProgress({ m }: { m: MovementView }) {
-  const receiverName = m.receiver?.name ?? `the Lab Associate at ${m.toLab?.name ?? 'the campus'}`;
+  const receiverName = m.receiver?.name ?? `the Lab Manager at ${m.toLab?.name ?? 'the campus'}`;
   const remaining = m.units - m.unitsReceived;
   if (m.state === 'RESERVED')
     return (
@@ -113,7 +113,7 @@ export function MovementResponsible({ m }: { m: MovementView }) {
       <span className="block text-xs text-ink-3">
         {m.kind === 'CENTRAL_TO_LAB'
           ? 'Central Manager, until accepted'
-          : `Lab Associate at ${m.fromLab?.name ?? 'the supplying campus'}, until accepted`}
+          : `Lab Manager at ${m.fromLab?.name ?? 'the supplying campus'}, until accepted`}
       </span>
       {m.unitsFlagged ? (
         <span className="block text-xs text-ink-3">Also responsible for Flagged units</span>

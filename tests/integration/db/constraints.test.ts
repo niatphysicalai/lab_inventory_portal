@@ -53,7 +53,7 @@ describe('uniqueness', () => {
     );
   });
 
-  it('allows only one lab per Lab Associate, but an Instructor may cover many labs', async () => {
+  it('allows only one lab per Lab Manager, but an Instructor may cover many labs', async () => {
     await expectDbError(
       db
         .update(labs)
@@ -177,7 +177,7 @@ describe('checks and role rules', () => {
     );
   });
 
-  it('only lets a Lab Associate be a lab associate, and an Instructor be an instructor', async () => {
+  it('only lets a Lab Manager be a lab manager, and an Instructor be an instructor', async () => {
     await expectDbError(
       labsRepository
         .insert(db, { name: 'L', location: 'L', collegeKey: 'COL-X', collegeName: 'X' })

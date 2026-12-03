@@ -63,7 +63,10 @@ export type TransitionAction =
   | 'STUDENT_ACCEPT'
   | 'START_RETURN'
   | 'ACCEPT_RETURN'
-  | 'SHIP_TRANSFER';
+  | 'SHIP_TRANSFER'
+  | 'PREPARE_FOR_CENTRAL'
+  | 'SHIP_TO_CENTRAL'
+  | 'ACCEPT_FROM_LAB';
 
 export interface TransitionRule {
   id: string;
@@ -151,7 +154,7 @@ export const TRANSITIONS: Readonly<Record<TransitionAction, TransitionRule>> = {
     actorMustHold: false,
     photo: 'OPTIONAL',
     note: 'REQUIRED',
-    shipmentKinds: ['CENTRAL_TO_LAB', 'LAB_TO_LAB', 'LAB_HANDBACK'],
+    shipmentKinds: ['CENTRAL_TO_LAB', 'LAB_TO_LAB', 'LAB_HANDBACK', 'LAB_TO_CENTRAL'],
     prd: 'FR-09, §10 p.16, W8.4',
   },
   APPROVE_FOR_STUDENT: {
@@ -258,6 +261,48 @@ export const TRANSITIONS: Readonly<Record<TransitionAction, TransitionRule>> = {
     note: 'NONE',
     prd: 'FR-11, W5.3',
   },
+  // D-030: the Central Manager asks a campus for items; the campus Lab Manager prepares and ships them.
+  PREPARE_FOR_CENTRAL: {
+    id: 'T-14',
+    action: 'PREPARE_FOR_CENTRAL',
+    actor: 'LAB_ASSOCIATE',
+    from: 'IN_LAB',
+    to: 'RESERVED_FOR_TRANSFER',
+    event: 'PREPARED_FOR_CENTRAL',
+    responsibility: 'KEEP',
+    actorMustHold: true,
+    photo: 'NONE',
+    note: 'NONE',
+    prd: 'D-030 (extension: Central Manager request)',
+  },
+  SHIP_TO_CENTRAL: {
+    id: 'T-15',
+    action: 'SHIP_TO_CENTRAL',
+    actor: 'LAB_ASSOCIATE',
+    from: 'RESERVED_FOR_TRANSFER',
+    to: 'IN_TRANSIT',
+    event: 'SHIPPED_TO_CENTRAL',
+    responsibility: 'KEEP',
+    actorMustHold: true,
+    photo: 'NONE',
+    note: 'NONE',
+    shipmentKinds: ['LAB_TO_CENTRAL'],
+    prd: 'D-030 (extension: Central Manager request)',
+  },
+  ACCEPT_FROM_LAB: {
+    id: 'T-16',
+    action: 'ACCEPT_FROM_LAB',
+    actor: 'CENTRAL_MANAGER',
+    from: 'IN_TRANSIT',
+    to: 'WITH_CENTRAL_MANAGER',
+    event: 'ACCEPTED',
+    responsibility: 'TO_ACTOR',
+    actorMustHold: false,
+    photo: 'NONE',
+    note: 'NONE',
+    shipmentKinds: ['LAB_TO_CENTRAL'],
+    prd: 'D-030 (extension: Central Manager request); receipt rules as FR-09',
+  },
 };
 
 export interface TransitionInput {
@@ -310,7 +355,7 @@ export interface TransitionOutcome {
 
 const ROLE_NAME: Record<Role, string> = {
   CENTRAL_MANAGER: 'Central Manager',
-  LAB_ASSOCIATE: 'Lab Associate',
+  LAB_ASSOCIATE: 'Lab Manager',
   INSTRUCTOR: 'Instructor',
   STUDENT: 'student',
 };
@@ -337,7 +382,7 @@ function requireLabAssociateOf(actor: Actor, lab: LabSnapshot) {
     !inLabScope(actor, lab.id) ||
     lab.labAssociateId !== actor.userId
   )
-    forbid(`Only the Lab Associate of ${lab.name} can do this.`);
+    forbid(`Only the Lab Manager of ${lab.name} can do this.`);
 }
 
 function requireReceivable(target: LabSnapshot) {
@@ -350,8 +395,8 @@ function requireReceivable(target: LabSnapshot) {
   // Q-27 (decided 2026-12-02): a lab can receive only when it has a Lab Associate to accept.
   if (!target.labAssociateId)
     refuse(
-      `${target.name} has no Lab Associate to accept items.`,
-      'Assign a Lab Associate to the lab first.',
+      `${target.name} has no Lab Manager to accept items.`,
+      'Assign a Lab Manager to the lab first.',
     );
 }
 
@@ -476,9 +521,9 @@ export function applyTransition(input: TransitionInput): TransitionOutcome {
     }
     case 'FLAG_ON_RECEIPT': {
       // The receiver flags; the sender stays responsible (T-05).
-      if (input.shipment!.kind === 'LAB_HANDBACK') {
+      if (input.shipment!.kind === 'LAB_HANDBACK' || input.shipment!.kind === 'LAB_TO_CENTRAL') {
         if (actor.role !== 'CENTRAL_MANAGER')
-          forbid('Only the Central Manager can receive items sent back from a closing lab.');
+          forbid('Only the Central Manager can receive items sent to the Central Store.');
       } else {
         const target = requireLab(input.targetLab, a.destinationLabId, 'the receiving lab');
         requireLabAssociateOf(actor, target);
@@ -634,6 +679,54 @@ export function applyTransition(input: TransitionInput): TransitionOutcome {
         ...base,
       };
       toLabId = a.destinationLabId;
+      break;
+    }
+    case 'PREPARE_FOR_CENTRAL': {
+      const source = requireLab(input.sourceLab, a.labId, 'the lab');
+      requireLabAssociateOf(actor, source);
+      // Ordinary Central Manager requests come from Active labs; a Closing lab uses the hand-back (FR-03).
+      if (source.lifecycle !== 'ACTIVE')
+        throw new DomainError(
+          'LAB_NOT_ACTIVE',
+          `${source.name} is not active. Use the closing hand-back instead.`,
+        );
+      if (!input.shipment || input.shipment.kind !== 'LAB_TO_CENTRAL')
+        refuse('A shipment to the Central Store is needed.');
+      placement = {
+        status: 'RESERVED_FOR_TRANSFER',
+        responsibleUserId: keep,
+        labId: source.id,
+        destinationLabId: null,
+        shipmentId: input.shipment!.id,
+        ...base,
+      };
+      toLabId = null;
+      break;
+    }
+    case 'SHIP_TO_CENTRAL': {
+      const source = requireLab(input.sourceLab, a.labId, 'the lab');
+      requireLabAssociateOf(actor, source);
+      placement = {
+        status: 'IN_TRANSIT',
+        responsibleUserId: keep,
+        labId: source.id,
+        destinationLabId: null,
+        shipmentId: a.shipmentId,
+        ...base,
+      };
+      toLabId = null;
+      break;
+    }
+    case 'ACCEPT_FROM_LAB': {
+      placement = {
+        status: 'WITH_CENTRAL_MANAGER',
+        responsibleUserId: actor.userId,
+        labId: null,
+        destinationLabId: null,
+        shipmentId: null,
+        ...base,
+      };
+      toLabId = null;
       break;
     }
   }

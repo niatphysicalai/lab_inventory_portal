@@ -92,7 +92,7 @@ export function UploadFileFlow({ labs }: { labs: { id: string; name: string }[] 
         </h2>
         <p className="mt-1 mb-4 text-ink-2">
           {destName
-            ? `They are In transit. You stay responsible until the Lab Associate of ${destName} accepts them.`
+            ? `They are In transit. You stay responsible until the Lab Manager of ${destName} accepts them.`
             : 'They are With Central Manager and you are responsible for them.'}
         </p>
         <div className="flex gap-2">
@@ -237,7 +237,7 @@ export function UploadFileFlow({ labs }: { labs: { id: string; name: string }[] 
               label="Destination"
               optional
               className="mt-4 max-w-[400px]"
-              help="Choosing a lab sends the items straight to it as a shipment. Only active labs with a Lab Associate can receive stock."
+              help="Choosing a lab sends the items straight to it as a shipment. Only active labs with a Lab Manager can receive stock."
             >
               <Select
                 id="upload-destination"
@@ -363,7 +363,7 @@ export function UploadFileFlow({ labs }: { labs: { id: string; name: string }[] 
               ],
               [
                 'Responsible',
-                destName ? `You, until the Lab Associate of ${destName} accepts them` : 'You',
+                destName ? `You, until the Lab Manager of ${destName} accepts them` : 'You',
               ],
               ['Destination', destName ?? 'Central store'],
             ]}

@@ -151,7 +151,7 @@ export default async function RequestsPage({
           </>
         ) : (
           <EmptyState icon={ArrowLeftRight} title="No requests are waiting">
-            New requests from Lab Associates appear here.
+            New requests from Lab Managers appear here.
           </EmptyState>
         )}
       </>
@@ -302,8 +302,8 @@ export default async function RequestsPage({
               </tbody>
             </Table>
             <p className="mt-2 text-sm text-ink-3">
-              Movements stay open until the receiving Lab Associate accepts or flags every item.
-              There is no cancel step. Hand-backs from closing labs are under Incoming.
+              Movements stay open until the receiving Lab Manager accepts or flags every item. There
+              is no cancel step. Hand-backs from closing labs are under Incoming.
             </p>
           </>
         ) : (
@@ -320,7 +320,7 @@ export default async function RequestsPage({
     <>
       <PageHeader
         title="Requests"
-        description="Requests from Lab Associates, and items moving to campuses."
+        description="Requests from Lab Managers, and items moving to campuses."
         actions={
           <LinkButton variant="primary" href="/cm/send">
             Send to lab

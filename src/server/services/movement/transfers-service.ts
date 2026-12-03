@@ -180,7 +180,7 @@ export const transfersService = {
             'NOTE_REQUIRED',
             'Write a note saying why the request is declined.',
             {
-              action: 'The Lab Associate will see this note.',
+              action: 'The Lab Manager will see this note.',
             },
           );
         const req = parseInput(DeclineTransferRequestRequest, input);
@@ -220,9 +220,9 @@ export const transfersService = {
         if (!from.labAssociateId)
           throw new ServiceError(
             'TRANSITION_NOT_ALLOWED',
-            `${from.name} has no Lab Associate to ship the items.`,
+            `${from.name} has no Lab Manager to ship the items.`,
             {
-              action: 'Assign a Lab Associate to the supplying lab first.',
+              action: 'Assign a Lab Manager to the supplying lab first.',
             },
           );
 

@@ -39,8 +39,8 @@ const DUPLICATE_MESSAGES: Record<string, [string, string]> = {
     'Check the college, or edit the existing lab.',
   ],
   labs_lab_associate_unique: [
-    'This Lab Associate is already assigned to another lab.',
-    'Choose a Lab Associate who has no lab, or replace them on their current lab first.',
+    'This Lab Manager is already assigned to another lab.',
+    'Choose a Lab Manager who has no lab, or replace them on their current lab first.',
   ],
   items_serial_or_tag_unique: [
     'This serial or tag number is already used by another item.',

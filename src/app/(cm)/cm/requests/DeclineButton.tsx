@@ -62,7 +62,7 @@ export function DeclineButton({
         </p>
         <Field
           id={`decline-${request.id}`}
-          label="Note to the Lab Associate"
+          label="Note to the Lab Manager"
           error={error ?? cmd.fieldError('note')}
           help={`${request.requestedBy} will see this note.`}
           className="mb-0"

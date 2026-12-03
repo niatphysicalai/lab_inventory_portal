@@ -134,8 +134,8 @@ describe('LAB-10 historical records survive lab deactivation', () => {
   });
 });
 
-describe('PPL-06 open tasks follow the lab when a Lab Associate is replaced', () => {
-  it('the new Lab Associate can receive a shipment already on its way; the old one no longer can', async () => {
+describe('PPL-06 open tasks follow the lab when a Lab Manager is replaced', () => {
+  it('the new Lab Manager can receive a shipment already on its way; the old one no longer can', async () => {
     const { shipment: s } = await shipToLabA(3);
     const created = (
       await read(

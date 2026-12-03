@@ -78,7 +78,7 @@ describe('read scoping', () => {
     expect(mine.data.map((l) => l.eventType)).toEqual(['STUDENT_ACCEPTED']);
   });
 
-  it('audit results are limited to the Lab Associate’s lab', async () => {
+  it('audit results are limited to the Lab Manager’s lab', async () => {
     const { item, inLab } = await stockInLabA(env, 'Scope', 1);
     const audit = await env.db.transaction(async (tx) => {
       const a = await auditsRepository.start(

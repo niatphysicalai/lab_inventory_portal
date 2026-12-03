@@ -169,6 +169,7 @@ const ACCEPT_ACTION: Record<ShipmentRow['kind'], TransitionAction> = {
   CENTRAL_TO_LAB: 'ACCEPT_SHIPMENT',
   LAB_TO_LAB: 'ACCEPT_TRANSFER',
   LAB_HANDBACK: 'ACCEPT_HANDBACK',
+  LAB_TO_CENTRAL: 'ACCEPT_FROM_LAB',
 };
 
 export const shipmentsService = {
@@ -284,7 +285,9 @@ export const shipmentsService = {
         const req = parseInput(ReceiveShipmentRequest, input);
         const found = await shipmentsRepository.findById(tx, shipmentId);
         if (!found) throw notFound('this shipment');
-        const isHandback = found.shipment.kind === 'LAB_HANDBACK';
+        // Items coming to the Central Store (closing hand-back, or a Central Manager request — D-030).
+        const isHandback =
+          found.shipment.kind === 'LAB_HANDBACK' || found.shipment.kind === 'LAB_TO_CENTRAL';
         // Authorization from the authenticated account only (D-014).
         requirePermission(ctx, isHandback ? 'handback.receive' : 'shipment.receive');
         if (!isHandback) requireLabScope(ctx, found.shipment.toLabId, 'this shipment');

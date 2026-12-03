@@ -54,7 +54,7 @@ const AuditListQuery = BaseAuditListQuery.extend({
 const ALERT_MESSAGE: Record<string, string> = {
   SHIPMENT_SENT: 'Items are on the way to your lab.',
   FLAGGED_ON_RECEIPT: 'Items were flagged as missing or damaged on receipt.',
-  TRANSFER_REQUESTED: 'A Lab Associate asked for a transfer.',
+  TRANSFER_REQUESTED: 'A Lab Manager asked for a transfer.',
   TRANSFER_STARTED: 'A transfer was started. Pack and ship the items.',
   TRANSFER_SHIPPED: 'Transferred items are on the way to your lab.',
   LAB_DEACTIVATION_STARTED: 'Your lab is closing. Ship every item back to the Central Manager.',

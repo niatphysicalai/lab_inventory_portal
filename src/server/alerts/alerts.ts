@@ -6,13 +6,13 @@ import { alertsRepository, type DbExecutor } from '@/server/repositories';
 
 /** §9 triggers implemented for the Central Manager milestone (the alert type strings match the mock). */
 export const ALERT_TYPES = [
-  'SHIPMENT_SENT', // CM sends items to a lab → receiving Lab Associate
+  'SHIPMENT_SENT', // CM sends items to a lab → receiving Lab Manager
   'FLAGGED_ON_RECEIPT', // items flagged on receipt → Central Manager
-  'TRANSFER_REQUESTED', // Lab Associate asks for a transfer → Central Manager
-  'TRANSFER_STARTED', // CM starts a transfer → source Lab Associate
-  'TRANSFER_SHIPPED', // … then the receiving Lab Associate once shipped
-  'LAB_DEACTIVATION_STARTED', // CM starts to deactivate a lab → that lab's Lab Associate
-  'HANDBACK_SHIPPED', // Lab Associate ships items back from a closing lab → Central Manager
+  'TRANSFER_REQUESTED', // Lab Manager asks for a transfer → Central Manager
+  'TRANSFER_STARTED', // CM starts a transfer → source Lab Manager
+  'TRANSFER_SHIPPED', // … then the receiving Lab Manager once shipped
+  'LAB_DEACTIVATION_STARTED', // CM starts to deactivate a lab → that lab's Lab Manager
+  'HANDBACK_SHIPPED', // Lab Manager ships items back from a closing lab → Central Manager
 ] as const;
 export type AlertType = (typeof ALERT_TYPES)[number];
 
@@ -28,7 +28,7 @@ export async function raiseAlert(
     now: Date;
   },
 ) {
-  if (!alert.recipientId) return null; // e.g. a lab without a Lab Associate: nobody to tell
+  if (!alert.recipientId) return null; // e.g. a lab without a Lab Manager: nobody to tell
   return alertsRepository.insert(tx, {
     recipientId: alert.recipientId,
     type: alert.type,

@@ -18,7 +18,7 @@ export default async function ReceivePage({ params }: { params: Promise<{ shipme
       <PageHeader
         crumbs={[{ label: 'Incoming', href: '/cm/incoming' }, { label: title }]}
         title={title}
-        description={`Sent by ${shipment.sender.name} (Lab Associate) on ${formatDateTime(shipment.shippedAt ?? shipment.createdAt)} IST. For each item, enter how many arrived. The rest are flagged.`}
+        description={`Sent by ${shipment.sender.name} (Lab Manager) on ${formatDateTime(shipment.shippedAt ?? shipment.createdAt)} IST. For each item, enter how many arrived. The rest are flagged.`}
       />
       {shipment.note ? (
         <p className="mb-4 max-w-[720px] rounded-md border border-line bg-surface px-4 py-3 text-sm break-words">

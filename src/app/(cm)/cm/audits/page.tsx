@@ -63,7 +63,7 @@ export default async function AuditsPage({
     <>
       <PageHeader
         title="Audits"
-        description="Audit results submitted by Lab Associates. You review them here; you do not run audits. Times are in IST."
+        description="Audit results submitted by Lab Managers. You review them here; you do not run audits. Times are in IST."
       />
       <Toolbar
         count={`${formatCount(audits.page.total)} ${audits.page.total === 1 ? 'audit' : 'audits'}`}

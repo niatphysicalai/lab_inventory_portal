@@ -32,7 +32,7 @@ describe('domain enums match the PRD exactly', () => {
   it('uses the PRD role names', () => {
     expect(Object.values(ROLE_LABEL)).toEqual([
       'Central Manager',
-      'Lab Associate',
+      'Lab Manager',
       'Instructor',
       'Student',
     ]);

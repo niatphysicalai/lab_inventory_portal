@@ -89,7 +89,7 @@ export default async function PeoplePage({
       <PageHeader
         title="People"
 
-        description="Lab Associate and Instructor accounts."
+        description="Lab Manager and Instructor accounts."
 
         actions={<PersonFormDrawer mode="create" labs={labOptions} />}
       />
@@ -105,7 +105,7 @@ export default async function PeoplePage({
           param="role"
 
           options={[
-            { value: 'LAB_ASSOCIATE', label: 'Lab Associate' },
+            { value: 'LAB_ASSOCIATE', label: 'Lab Manager' },
 
             { value: 'INSTRUCTOR', label: 'Instructor' },
           ]}

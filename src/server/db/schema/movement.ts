@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { labs, users } from '@/server/db/schema/access';
 import {
+  centralRequestStateEnum,
   flagReasonEnum,
   shipmentKindEnum,
   shipmentStateEnum,
@@ -40,6 +41,8 @@ export const shipments = pgTable(
       .notNull()
       .references(() => users.id),
     transferRequestId: uuid('transfer_request_id'),
+    /** D-030: the Central Manager request this LAB_TO_CENTRAL shipment fulfils (deferrable FK in 0004). */
+    centralRequestId: uuid('central_request_id'),
     /** D-029: optional note written at Review (delivery instructions, transport details). Immutable after insert. */
     note: text('note'),
     createdAt: ts('created_at').notNull().defaultNow(),
@@ -64,8 +67,12 @@ export const shipments = pgTable(
       sql`${t.kind} <> 'LAB_HANDBACK' or (${t.fromLabId} is not null and ${t.toLabId} is null)`,
     ),
     check(
+      'shipments_lab_to_central_shape',
+      sql`${t.kind}::text <> 'LAB_TO_CENTRAL' or (${t.fromLabId} is not null and ${t.toLabId} is null and ${t.centralRequestId} is not null)`,
+    ),
+    check(
       'shipments_reserved_only_for_transfers',
-      sql`${t.state} <> 'RESERVED' or ${t.kind} = 'LAB_TO_LAB'`,
+      sql`${t.state} <> 'RESERVED' or ${t.kind}::text in ('LAB_TO_LAB', 'LAB_TO_CENTRAL')`,
     ),
     check(
       'shipments_shipped_when_moving',
@@ -179,5 +186,66 @@ export const transferRequestLines = pgTable(
     uniqueIndex('transfer_request_lines_position_unique').on(t.transferRequestId, t.position),
     check('transfer_request_lines_quantity_positive', sql`${t.quantity} > 0`),
     check('transfer_request_lines_description_present', sql`length(trim(${t.description})) > 0`),
+  ],
+);
+
+/**
+ * D-030: the Central Manager asks one campus for items to come to the Central Store. Asking moves nothing.
+ * The campus Lab Manager prepares what is available (all, or fewer with `shortfall_note`) — that creates the
+ * LAB_TO_CENTRAL shipment and marks the request ACTIONED in the same transaction. Progress after that is the
+ * shipment's state.
+ */
+export const centralRequests = pgTable(
+  'central_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    labId: uuid('lab_id')
+      .notNull()
+      .references(() => labs.id),
+    requestedById: uuid('requested_by_id')
+      .notNull()
+      .references(() => users.id),
+    reason: text('reason').notNull(),
+    instructions: text('instructions'),
+    state: centralRequestStateEnum('state').notNull().default('WAITING'),
+    /** Required when the Lab Manager prepares fewer units than asked for. */
+    shortfallNote: text('shortfall_note'),
+    actionedById: uuid('actioned_by_id').references(() => users.id),
+    actionedAt: ts('actioned_at'),
+    resultingShipmentId: uuid('resulting_shipment_id').references(() => shipments.id),
+    createdAt: ts('created_at').notNull().defaultNow(),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    index('central_requests_lab_state_idx').on(t.labId, t.state),
+    check('central_requests_reason_present', sql`length(trim(${t.reason})) > 0`),
+    check('central_requests_reason_length', sql`length(${t.reason}) <= 500`),
+    check(
+      'central_requests_instructions_length',
+      sql`${t.instructions} is null or length(${t.instructions}) <= 500`,
+    ),
+    check(
+      'central_requests_actioned_fields',
+      sql`(${t.state} = 'ACTIONED') = (${t.actionedById} is not null and ${t.actionedAt} is not null and ${t.resultingShipmentId} is not null)`,
+    ),
+    check('central_requests_version_positive', sql`${t.version} >= 1`),
+  ],
+);
+
+export const centralRequestLines = pgTable(
+  'central_request_lines',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    centralRequestId: uuid('central_request_id')
+      .notNull()
+      .references(() => centralRequests.id),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => items.id),
+    quantity: integer('quantity').notNull(),
+  },
+  (t) => [
+    uniqueIndex('central_request_lines_item_unique').on(t.centralRequestId, t.itemId),
+    check('central_request_lines_quantity_positive', sql`${t.quantity} > 0`),
   ],
 );

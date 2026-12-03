@@ -77,7 +77,7 @@ async function checkAssignable(
   labId: string,
 ) {
   const person = await usersRepository.findById(tx, personId);
-  const label = role === 'LAB_ASSOCIATE' ? 'Lab Associate' : 'Instructor';
+  const label = role === 'LAB_ASSOCIATE' ? 'Lab Manager' : 'Instructor';
   if (!person || person.role !== role)
     throw new ServiceError('VALIDATION_FAILED', `Choose a ${label}.`, {
       fieldErrors: [
@@ -99,7 +99,7 @@ async function checkAssignable(
       const other = await labsRepository.findById(tx, otherId);
       throw new ServiceError(
         'DUPLICATE',
-        `${person.name} is already the Lab Associate of ${other?.name ?? 'another lab'}. Each Lab Associate looks after one lab.`,
+        `${person.name} is already the Lab Manager of ${other?.name ?? 'another lab'}. Each Lab Manager looks after one lab.`,
         {
           action: 'Replace them on their current lab first, or choose someone else.',
           fieldErrors: [

@@ -1291,14 +1291,14 @@ export function createMockDataSource(
         if (v.data.labAssociateId) {
           const la = user(v.data.labAssociateId);
           if (!la || la.role !== 'LAB_ASSOCIATE' || la.status !== 'ACTIVE')
-            return fail('VALIDATION_FAILED', 'Choose an active Lab Associate.', {
-              fieldErrors: [{ path: 'labAssociateId', message: 'Choose an active Lab Associate.' }],
+            return fail('VALIDATION_FAILED', 'Choose an active Lab Manager.', {
+              fieldErrors: [{ path: 'labAssociateId', message: 'Choose an active Lab Manager.' }],
             });
           const elsewhere = db.labs.find((x) => x.labAssociateId === la.id && x.id !== l.id);
           if (elsewhere)
             return fail(
               'DUPLICATE',
-              `${la.name} is already the Lab Associate of ${elsewhere.name}. Each Lab Associate looks after one lab.`,
+              `${la.name} is already the Lab Manager of ${elsewhere.name}. Each Lab Manager looks after one lab.`,
               {
                 fieldErrors: [
                   { path: 'labAssociateId', message: `Already assigned to ${elsewhere.name}.` },
@@ -1481,7 +1481,7 @@ export function createMockDataSource(
         if (!read.ok) return read;
         if (destinationLabId && !labCanReceive(lab(destinationLabId)))
           return fail('LAB_NOT_ACTIVE', 'This lab can’t receive stock right now.', {
-            action: 'Choose an active lab that has a Lab Associate.',
+            action: 'Choose an active lab that has a Lab Manager.',
           });
         const parsed = parseCsv(file.text);
         // Re-read every row (the preview only keeps 50) and save all of them in one step.
@@ -1511,7 +1511,7 @@ export function createMockDataSource(
             fieldErrors: [
               {
                 path: 'destinationLabId',
-                message: 'Choose an active lab that has a Lab Associate.',
+                message: 'Choose an active lab that has a Lab Manager.',
               },
             ],
           });
@@ -1589,7 +1589,7 @@ export function createMockDataSource(
         // Which labs can receive is pending Q-27; the mock follows the design proposal (Active with a Lab Associate).
         if (!labCanReceive(target))
           return fail('LAB_NOT_ACTIVE', 'This lab can’t receive stock right now.', {
-            action: 'Choose an active lab that has a Lab Associate.',
+            action: 'Choose an active lab that has a Lab Manager.',
           });
         const picks: { alloc: Allocation; quantity: number }[] = [];
         for (const line of v.data.lines) {
@@ -1620,7 +1620,7 @@ export function createMockDataSource(
         const s = db.shipments.find((x) => x.id === id);
         if (!s) return fail('NOT_FOUND', 'We couldn’t find this shipment.');
         if (s.kind !== 'LAB_HANDBACK')
-          return fail('FORBIDDEN', 'The receiving Lab Associate accepts this shipment.');
+          return fail('FORBIDDEN', 'The receiving Lab Manager accepts this shipment.');
         if (s.version !== v.data.expectedVersion) return changed(s.version);
         const manager = cm();
         const fieldErrors: { path: string; message: string }[] = [];
@@ -1770,11 +1770,11 @@ export function createMockDataSource(
         if (!from || !to) return fail('NOT_FOUND', 'We couldn’t find one of the labs.');
         if (from.lifecycle !== 'ACTIVE' || !from.labAssociateId)
           return fail('LAB_NOT_ACTIVE', `${from.name} can't send a transfer right now.`, {
-            action: 'Choose an active lab with a Lab Associate as the supplying lab.',
+            action: 'Choose an active lab with a Lab Manager as the supplying lab.',
           });
         if (!labCanReceive(to))
           return fail('LAB_NOT_ACTIVE', `${to.name} can't receive stock right now.`, {
-            action: 'Choose an active lab that has a Lab Associate.',
+            action: 'Choose an active lab that has a Lab Manager.',
           });
         const request = v.data.transferRequestId
           ? db.transferRequests.find((r) => r.id === v.data.transferRequestId)

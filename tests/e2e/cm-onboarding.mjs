@@ -33,7 +33,7 @@ await cmPage.getByRole('button', { name: 'Add person' }).click();
 const drawer = cmPage.getByRole('dialog');
 await cmPage.fill('#person-name', `Onboarding Person ${run}`);
 await cmPage.fill('#person-email', email);
-await drawer.getByLabel('Lab Associate', { exact: true }).check();
+await drawer.getByLabel('Lab Manager', { exact: true }).check();
 await drawer.getByRole('button', { name: 'Add person' }).click();
 const code = cmPage.locator('code[aria-label="Temporary password"]');
 await code.waitFor();
@@ -68,7 +68,7 @@ await personPage.fill('#confirm', chosen);
 await personPage.click('button[type=submit]');
 await personPage.waitForURL('**/sign-in?reason=role');
 ok(
-  'after setting it, a Lab Associate is refused the Central Manager area with a plain message',
+  'after setting it, a Lab Manager is refused the Central Manager area with a plain message',
   (await personPage.locator('text=This part of the portal is for the Central Manager.').count()) ===
     1,
 );

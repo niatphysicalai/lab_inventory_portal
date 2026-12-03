@@ -86,10 +86,10 @@ export function LabLifecycleButton({
                   />,
                 ],
                 [
-                  'Lab Associate',
+                  'Lab Manager',
                   lab.labAssociateName
                     ? `${lab.labAssociateName} is alerted to ship every item back to you`
-                    : 'No Lab Associate is assigned, so nobody can ship items back yet',
+                    : 'No Lab Manager is assigned, so nobody can ship items back yet',
                 ],
                 [
                   'Students',

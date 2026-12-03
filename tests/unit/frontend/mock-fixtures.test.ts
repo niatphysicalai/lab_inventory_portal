@@ -12,7 +12,7 @@ const uuid = z.uuid();
 describe('mock fixtures conform to the approved contracts (docs/frontend/MOCK_DATA_CONTRACT.md)', () => {
   const db = createMockDb();
 
-  it('has the five fictional demonstration campuses (D-029), all Active with a Lab Associate', () => {
+  it('has the five fictional demonstration campuses (D-029), all Active with a Lab Manager', () => {
     expect(MOCK_LAB_COUNT).toBe(5);
     expect(db.labs.map((l) => l.name)).toEqual([
       'Hyderabad Lab',

@@ -30,16 +30,27 @@ describe('development seed (five fictional campuses, D-029)', () => {
     expect((await db.select({ n: count() }).from(items))[0]?.n).toBe(result.items);
   }, 120_000);
 
-  it('stores the development Central Manager password only as an Argon2id hash', async () => {
+  it('stores the development staff password only as an Argon2id hash; students have none (D-030)', async () => {
     const cm = await usersRepository.findStaffByEmail(db, result_email());
     expect(cm?.passwordHash?.startsWith('$argon2id$')).toBe(true);
     expect(await verify(cm!.passwordHash!, 'dev-password-for-tests')).toBe(true);
-    expect(
-      await db
-        .select({ n: count() })
-        .from(users)
-        .where(sql`${users.passwordHash} is not null`),
-    ).toEqual([{ n: 1 }]);
+    const staffWithout = await db
+      .select({ n: count() })
+      .from(users)
+      .where(sql`${users.role} <> 'STUDENT' and ${users.passwordHash} is null`);
+    expect(staffWithout).toEqual([{ n: 0 }]);
+    const studentsWith = await db
+      .select({ n: count() })
+      .from(users)
+      .where(sql`${users.role} = 'STUDENT' and ${users.passwordHash} is not null`);
+    expect(studentsWith).toEqual([{ n: 0 }]);
+    const notArgon = await db
+      .select({ n: count() })
+      .from(users)
+      .where(
+        sql`${users.passwordHash} is not null and ${users.passwordHash} not like '$argon2id$%'`,
+      );
+    expect(notArgon).toEqual([{ n: 0 }]);
   });
 
   it('refuses to seed a database that already has data', async () => {

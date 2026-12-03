@@ -31,7 +31,7 @@ export function deactivationBlockers(labId: string, rows: StockRow[]): Deactivat
     },
     {
       key: 'inLab',
-      label: 'Items still in the lab: the Lab Associate ships these back',
+      label: 'Items still in the lab: the Lab Manager ships these back',
       units: sum(own, ['IN_LAB']),
       href: `/cm/labs/${labId}?status=IN_LAB`,
       linkLabel: 'View items',
