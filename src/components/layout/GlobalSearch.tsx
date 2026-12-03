@@ -11,8 +11,8 @@ import { inputClass } from '@/components/ui/Field';
 import { cn } from '@/components/ui/cn';
 
 /**
- * "Find an item" combobox (COMPONENT_SPECIFICATIONS §2). Results already show status and responsible
- * person, so an item's holder is found without leaving the page (FR-19 three-click rule).
+ * "Find an item" combobox. Results show status and responsible person directly,
+ * supporting rapid item lookups from any Central Manager screen.
  */
 export function GlobalSearch({
   id = 'global-search',
@@ -27,6 +27,7 @@ export function GlobalSearch({
 }) {
   const router = useRouter();
   const listId = useId();
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState('');
   const [results, setResults] = useState<StockRow[] | null>(null);
@@ -47,6 +48,16 @@ export function GlobalSearch({
     return () => window.removeEventListener('keydown', onKey);
   }, [shortcut]);
 
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (!wrapperRef.current?.contains(e.target as Node)) {
+        setResults(null);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, []);
+
   const search = (value: string) => {
     setQ(value);
     setActive(-1);
@@ -63,12 +74,12 @@ export function GlobalSearch({
 
   const open = results !== null && q.trim().length >= 2;
   return (
-    <div className={cn('relative', className)}>
+    <div ref={wrapperRef} className={cn('relative', className)}>
       <Search
         aria-hidden
         size={16}
-        strokeWidth={1.5}
-        className="pointer-events-none absolute top-[9px] left-2.5 text-ink-3"
+        strokeWidth={1.75}
+        className="pointer-events-none absolute top-[10px] left-3 text-ink-3"
       />
       <input
         ref={input}
@@ -100,22 +111,22 @@ export function GlobalSearch({
             setResults(null);
           }
         }}
-        className={cn(inputClass, 'pl-8', shortcut && 'pr-8')}
+        className={cn(inputClass, 'bg-canvas pl-9 focus:bg-surface', shortcut && 'pr-9')}
       />
       {shortcut ? (
         <kbd
           aria-hidden
-          className="absolute top-2 right-2 rounded-[3px] border border-line bg-surface px-1 font-mono text-[11px] text-ink-3"
+          className="pointer-events-none absolute top-[7px] right-2.5 rounded-sm border border-line bg-surface px-1.5 py-0.5 font-mono text-[11px] leading-none text-ink-3"
         >
           /
         </kbd>
       ) : null}
       {open ? (
-        <div className="absolute top-10 right-0 left-0 z-30 max-h-[360px] overflow-y-auto rounded-md border border-line bg-surface shadow-overlay">
-          {pending ? <p className="px-3 py-2 text-sm text-ink-2">Searching…</p> : null}
+        <div className="absolute top-11 right-0 left-0 z-30 max-h-[380px] overflow-y-auto rounded-lg border border-line bg-surface shadow-overlay">
+          {pending ? <p className="px-3.5 py-2.5 text-sm text-ink-2">Searching…</p> : null}
           <ul id={listId} role="listbox" aria-label="Items found">
             {results.length === 0 && !pending ? (
-              <li className="px-3 py-4 text-center text-sm text-ink-2">
+              <li className="px-3.5 py-5 text-center text-sm text-ink-2">
                 No items match “{q.trim()}”.
               </li>
             ) : null}
@@ -130,19 +141,19 @@ export function GlobalSearch({
                   href={`/cm/items/${r.itemId}`}
                   onClick={() => setResults(null)}
                   className={cn(
-                    'grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 border-b border-line px-3 py-2 text-sm',
-                    i === active ? 'bg-subtle' : 'hover:bg-subtle',
+                    'grid cursor-pointer grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 border-b border-line px-3.5 py-2.5 text-sm transition-colors duration-150',
+                    i === active ? 'bg-accent-subtle/60' : 'hover:bg-brand-surface',
                   )}
                 >
-                  <span>
-                    <span className="font-medium">{r.name}</span>{' '}
+                  <span className="min-w-0 truncate">
+                    <span className="font-medium text-ink">{r.name}</span>{' '}
                     {r.serialOrTag ? (
-                      <span className="font-mono text-xs text-ink-2">{r.serialOrTag}</span>
+                      <span className="font-mono text-xs text-ink-3">{r.serialOrTag}</span>
                     ) : null}
                   </span>
                   <StatusBadge status={r.status} quantity={r.quantity} />
-                  <span className="col-span-2 text-xs text-ink-2">
-                    Responsible: {r.responsible.name} · {r.lab?.name ?? 'Central store'}
+                  <span className="col-span-2 truncate text-xs text-ink-2">
+                    Responsible: {r.responsible.name} · {r.lab?.name ?? 'Central Store'}
                   </span>
                 </Link>
               </li>
@@ -151,9 +162,9 @@ export function GlobalSearch({
           <Link
             href={`/cm/stock?q=${encodeURIComponent(q.trim())}`}
             onClick={() => setResults(null)}
-            className="block px-3 py-2 text-xs text-accent hover:underline"
+            className="block bg-subtle/60 px-3.5 py-2.5 text-xs font-medium text-accent transition-colors hover:bg-accent-subtle hover:text-accent-hover"
           >
-            See all results in Stock
+            See all results in Stock →
           </Link>
         </div>
       ) : null}

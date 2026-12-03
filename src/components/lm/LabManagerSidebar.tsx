@@ -53,8 +53,11 @@ let fallback: boolean | null = null; // used when storage is unavailable
 
 function subscribe(cb: () => void) {
   listeners.add(cb);
+  const mq = typeof window !== 'undefined' ? window.matchMedia('(max-width: 1279px)') : null;
+  mq?.addEventListener('change', cb);
   return () => {
     listeners.delete(cb);
+    mq?.removeEventListener('change', cb);
   };
 }
 
@@ -156,26 +159,26 @@ export function LabManagerSidebar({ labName, closing, counts, user }: LabManager
       data-collapsed={collapsed}
       className={cn(
         'flex h-full shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-150',
-        collapsed ? 'w-14' : 'w-[232px]',
+        collapsed ? 'w-[64px]' : 'w-[244px]',
       )}
     >
       <div
         className={cn(
-          'flex h-[52px] shrink-0 items-center border-b border-line',
-          collapsed ? 'justify-center' : 'pr-2 pl-4',
+          'flex h-14 shrink-0 items-center border-b border-line',
+          collapsed ? 'justify-center px-2' : 'px-4',
         )}
       >
-        {collapsed ? (
-          <span
-            aria-hidden
-            className="grid size-6 shrink-0 place-items-center rounded-sm bg-ink text-xs font-semibold text-white"
-          >
-            L
-          </span>
-        ) : (
-          <BrandMark variant="full" subtitle={labName} />
-        )}
-        {collapsed ? <span className="sr-only">NxtWave Lab Portal, {labName}</span> : null}
+        <Link
+          href="/lm"
+          className="inline-flex min-w-0 items-center rounded-sm focus-visible:outline-offset-4"
+          aria-label={`NxtWave Robotics Lab Portal, ${labName}`}
+        >
+          {collapsed ? (
+            <BrandMark variant="compact" />
+          ) : (
+            <BrandMark variant="full" subtitle={labName} />
+          )}
+        </Link>
       </div>
 
       <nav aria-label="Main" className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-2">
@@ -207,11 +210,11 @@ export function LabManagerSidebar({ labName, closing, counts, user }: LabManager
                   aria-current={isActive ? 'page' : undefined}
                   title={collapsed ? item.label : undefined}
                   className={cn(
-                    'relative my-0.5 flex h-8 items-center rounded-sm text-sm font-medium',
-                    collapsed ? 'justify-center' : 'gap-2.5 px-2',
+                    'relative my-0.5 flex h-9 cursor-pointer items-center rounded-md text-sm transition-colors duration-150',
+                    collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5',
                     isActive
-                      ? 'bg-accent-subtle text-accent before:absolute before:top-1.5 before:bottom-1.5 before:-left-2 before:w-0.5 before:rounded-sm before:bg-accent'
-                      : 'text-ink-2 hover:bg-subtle hover:text-ink',
+                      ? 'bg-accent-subtle font-semibold text-brand-navy before:absolute before:top-1.5 before:bottom-1.5 before:-left-2 before:w-[3px] before:rounded-r-sm before:bg-accent-bright'
+                      : 'font-medium text-ink-2 hover:bg-subtle hover:text-brand-navy',
                   )}
                 >
                   <item.icon aria-hidden size={16} strokeWidth={1.75} className="shrink-0" />
@@ -272,14 +275,14 @@ export function LabManagerSidebar({ labName, closing, counts, user }: LabManager
 
       <div
         className={cn(
-          'flex shrink-0 items-center border-t border-line py-3 text-sm',
-          collapsed ? 'justify-center' : 'gap-2.5 px-4',
+          'flex shrink-0 items-center border-t border-line bg-brand-surface/60 py-3 text-sm',
+          collapsed ? 'justify-center px-2' : 'gap-2.5 px-4',
         )}
         title={collapsed ? `${user.name}, Lab Manager` : undefined}
       >
         <span
           aria-hidden
-          className="grid size-7 shrink-0 place-items-center rounded-sm bg-selected text-xs font-semibold text-ink-2"
+          className="grid size-8 shrink-0 place-items-center rounded-md bg-brand-navy text-xs font-semibold text-white"
         >
           {initials}
         </span>
