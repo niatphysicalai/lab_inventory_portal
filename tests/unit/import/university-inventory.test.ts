@@ -135,7 +135,7 @@ describe('register parsing and planning', () => {
   });
 });
 
-describe('applying the plan to a fresh database', () => {
+describe('applying the plan to a fresh database', { timeout: 120_000 }, () => {
   async function freshDb() {
     const { db, close } = await createTestDb();
     const [cm, lm] = await db

@@ -26,7 +26,8 @@
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build",
     "bootstrap:cm": "tsx src/server/auth/bootstrap-cli.ts",
     "dev:act": "tsx src/server/dev/act-cli.ts",
-    "import:inventory": "tsx src/server/import/workbook/cli.ts"
+    "import:inventory": "tsx src/server/import/workbook/cli.ts",
+    "db:reset-dev": "tsx src/server/db/reset/cli.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",

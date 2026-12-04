@@ -51,3 +51,11 @@ Thumbs.db
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# Confidential company data — never commit (D-031/D-032). The import package is uploaded to Replit and moved
+# outside the workspace; these rules stop it being staged if it is ever dropped inside the repository.
+*.xlsx
+*.xls
+nxtwave-import-package*
+nxtwave-private/
+private-import/

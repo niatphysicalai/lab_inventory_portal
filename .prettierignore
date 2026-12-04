@@ -11,3 +11,6 @@ docs/reference
 docs
 CLAUDE.md
 .claude
+
+# Backup folder committed by the Replit Agent (not application code)
+.migration-backup/
