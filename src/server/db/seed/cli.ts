@@ -1,14 +1,14 @@
 /**
  * Command-line seeding entry points (run with tsx; they do not import 'server-only' modules):
  *   npm run db:seed         local development only: fictional 5-campus data set + sample photos (refuses https/production)
- *   npm run db:seed:demo    explicit demonstration seed (works on Replit Workspace or demo DB; requires ALLOW_DEMO_SEED=1)
- *   npm run db:seed:photos  idempotent sample photo upload to configured photo storage (Replit App Storage or local disk)
+ *   npm run db:seed:photos  local development only: idempotent sample photo upload (refuses https/production)
  *   npm run db:dev-cm -- --email you@example.org --name "Your Name"   a dev Central Manager on an empty database
  *
  * The staff password comes from DEV_CM_PASSWORD (min 12 chars), or a random one is generated and printed once.
  * Seeds refuse to run if the database already contains data, never reset existing records, and never run automatically
  * during startup or deployment.
- * Security audit S10: `seed` and `dev-cm` refuse NODE_ENV=production, require ALLOW_DEV_SEED=1, and refuse an https APP_ORIGIN.
+ * Security audit S10: every command refuses NODE_ENV=production, requires ALLOW_DEV_SEED=1, and refuses an https APP_ORIGIN.
+ * D-031: the fictional demonstration seed was removed from deployments; real data comes from `npm run import:inventory`.
  */
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
@@ -55,19 +55,14 @@ async function populateSamplePhotos(db: ReturnType<typeof drizzle<typeof schema>
 async function main(): Promise<void> {
   const command = process.argv[2];
 
-  if (command === 'seed' || command === 'dev-cm') {
+  if (command === 'seed' || command === 'dev-cm' || command === 'seed-photos') {
     assertDevelopment();
     if (process.env.ALLOW_DEV_SEED !== '1')
       throw new Error('Refused: set ALLOW_DEV_SEED=1 to confirm this is a development database.');
     if ((process.env.APP_ORIGIN ?? '').startsWith('https://'))
       throw new Error('Refused: APP_ORIGIN is https, which looks like a live deployment.');
-  } else if (command === 'demo-seed') {
-    if (process.env.ALLOW_DEMO_SEED !== '1')
-      throw new Error(
-        'Refused: set ALLOW_DEMO_SEED=1 inline for this command to confirm you want to populate the fictional demonstration dataset on an empty database.',
-      );
-  } else if (command !== 'seed-photos') {
-    throw new Error('Unknown command. Use "seed", "demo-seed", "seed-photos", or "dev-cm".');
+  } else {
+    throw new Error('Unknown command. Use "seed", "seed-photos", or "dev-cm" (development only).');
   }
 
   const url = process.env.DATABASE_URL;
@@ -83,7 +78,7 @@ async function main(): Promise<void> {
   const password = process.env.DEV_CM_PASSWORD ?? generateDevPassword();
 
   try {
-    if (command === 'seed' || command === 'demo-seed') {
+    if (command === 'seed') {
       const result = await seedDevelopmentData(db, {
         centralManagerPasswordHash: await hashPassword(password),
       });

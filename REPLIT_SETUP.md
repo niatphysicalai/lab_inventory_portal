@@ -77,7 +77,6 @@ This step-by-step guide walks through importing, configuring, seeding, running, 
 > **Do NOT save these in Replit Secrets (Workspace OR Deployment):**
 >
 > - `ALLOW_DEV_SEED`
-> - `ALLOW_DEMO_SEED`
 > - `DEV_CM_PASSWORD`
 > - `MIGRATION_DATABASE_URL`
 >
@@ -139,45 +138,39 @@ psql "$DATABASE_URL" -c "select count(*) as migrations from drizzle.__drizzle_mi
 
 ---
 
-## Step 6 — Populate the Fictional Demonstration Dataset
+## Step 6 — Import Real Inventory Data (No Mock Data)
 
-For demonstrations, load the complete fictional 5-campus dataset into PostgreSQL **and** upload all 40 matching sample evidence photos into Replit App Storage in one command.
+The fictional demonstration seed has been removed from deployments (D-031). Real data comes from NxtWave's
+inventory register through `npm run import:inventory`. The register is **confidential company data** and this
+repository is **public**, so:
 
-What gets seeded (all fictional, `@example.org` emails, zero real student/staff data):
+- Never upload the workbook into the Replit workspace or the repository folder (the workspace is a copy of the repo).
+  The command refuses a workbook, decisions file or report folder inside the repository.
+- Run the import **from your own computer**, pointing `DATABASE_URL` at the target database (Replit Database →
+  Settings → connection string, kept private). The workbook never leaves your machine.
 
-- **5 active campus labs:** Hyderabad, Bengaluru, Chennai, Pune, Jaipur (plus Central Store)
-- **25 fictional people:** 1 Central Manager (`anjali.menon@example.org`), 5 assigned Lab Managers (`ravi.kulkarni@example.org` — Hyderabad, `lakshmi.kumar@example.org` — Bengaluru, `arjun.pillai@example.org` — Chennai, `pooja.bose@example.org` — Pune, `imran.hegde@example.org` — Jaipur), 1 unassigned Lab Manager, 1 deactivated Lab Manager, 2 Instructors, and 15 Students (3 per campus)
-- **46 robotics inventory items** (bulk components + serialized high-value units) across **all 9 inventory statuses** with balanced quantity conservation
-- **Student borrowing requests, campus transfer requests, Central Manager restock requests, shipments, audits, day-end checklists (v1 & v2, 14 days of records), item history lines, problems, and alerts**
-- **40 sample photographic evidence records + JPEG images** (`HAND_OVER`, `RETURN`, `AUDIT`, `FLAG`) uploaded directly into Replit App Storage
+Steps (Development database first, then Production):
 
-### Run the Demo Seed (Safe, One-Time, Non-Destructive)
+1. Migrate the empty target database (Step 5 / Step 8) and create the real Central Manager:
+   `DATABASE_URL='<target-url>' npm run bootstrap:cm -- --email <email> --name "<Name>"`.
+2. Dry run and decisions template (writes only to your private folder; nothing goes into the database):
+   ```bash
+   npm run import:inventory -- --file "<private-folder>/University-Wise Component Inventory.xlsx"      --report-dir "<private-folder>/import-reports" --write-decisions-template "<private-folder>/decisions.json"
+   ```
+3. Review the report (issues CSV) and fill `decisions.json`: confirmed campus names and college IDs, product
+   equivalents, unit costs, per-line corrections. Unknown values can stay empty: they are imported conservatively and
+   listed for follow-up.
+4. Pre-flight against the target (still writes nothing):
+   `DATABASE_URL='<target-url>' npm run import:inventory -- --file ... --decisions ... --report-dir ...`
+5. Import (one transaction; all or nothing): add `--apply` to the same command.
 
-**Option A — Auto-generate a secure one-time password (recommended):**
-
-```bash
-ALLOW_DEMO_SEED=1 npm run db:seed:demo
-```
-
-The script hashes the password with Argon2id, prints all demo staff emails, and displays the generated password **once** in the terminal. Copy and share it privately with your demo team.
-
-**Option B — Choose your own demo password (at least 12 characters, never committed to Git):**
-
-```bash
-ALLOW_DEMO_SEED=1 DEV_CM_PASSWORD='YourStrongDemoPassword123!' npm run db:seed:demo
-```
-
-_(After running Option B, clear your terminal scrollback or use Option A so the password isn't left in shell history.)_
-
-### Safety Guarantees Built Into the Seed Script
-
-- **Never creates duplicates & never resets data:** If the `users` table already contains even 1 row, `db:seed:demo` immediately refuses with `The database already contains data` and exits without touching any record.
-- **Never runs automatically:** Neither `npm run build` nor `npm run start` ever runs any seed script.
-- **Idempotent photo backfill:** If you ran the database seed _before_ setting up Replit App Storage (Step 4), run this command once after creating your bucket to upload the 40 sample JPEGs without touching PostgreSQL:
-  ```bash
-  npm run db:seed:photos
-  ```
-  Existing photo keys are skipped automatically (write-once safe).
+What the import creates: one lab per register sheet (SSO college mapping pending unless a confirmed college ID is
+given) and one item per product, dispatched from the Central Store **In transit** to each campus with the Central
+Manager responsible. Quantities are the dispatched quantities from the register, not verified counts: after each
+campus's Lab Manager is created and assigned (People), they open **Incoming** and accept what is present or flag
+what is missing or damaged. Items without a unit cost are marked "cost unknown" (₹0) for correction.
+The import refuses a database that contains demonstration accounts, a workbook that was already imported, and lab
+names that already exist.
 
 ---
 
@@ -188,12 +181,12 @@ _(After running Option B, clear your terminal scrollback or use Option A so the 
 3. In the Replit **Webview** pane, click the **Open in new tab** icon (top-right of Webview).
    > **Why open in a new tab?** This portal intentionally sends `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'` to block clickjacking attacks. Because Replit's inline Webview uses an iframe, opening the preview in its own browser tab lets it load cleanly.
 4. Make sure your Workspace Secret `APP_ORIGIN` (Step 3) matches the exact `https://...replit.dev` origin in your browser's address bar (no trailing `/`). If you update `APP_ORIGIN`, click **Stop** and **Run** again.
-5. **Smoke-test the running demo:**
-   - Sign in as the **Central Manager** (`anjali.menon@example.org` + the password from Step 6).
-   - Check **Home**, **Stock**, **Requests**, **Problems**, **Audits**, **Day-End**, **Labs**, and **People**.
-   - Open **Problems** or **Audits** and click a photo thumbnail — verify the sample evidence JPEG loads cleanly from Replit App Storage.
-   - Sign out and sign in as one of the **Campus Lab Managers** (printed in Step 6, e.g., Hyderabad Lab Manager).
-   - Open **Hand over** or **Audits**, upload a real test photo from your camera/device, refresh the page, and confirm the photo persists.
+5. **Smoke-test with the imported data:**
+   - Sign in as the real **Central Manager** (Step 6.1).
+   - Check **Home**, **Stock** (each imported product with its campus allocations In transit), **Incoming**, **Labs**
+     (one lab per register sheet, SSO mapping pending), **Problems**, **Audits**, **Day-End** and **People**.
+   - Create and assign a Lab Manager for one campus in **People**, sign in as them, open **Incoming**, and accept or
+     flag one line to confirm the receipt flow and that a photo upload persists.
 
 ---
 
@@ -230,18 +223,13 @@ Replit gives your published app its own **separate Production PostgreSQL databas
    ```
    - `triggers` must be **> 0** (matching Development, currently `40`).
    - `migrations` must equal **`5`**.
-6. **Choose what data to put in Production (pick ONE):**
-   - **For a Company Demonstration Deployment (fictional 5-campus mock dataset + sample photos):**
-     ```bash
-     DATABASE_URL='<paste-production-DATABASE_URL-here>' PHOTO_STORAGE_DRIVER=replit ALLOW_DEMO_SEED=1 npm run db:seed:demo
-     ```
-     _(If using a specific bucket ID, also include `REPLIT_OBJECT_STORAGE_BUCKET_ID='<bucket-id>'` inline.)_
-   - **For Real NxtWave Production Use (clean database, NO mock data):**
-     Create the first real Central Manager account (prints a one-time temporary password that must be changed on first sign-in):
-     ```bash
-     DATABASE_URL='<paste-production-DATABASE_URL-here>' npm run bootstrap:cm -- --email cm@nxtwave.tech --name "Central Manager Name"
-     ```
-     Hand the one-time password to the Central Manager privately.
+6. **Production contains real data only (no mock data):** create the first real Central Manager account (prints a
+   one-time temporary password that must be changed on first sign-in), then import the inventory register exactly as
+   in Step 6 with the Production `DATABASE_URL`:
+   ```bash
+   DATABASE_URL='<paste-production-DATABASE_URL-here>' npm run bootstrap:cm -- --email <cm email> --name "Central Manager Name"
+   ```
+   Hand the one-time password to the Central Manager privately.
 
 ---
 
@@ -267,7 +255,7 @@ Replit gives your published app its own **separate Production PostgreSQL databas
 | `REPLIT_OBJECT_STORAGE_BUCKET_ID` | _(only if not using the default bucket)_                                                 | Optional                                      |
 
 > `DATABASE_URL` is injected automatically by Replit for the Production database.
-> **NEVER** add `ALLOW_DEV_SEED`, `ALLOW_DEMO_SEED`, `DEV_CM_PASSWORD`, or `MIGRATION_DATABASE_URL` to Deployment Secrets.
+> **NEVER** add `ALLOW_DEV_SEED`, `DEV_CM_PASSWORD`, or `MIGRATION_DATABASE_URL` to Deployment Secrets.
 
 4. Click **Publish**.
 5. **Check the Database Schema Changes screen during Publish:**
@@ -321,23 +309,22 @@ Always follow this exact order so no data is lost and no triggers are dropped:
 6. **Click Republish (Publish):**
    - Confirm Replit's **Database Schema Changes** list is **empty**.
    - Complete the publish.
-7. **NEVER re-run `db:seed:demo` or drop/reset Production tables** during updates. (Even if run accidentally, `db:seed:demo` refuses to modify a non-empty database.)
+7. **NEVER drop or reset Production tables** during updates. Re-importing the same register is refused automatically.
 
 ---
 
 ## Quick Reference — Commands & Troubleshooting
 
-| Task                                                         | Command                                                                             |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| Install dependencies                                         | `npm ci`                                                                            |
-| Apply migrations (Workspace Dev DB)                          | `npm run db:migrate`                                                                |
-| Apply migrations (Production DB)                             | `MIGRATION_DATABASE_URL='<prod-url>' npm run db:migrate`                            |
-| Populate demo dataset + 40 sample photos (empty DB only)     | `ALLOW_DEMO_SEED=1 npm run db:seed:demo`                                            |
-| Backfill missing sample photos into App Storage (idempotent) | `npm run db:seed:photos`                                                            |
-| Create first real Central Manager (clean Production DB only) | `DATABASE_URL='<prod-url>' npm run bootstrap:cm -- --email <email> --name "<Name>"` |
-| Run Workspace dev server                                     | `npm run dev -- -H 0.0.0.0 -p 3000`                                                 |
-| Build production bundle                                      | `npm run build`                                                                     |
-| Start production server                                      | `npm run start`                                                                     |
+| Task                                                            | Command                                                                             |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Install dependencies                                            | `npm ci`                                                                            |
+| Apply migrations (Workspace Dev DB)                             | `npm run db:migrate`                                                                |
+| Apply migrations (Production DB)                                | `MIGRATION_DATABASE_URL='<prod-url>' npm run db:migrate`                            |
+| Import the inventory register (dry run; add `--apply` to write) | `npm run import:inventory -- --file <private xlsx> --report-dir <private dir>`      |
+| Create first real Central Manager (clean Production DB only)    | `DATABASE_URL='<prod-url>' npm run bootstrap:cm -- --email <email> --name "<Name>"` |
+| Run Workspace dev server                                        | `npm run dev -- -H 0.0.0.0 -p 3000`                                                 |
+| Build production bundle                                         | `npm run build`                                                                     |
+| Start production server                                         | `npm run start`                                                                     |
 
 ### Common Issues
 
