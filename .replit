@@ -62,3 +62,6 @@ outputType = "webview"
 task = "shell.exec"
 args = "npm run dev -- -H 0.0.0.0 -p 5000"
 waitForPort = 5000
+
+[objectStorage]
+defaultBucketID = "replit-objstore-ed68b250-5d7d-4cb8-88bc-6c9d867395e6"
