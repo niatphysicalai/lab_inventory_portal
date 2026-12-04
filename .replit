@@ -8,6 +8,7 @@ run = "npm run dev -- -H 0.0.0.0 -p 3000"
 
 [nix]
 channel = "stable-24_05"
+packages = ["psmisc"]
 
 [deployment]
 deploymentTarget = "autoscale"
@@ -18,7 +19,46 @@ deploymentTarget = "autoscale"
 build = ["sh", "-c", "npm ci --include=dev && npm run build"]
 run = ["sh", "-c", "npm run start"]
 
-# One external port only. `next start` listens on $PORT (Replit sets it) or 3000, on 0.0.0.0.
 [[ports]]
 localPort = 3000
+externalPort = 3000
+
+[[ports]]
+localPort = 3001
+externalPort = 3001
+
+[[ports]]
+localPort = 5000
+externalPort = 5000
+
+[[ports]]
+localPort = 8080
+externalPort = 8080
+
+[[ports]]
+localPort = 25723
 externalPort = 80
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Start application"
+
+[[workflows.workflow]]
+name = "Start application"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run dev -- -H 0.0.0.0 -p 5000"
+waitForPort = 5000
