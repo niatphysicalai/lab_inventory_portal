@@ -41,6 +41,15 @@ describe('environment validation', () => {
     expect(getEnv()).toMatchObject({ PHOTO_STORAGE_DRIVER: 'replit', TRUSTED_PROXY_HOPS: 0 });
   });
 
+  it('uses the active Replit preview origin for CSRF checks in development', async () => {
+    const getEnv = await load({
+      ...BASE,
+      NODE_ENV: 'development',
+      REPLIT_DEV_DOMAIN: 'portal-preview.replit.dev',
+    });
+    expect(getEnv().APP_ORIGIN).toBe('https://portal-preview.replit.dev:5000');
+  });
+
   it.each([
     [
       'local photos in production',

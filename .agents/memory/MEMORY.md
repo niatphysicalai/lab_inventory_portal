@@ -1,0 +1,1 @@
+- [Replit preview origins](replit-preview-origins.md) — CSRF checks must use the active `:5000` preview origin in development, not a stale configured port.

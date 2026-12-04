@@ -71,7 +71,15 @@ let cached: Env | undefined;
 
 export function getEnv(): Env {
   if (!cached) {
-    const parsed = EnvSchema.safeParse(process.env);
+    const environment = { ...process.env };
+    // Replit previews expose the app on :5000, even when the workspace's
+    // APP_ORIGIN secret was configured for an earlier development port.
+    // Keep CSRF validation exact by using the active preview origin in dev;
+    // published deployments continue to use their explicit APP_ORIGIN.
+    if (environment.NODE_ENV === 'development' && environment.REPLIT_DEV_DOMAIN) {
+      environment.APP_ORIGIN = `https://${environment.REPLIT_DEV_DOMAIN}:5000`;
+    }
+    const parsed = EnvSchema.safeParse(environment);
     if (!parsed.success) {
       const details = parsed.error.issues
         .map((i) => `${i.path.join('.')}: ${i.message}`)
