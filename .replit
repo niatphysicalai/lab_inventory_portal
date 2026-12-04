@@ -1,6 +1,3 @@
-# Replit configuration for the NxtWave Robotics Lab Inventory Portal.
-# See REPLIT_SETUP.md (beginner guide) and docs/deployment/REPLIT_DEPLOYMENT.md.
-# Secrets are NEVER put in this file: use Replit Secrets.
 modules = ["nodejs-22", "postgresql-16"]
 
 # Workspace "Run" button: development server bound to 0.0.0.0:3000 for Replit Webview.
