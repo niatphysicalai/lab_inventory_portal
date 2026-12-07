@@ -4,6 +4,11 @@ import { getStudentNavCounts } from '@/data-access/student/queries';
 import { StudentSidebar } from '@/components/student/StudentSidebar';
 import { SignOutButton } from '@/components/layout/SignOutButton';
 import { ToastProvider } from '@/components/ui/Toast';
+import {
+  isDemoStudentPreviewEmail,
+  isDemoStudentPreviewEnabled,
+} from '@/server/auth/dev-student-preview';
+import { StudentPreviewNotice } from './StudentPreviewNotice';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +20,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
   const { user, lab } = await requireStudent();
   const counts = await getStudentNavCounts();
   const labLabel = lab ? lab.name : 'No campus lab assigned';
+  const isDemoPreview = isDemoStudentPreviewEnabled() && isDemoStudentPreviewEmail(user.email);
 
   return (
     <ToastProvider>
@@ -47,6 +53,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
                 <SignOutButton />
               </div>
             </header>
+            {isDemoPreview ? <StudentPreviewNotice /> : null}
             <main
               id="main"
               tabIndex={-1}
