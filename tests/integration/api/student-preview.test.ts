@@ -51,12 +51,25 @@ afterEach(async () => {
 });
 
 describe('development-only student preview', () => {
-  it('requires an authenticated Central Manager and only opens the designated demo account', async () => {
+  it('allows public demo access only for designated accounts and preserves the CM preview path', async () => {
     const anonymous = await call(startPreview.POST, {
       method: 'POST',
       body: { studentId: demoStudentId },
     });
-    expect(anonymous.status).toBe(401);
+    expect(anonymous.status).toBe(200);
+    const anonymousPreviewCookie = cookieFrom(anonymous);
+    const anonymousPreviewUser = await json<{
+      data: { user: { role: string; email: string } };
+    }>(await call(sessionRoute.GET, { cookie: anonymousPreviewCookie }));
+    expect(anonymousPreviewUser.data.user).toMatchObject({
+      role: 'STUDENT',
+      email: DEMO_STUDENT_IDENTITIES[0].email,
+    });
+    const anonymousPreviewEnded = await call(endPreview.POST, {
+      method: 'POST',
+      cookie: anonymousPreviewCookie,
+    });
+    expect(anonymousPreviewEnded.status).toBe(204);
 
     const instructor = await env.signIn('ins@example.org');
     const wrongRole = await call(startPreview.POST, {

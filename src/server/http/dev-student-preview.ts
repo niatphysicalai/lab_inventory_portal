@@ -15,10 +15,13 @@ function assertPreviewEnabled() {
     throw new ServiceError('NOT_FOUND', "We couldn't find this page.");
 }
 
-export const startStudentPreview = api({ body: 'json' }, async (r) => {
+export const startStudentPreview = api({ auth: 'optional', body: 'json' }, async (r) => {
   assertPreviewEnabled();
-  if (r.ctx.role !== 'CENTRAL_MANAGER' || !r.sessionToken)
-    throw new ServiceError('FORBIDDEN', 'Only the Central Manager can open a student preview.');
+  if (r.session && (r.ctx.role !== 'CENTRAL_MANAGER' || !r.sessionToken))
+    throw new ServiceError(
+      'FORBIDDEN',
+      'Sign out or use a Central Manager account to open the demo preview.',
+    );
 
   const parsed = StartPreviewRequest.safeParse(r.body);
   if (!parsed.success)
@@ -35,8 +38,8 @@ export const startStudentPreview = api({ body: 'json' }, async (r) => {
       r.runtime.config.session,
       r.request.headers.get('user-agent'),
     );
-    // Replace the authenticated CM session in this browser; no staff session token is retained.
-    await destroySession(tx, r.sessionToken);
+    // Replace an authenticated CM session in this browser; no staff session token is retained.
+    if (r.sessionToken) await destroySession(tx, r.sessionToken);
     return previewSession;
   });
 

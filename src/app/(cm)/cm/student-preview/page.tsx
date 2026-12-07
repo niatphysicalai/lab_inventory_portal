@@ -8,7 +8,7 @@ import {
   listDemoStudentPreviewAccounts,
 } from '@/server/auth/dev-student-preview';
 import { getHttpRuntime } from '@/server/http/runtime';
-import { StudentPreviewPicker } from './StudentPreviewPicker';
+import { StudentPreviewPicker } from '@/components/student/StudentPreviewPicker';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Student preview' };

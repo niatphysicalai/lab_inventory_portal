@@ -8,6 +8,12 @@ import { BrandLogo } from '@/components/layout/BrandLogo';
 import { Banner } from '@/components/ui/Banner';
 import { SignInForm } from '@/app/(public)/sign-in/SignInForm';
 import { ChangePasswordForm } from '@/app/(public)/sign-in/ChangePasswordForm';
+import { StudentPreviewPicker } from '@/components/student/StudentPreviewPicker';
+import {
+  isDemoStudentPreviewEnabled,
+  listDemoStudentPreviewAccounts,
+} from '@/server/auth/dev-student-preview';
+import { getHttpRuntime } from '@/server/http/runtime';
 
 export const metadata: Metadata = { title: 'Sign in' };
 export const dynamic = 'force-dynamic';
@@ -26,6 +32,10 @@ export default async function SignInPage({
     redirect(ownHome);
   }
   const mustChange = access.kind === 'change-password';
+  const demoStudentsEnabled = isDemoStudentPreviewEnabled();
+  const demoStudents = demoStudentsEnabled
+    ? await listDemoStudentPreviewAccounts((await getHttpRuntime()).deps.db)
+    : [];
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
       <div className="h-1 w-full bg-brand-navy" aria-hidden />
@@ -48,10 +58,11 @@ export default async function SignInPage({
             ) : (
               <>
                 <h1 className="mb-1 text-2xl font-semibold tracking-[-0.02em] text-brand-navy">
-                  Staff sign in
+                  Sign in
                 </h1>
                 <p className="mb-6 text-sm text-ink-2">
-                  Sign in with your NxtWave work email to manage lab inventory.
+                  Staff sign in with a work email. Students use NxtWave SSO or the development
+                  preview below.
                 </p>
                 {reason === 'no-lab' ? (
                   <Banner
@@ -81,6 +92,7 @@ export default async function SignInPage({
                     Sign in with the account for that role, or return to your own workspace.
                   </Banner>
                 ) : null}
+                <h2 className="mb-3 text-sm font-semibold text-ink">Staff sign in</h2>
                 <SignInForm />
                 <section
                   aria-labelledby="student-sso-heading"
@@ -98,16 +110,37 @@ export default async function SignInPage({
                         id="student-sso-heading"
                         className="text-sm font-semibold text-brand-navy"
                       >
-                        Student sign in (NxtWave SSO)
+                        Student sign in (real accounts)
                       </h2>
                       <p className="mt-1 text-xs leading-relaxed text-ink-2">
-                        Students sign in through NxtWave SSO via the NxtWave learning portal.
-                        NxtWave SSO configuration is handled by the NxtWave learning portal
-                        integration and does not use a separate password here.
+                        Real students use NxtWave SSO, but provider login is not configured in this
+                        portal yet. For development testing, choose a Demo Campus account below.
                       </p>
                     </div>
                   </div>
                 </section>
+                {demoStudentsEnabled ? (
+                  <section
+                    aria-labelledby="student-preview-heading"
+                    className="mt-5 rounded-md border border-warning-line bg-warning-bg/35 p-4"
+                  >
+                    <h2 id="student-preview-heading" className="text-sm font-semibold text-ink">
+                      Test the student interface
+                    </h2>
+                    <p className="mt-1 mb-3 text-xs leading-relaxed text-ink-2">
+                      Development-only demo access. Anyone with this preview link can open one of
+                      these test student accounts. No password or real SSO is used.
+                    </p>
+                    <StudentPreviewPicker
+                      variant="compact"
+                      students={demoStudents.map(({ id, name, email }) => ({
+                        id,
+                        name,
+                        email: email ?? '',
+                      }))}
+                    />
+                  </section>
+                ) : null}
               </>
             )}
           </div>
