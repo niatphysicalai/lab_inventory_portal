@@ -4,7 +4,7 @@ Status: **Accepted 2026-12-01** (D-014, D-015, D-016).
 PRD: FR-01 p.5, FR-04/05 p.6, §3 p.3, §11 p.18, §13 p.19.
 
 ## 1. Principles
-1. Staff sign in with **email + password**. Students sign in **only through NxtWave SSO**. A student can never set or use a password (DB CHECK).
+1. Staff **and students** sign in with **email + password** (D-031, product-owner override 2026-12-07; students start with the initial password `nxtwave` and must change it). NxtWave SSO (§5) is parked.
 2. **Role and lab come from the account**, loaded server-side on every request. They're never read from bodies, query strings, headers or client storage.
 3. A **deactivated account loses access immediately**: its sessions are deleted in the deactivation transaction, and every request re-checks `users.status`.
 4. Authorization is enforced in **application services**, so pages and APIs share the same checks. Hiding UI is cosmetic only.

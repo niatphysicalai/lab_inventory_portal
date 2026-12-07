@@ -24,7 +24,7 @@ let labIds: Record<string, string>;
 beforeAll(async () => {
   ({ db, close } = await createTestDb());
   await seedDevelopmentData(db, { centralManagerPasswordHash: 'not-used-in-this-test' });
-  const user = await usersRepository.findStaffByEmail(db, 'anjali.menon@example.org');
+  const user = await usersRepository.findByEmail(db, 'anjali.menon@example.org');
   cm = contextFor({ id: user!.id, role: 'CENTRAL_MANAGER', name: user!.name }, { kind: 'ALL' });
   deps = { db, clock: () => new Date(), log: () => {} };
   const rows = await db.execute<{ id: string; name: string }>(sql`select id, name from labs`);

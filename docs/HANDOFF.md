@@ -354,3 +354,6 @@ Newest entry first. Every agent and every phase ends with an entry in this forma
 - Dependencies for next step: Phase 00 assignment from the product owner.
 - Manual verification: open the files above. Run `git status` (all untracked). Run `/agents` in Claude Code to list the project agents (a restart may be needed).
 - Status: Complete, awaiting review.
+
+## Student email + password sign-in (D-031, 2026-12-07)
+Branch `feature/student-password-signin`. Students sign in like staff (initial password `nxtwave`, forced change, minimum 8 characters). Migration 0005 drops the two student constraints. Student creation in production is open (Q-48). Run `npm run db:migrate` on any existing database.

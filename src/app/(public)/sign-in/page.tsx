@@ -1,4 +1,3 @@
-import { GraduationCap } from 'lucide-react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
@@ -48,11 +47,9 @@ export default async function SignInPage({
             ) : (
               <>
                 <h1 className="mb-1 text-2xl font-semibold tracking-[-0.02em] text-brand-navy">
-                  Staff sign in
+                  Sign in
                 </h1>
-                <p className="mb-6 text-sm text-ink-2">
-                  Sign in with your NxtWave work email to manage lab inventory.
-                </p>
+                <p className="mb-6 text-sm text-ink-2">Sign in with your email and password.</p>
                 {reason === 'no-lab' ? (
                   <Banner
                     tone="info"
@@ -82,32 +79,6 @@ export default async function SignInPage({
                   </Banner>
                 ) : null}
                 <SignInForm />
-                <section
-                  aria-labelledby="student-sso-heading"
-                  className="mt-6 rounded-md border border-line bg-brand-surface/60 p-4"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <GraduationCap
-                      aria-hidden="true"
-                      size={17}
-                      strokeWidth={1.75}
-                      className="mt-0.5 shrink-0 text-accent"
-                    />
-                    <div className="min-w-0">
-                      <h2
-                        id="student-sso-heading"
-                        className="text-sm font-semibold text-brand-navy"
-                      >
-                        Student sign in (NxtWave SSO)
-                      </h2>
-                      <p className="mt-1 text-xs leading-relaxed text-ink-2">
-                        Students sign in through NxtWave SSO via the NxtWave learning portal.
-                        NxtWave SSO configuration is handled by the NxtWave learning portal
-                        integration and does not use a separate password here.
-                      </p>
-                    </div>
-                  </div>
-                </section>
               </>
             )}
           </div>

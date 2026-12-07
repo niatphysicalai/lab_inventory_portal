@@ -55,7 +55,7 @@ export interface SeedResult {
 /** Inserts the fixtures. Refuses if the database already has people in it. */
 export async function seedDevelopmentData(
   db: DbExecutor,
-  options: { centralManagerPasswordHash: string },
+  options: { centralManagerPasswordHash: string; studentPasswordHash?: string },
 ): Promise<SeedResult> {
   const [existing] = await db.select({ n: count() }).from(users);
   if ((existing?.n ?? 0) > 0) {
@@ -79,9 +79,13 @@ export async function seedDevelopmentData(
           email: u.email,
           status: u.status,
           // D-030: every fictional staff account (Central Manager, Lab Managers, Instructors) gets the one
-          // development password so each role can sign in locally. Students sign in through SSO (none here).
-          passwordHash: u.role === 'STUDENT' ? null : options.centralManagerPasswordHash,
-          mustChangePassword: u.mustChangePassword ?? false,
+          // development password so each role can sign in locally. Students get the initial password and must change it at first sign-in.
+          passwordHash:
+            u.role === 'STUDENT'
+              ? (options.studentPasswordHash ?? null)
+              : options.centralManagerPasswordHash,
+          mustChangePassword:
+            u.role === 'STUDENT' ? !!options.studentPasswordHash : (u.mustChangePassword ?? false),
           ssoSubject: u.ssoSubject ?? null,
           studentId: u.studentId ?? null,
           collegeId: u.collegeId ?? null,

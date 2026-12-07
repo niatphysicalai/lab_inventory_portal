@@ -26,3 +26,6 @@ Blocking levels: **B0** blocks Phase 00 architecture · **B1** blocks a CM slice
 B1: Q-07, Q-08, Q-09, Q-10, Q-12, Q-16, Q-17, Q-19, Q-21, Q-23, Q-25, Q-27, Q-29, Q-30, Q-31, Q-33, Q-35, Q-37, Q-40, Q-47
 B2: Q-32, Q-36, Q-38, Q-39
 NB: Q-05, Q-13, Q-15, Q-34, Q-41, Q-42, Q-43, Q-46
+
+## Added 2026-12-07
+- **Q-48 — How and when do student accounts get created?** With SSO parked (D-031), no production path creates students (the Central Manager does not add them). Needs a product-owner decision (import, operator command, or SSO later). Until then only the development seed creates students.

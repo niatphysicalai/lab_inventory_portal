@@ -1,6 +1,6 @@
 /**
- * Staff sign-in, password change and attempt throttling (AUTHENTICATION.md §2). FR-01: staff use email and
- * password; deactivated accounts can't sign in. Students never sign in here (they have no password).
+ * Sign-in (staff and students), password change and attempt throttling (AUTHENTICATION.md §2). FR-01: staff and (for now, instead of NxtWave SSO)
+ * students use email and password; deactivated accounts can't sign in.
  * There is no self-registration: accounts are created only by the Central Manager or the operator command.
  *
  * Throttling (security audit S3; values are engineering defaults pending Q-42):
@@ -93,7 +93,7 @@ export async function signIn(
       if (e instanceof ServiceError) return { kind: 'error', error: e };
       throw e;
     }
-    const user = await usersRepository.findStaffByEmail(tx, email);
+    const user = await usersRepository.findByEmail(tx, email);
     const passwordOk = await verifyPassword(user?.passwordHash, password);
     const ok = !!user && passwordOk && user.status === 'ACTIVE';
     await authRecordsRepository.recordAttempt(tx, {
@@ -145,7 +145,7 @@ export async function changePassword(
     )
       return 'limited' as const;
     const user = await usersRepository.findById(tx, userId);
-    if (!user || user.status !== 'ACTIVE' || user.role === 'STUDENT') return 'forbidden' as const;
+    if (!user || user.status !== 'ACTIVE') return 'forbidden' as const;
     const ok = await verifyPassword(user.passwordHash, req.currentPassword);
     await authRecordsRepository.recordAttempt(tx, {
       emailKey: key,
@@ -175,7 +175,7 @@ export async function changePassword(
       action: `Wait ${THROTTLE.windowMinutes} minutes, then try again.`,
     });
   if (outcome === 'forbidden')
-    throw new ServiceError('FORBIDDEN', 'Only staff accounts have a password here.');
+    throw new ServiceError('FORBIDDEN', 'This account cannot change its password.');
   if (outcome === 'wrong')
     throw new ServiceError('VALIDATION_FAILED', 'Your current password is not correct.', {
       fieldErrors: [{ path: 'currentPassword', message: 'Not correct.' }],

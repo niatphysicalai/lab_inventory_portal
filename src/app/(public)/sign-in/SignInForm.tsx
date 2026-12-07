@@ -23,7 +23,7 @@ export function SignInForm() {
       onSubmit={async (e) => {
         e.preventDefault();
         const next: typeof errors = {};
-        if (!/^\S+@\S+\.\S+$/.test(email.trim())) next.email = 'Enter your work email address.';
+        if (!/^\S+@\S+\.\S+$/.test(email.trim())) next.email = 'Enter your email address.';
         if (!password) next.password = 'Enter your password.';
         setErrors(next);
         setFailure(null);

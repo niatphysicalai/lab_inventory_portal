@@ -11,6 +11,7 @@ import * as home from '@/app/api/v1/home/route';
 import * as staff from '@/app/api/v1/staff/route';
 import * as staffReset from '@/app/api/v1/staff/[id]/reset-password/route';
 import * as staffDeactivate from '@/app/api/v1/staff/[id]/deactivate/route';
+import { hashPassword } from '@/server/auth/password';
 import { resolvePageAccess } from '@/server/auth/page-guard';
 import { NOW, PASSWORD, call, cookieFrom, json, setupApi, type ApiEnv } from './api-helpers';
 
@@ -130,6 +131,60 @@ describe('staff sign-in, sessions and sign-out (FR-01)', () => {
     expect(
       (await call(signIn.POST, { ...signInBody('cm@example.org'), origin: null })).status,
     ).toBe(403);
+  });
+});
+
+describe('student email + password sign-in (replaces NxtWave SSO for now)', () => {
+  it('signs a student in with the initial password, forces a change, then accepts the new one', async () => {
+    const initial = 'nxtwave';
+    await env.db
+      .update(users)
+      .set({
+        email: 'student.one@example.org',
+        passwordHash: await hashPassword(initial),
+        mustChangePassword: true,
+        version: env.people.student.version + 1,
+      })
+      .where(eq(users.id, env.people.student.id));
+    const res = await call(signIn.POST, signInBody('Student.One@Example.org', initial));
+    expect(res.status).toBe(200);
+    const body = await json<{ data: { user: { role: string }; mustChangePassword: boolean } }>(res);
+    expect(body.data).toMatchObject({ user: { role: 'STUDENT' }, mustChangePassword: true });
+    const cookie = cookieFrom(res);
+    const short = await call(changePassword.POST, {
+      method: 'POST',
+      cookie,
+      body: { currentPassword: initial, newPassword: 'short' },
+    });
+    expect(short.status).toBe(422);
+    const ok = await call(changePassword.POST, {
+      method: 'POST',
+      cookie,
+      body: { currentPassword: initial, newPassword: 'mine-1234' },
+    });
+    expect(ok.status).toBe(204);
+    expect((await call(signIn.POST, signInBody('student.one@example.org', initial))).status).toBe(
+      401,
+    );
+    const again = await call(signIn.POST, signInBody('student.one@example.org', 'mine-1234'));
+    expect(again.status).toBe(200);
+    expect(
+      (await json<{ data: { mustChangePassword: boolean } }>(again)).data.mustChangePassword,
+    ).toBe(false);
+  });
+
+  it('refuses a deactivated student', async () => {
+    await env.db
+      .update(users)
+      .set({
+        email: 'gone@example.org',
+        passwordHash: await hashPassword('nxtwave'),
+        status: 'DEACTIVATED',
+        deactivatedAt: NOW,
+        version: env.people.student.version + 1,
+      })
+      .where(eq(users.id, env.people.student.id));
+    expect((await call(signIn.POST, signInBody('gone@example.org', 'nxtwave'))).status).toBe(401);
   });
 });
 

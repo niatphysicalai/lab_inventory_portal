@@ -15,7 +15,7 @@ import { accountStatusEnum, labLifecycleEnum, roleEnum } from '@/server/db/schem
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
-/** Staff (email + password) and students (NxtWave SSO). Deactivated, never deleted (no-delete trigger). */
+/** Staff and students (D-031: students sign in with email + password for now; SSO is parked). Deactivated, never deleted (no-delete trigger). */
 export const users = pgTable(
   'users',
   {
@@ -49,14 +49,6 @@ export const users = pgTable(
     index('users_role_status_idx').on(t.role, t.status),
     check('users_name_present', sql`length(trim(${t.name})) > 0`),
     check('users_staff_have_email', sql`${t.role} = 'STUDENT' or ${t.email} is not null`),
-    check(
-      'users_students_have_no_password',
-      sql`${t.role} <> 'STUDENT' or ${t.passwordHash} is null`,
-    ),
-    check(
-      'users_students_have_sso_subject',
-      sql`${t.role} <> 'STUDENT' or ${t.ssoSubject} is not null`,
-    ),
     check('users_staff_have_no_sso_subject', sql`${t.role} = 'STUDENT' or ${t.ssoSubject} is null`),
     check(
       'users_deactivated_at_matches_status',
