@@ -14,6 +14,9 @@ export function hashPassword(password: string): Promise<string> {
   return hash(password, ARGON2_OPTIONS);
 }
 
+/** Initial password of every student account until they choose their own (product owner, 2026-12-07). */
+export const INITIAL_STUDENT_PASSWORD = 'nxtwave';
+
 /** A random development password (shown once by the CLI, never stored in plain text). */
 export function generateDevPassword(): string {
   return `dev-${randomBytes(12).toString('base64url')}`;
@@ -36,7 +39,7 @@ export async function createDevCentralManager(
   input: { email: string; name: string; password: string },
 ) {
   assertDevelopment();
-  if (input.password.length < 12) throw new Error('Use a password of at least 12 characters.');
+  if (input.password.length < 8) throw new Error('Use a password of at least 8 characters.');
   return db.transaction(async (tx) => {
     if ((await usersRepository.countActiveCentralManagers(tx)) > 0) {
       throw new Error(

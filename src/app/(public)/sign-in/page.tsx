@@ -1,4 +1,3 @@
-import { GraduationCap } from 'lucide-react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
@@ -60,10 +59,7 @@ export default async function SignInPage({
                 <h1 className="mb-1 text-2xl font-semibold tracking-[-0.02em] text-brand-navy">
                   Sign in
                 </h1>
-                <p className="mb-6 text-sm text-ink-2">
-                  Staff sign in with a work email. Students use NxtWave SSO or the development
-                  preview below.
-                </p>
+                <p className="mb-6 text-sm text-ink-2">Sign in with your email and password.</p>
                 {reason === 'no-lab' ? (
                   <Banner
                     tone="info"
@@ -94,31 +90,6 @@ export default async function SignInPage({
                 ) : null}
                 <h2 className="mb-3 text-sm font-semibold text-ink">Staff sign in</h2>
                 <SignInForm />
-                <section
-                  aria-labelledby="student-sso-heading"
-                  className="mt-6 rounded-md border border-line bg-brand-surface/60 p-4"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <GraduationCap
-                      aria-hidden="true"
-                      size={17}
-                      strokeWidth={1.75}
-                      className="mt-0.5 shrink-0 text-accent"
-                    />
-                    <div className="min-w-0">
-                      <h2
-                        id="student-sso-heading"
-                        className="text-sm font-semibold text-brand-navy"
-                      >
-                        Student sign in (real accounts)
-                      </h2>
-                      <p className="mt-1 text-xs leading-relaxed text-ink-2">
-                        Real students use NxtWave SSO, but provider login is not configured in this
-                        portal yet. For development testing, choose a Demo Campus account below.
-                      </p>
-                    </div>
-                  </div>
-                </section>
                 {demoStudentsEnabled ? (
                   <section
                     aria-labelledby="student-preview-heading"

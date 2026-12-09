@@ -9,7 +9,7 @@ export type SessionRow = typeof sessions.$inferSelect;
 export interface UsersRepository {
   findById(db: DbExecutor, id: string): Promise<UserRow | undefined>;
   /** Case-insensitive; staff only (students never sign in with a password). */
-  findStaffByEmail(db: DbExecutor, email: string): Promise<UserRow | undefined>;
+  findByEmail(db: DbExecutor, email: string): Promise<UserRow | undefined>;
   insertStaff(
     tx: DbExecutor,
     staff: {
@@ -74,11 +74,11 @@ export const usersRepository: UsersRepository = {
     const [row] = await db.select().from(users).where(eq(users.id, id));
     return row;
   },
-  async findStaffByEmail(db, email) {
+  async findByEmail(db, email) {
     const [row] = await db
       .select()
       .from(users)
-      .where(sql`lower(${users.email}) = lower(${email}) and ${users.role} <> 'STUDENT'`);
+      .where(sql`lower(${users.email}) = lower(${email})`);
     return row;
   },
   async insertStaff(tx, s) {

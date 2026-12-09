@@ -33,7 +33,7 @@ describe('development seed (five fictional campuses, D-029)', () => {
   }, 120_000);
 
   it('stores the development staff password only as an Argon2id hash; students have none (D-030)', async () => {
-    const cm = await usersRepository.findStaffByEmail(db, result_email());
+    const cm = await usersRepository.findByEmail(db, result_email());
     expect(cm?.passwordHash?.startsWith('$argon2id$')).toBe(true);
     expect(await verify(cm!.passwordHash!, 'dev-password-for-tests')).toBe(true);
     const staffWithout = await db
@@ -96,7 +96,7 @@ describe('development seed (five fictional campuses, D-029)', () => {
   });
 
   it('picks the checklist version in force on a day (later saves win, closed days keep theirs)', async () => {
-    const cm = await usersRepository.findStaffByEmail(db, result_email());
+    const cm = await usersRepository.findByEmail(db, result_email());
     await checklistsRepository.insertVersion(db, '2030-01-10', ['A'], cm!.id);
     await checklistsRepository.insertVersion(db, '2030-01-10', ['A', 'B'], cm!.id); // second save for the same day
     expect(

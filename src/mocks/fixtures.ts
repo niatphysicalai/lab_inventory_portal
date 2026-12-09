@@ -345,7 +345,7 @@ export function createMockDb(now = Date.now()): FixtureDb {
         {
           role: 'STUDENT',
           name,
-          email: null,
+          email: `student.${i + 1}.${s + 1}@example.org`,
           status: 'ACTIVE',
           ssoSubject: `mock-sso-${i + 1}-${s + 1}`,
           studentId: `${(lab.collegeKey ?? 'LAB').slice(0, 3)}${2400 + i * 10 + s}`,

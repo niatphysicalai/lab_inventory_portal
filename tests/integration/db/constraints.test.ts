@@ -166,11 +166,10 @@ describe('checks and role rules', () => {
     expect((await itemsRepository.findById(db, item.id))?.unitCostPaise).toBe(123456789012);
   });
 
-  it('keeps students password-free and staff email-bound', async () => {
-    await expectDbError(
-      db.insert(users).values({ role: 'STUDENT', name: 'S', ssoSubject: 'x', passwordHash: 'h' }),
-      '23514',
-    );
+  it('keeps staff email-bound (students may have a password: D-031)', async () => {
+    await db
+      .insert(users)
+      .values({ role: 'STUDENT', name: 'S', email: 's@example.org', passwordHash: 'h' });
     await expectDbError(
       db.insert(users).values({ role: 'LAB_ASSOCIATE', name: 'No email' }),
       '23514',

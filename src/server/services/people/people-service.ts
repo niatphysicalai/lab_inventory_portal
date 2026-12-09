@@ -116,7 +116,7 @@ export const peopleService = {
       },
       async (tx) => {
         const data = parseInput(CreateStaffRequest, input);
-        const clash = await usersRepository.findStaffByEmail(tx, data.email);
+        const clash = await usersRepository.findByEmail(tx, data.email);
         if (clash) throw emailTaken(clash.name);
         // Q-17 decision 2026-12-02: a one-time temporary password, shown once, changed at first sign-in.
         const temporaryPassword = generateTemporaryPassword();
@@ -151,7 +151,7 @@ export const peopleService = {
         const { expectedVersion, ...patch } = parseInput(UpdateStaffRequest, input);
         await managedStaff(tx, id);
         if (patch.email) {
-          const other = await usersRepository.findStaffByEmail(tx, patch.email);
+          const other = await usersRepository.findByEmail(tx, patch.email);
           if (other && other.id !== id) throw emailTaken(other.name);
         }
         await usersRepository.updateProfile(tx, id, expectedVersion, patch);

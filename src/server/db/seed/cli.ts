@@ -10,6 +10,7 @@
  * Security audit S10: every command refuses NODE_ENV=production, requires ALLOW_DEV_SEED=1, and refuses an https APP_ORIGIN.
  * D-031: the fictional demonstration seed was removed from deployments; real data comes from `npm run import:inventory`.
  */
+import { and, eq, isNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as schema from '@/server/db/schema';
@@ -18,6 +19,7 @@ import {
   createDevCentralManager,
   generateDevPassword,
   hashPassword,
+  INITIAL_STUDENT_PASSWORD,
 } from '@/server/db/seed/dev-accounts';
 import { seedDevelopmentData } from '@/server/db/seed/dev-seed';
 import { connectSeedPhotoStore, seedSamplePhotoObjects } from '@/server/db/seed/sample-photos';
@@ -61,15 +63,22 @@ async function main(): Promise<void> {
       throw new Error('Refused: set ALLOW_DEV_SEED=1 to confirm this is a development database.');
     if ((process.env.APP_ORIGIN ?? '').startsWith('https://'))
       throw new Error('Refused: APP_ORIGIN is https, which looks like a live deployment.');
+  } else if (command === 'demo-seed' || command === 'dev-students') {
+    if (process.env.ALLOW_DEMO_SEED !== '1')
+      throw new Error(
+        'Refused: set ALLOW_DEMO_SEED=1 inline for this command to confirm this is a fictional demonstration database.',
+      );
   } else {
-    throw new Error('Unknown command. Use "seed", "seed-photos", or "dev-cm" (development only).');
+    throw new Error(
+      'Unknown command. Use "seed", "demo-seed", "seed-photos", "dev-students", or "dev-cm".',
+    );
   }
 
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is required.');
 
-  if (process.env.DEV_CM_PASSWORD && process.env.DEV_CM_PASSWORD.length < 12) {
-    throw new Error('DEV_CM_PASSWORD must be at least 12 characters.');
+  if (process.env.DEV_CM_PASSWORD && process.env.DEV_CM_PASSWORD.length < 8) {
+    throw new Error('DEV_CM_PASSWORD must be at least 8 characters.');
   }
 
   logTargetDatabase(url);
@@ -78,9 +87,45 @@ async function main(): Promise<void> {
   const password = process.env.DEV_CM_PASSWORD ?? generateDevPassword();
 
   try {
-    if (command === 'seed') {
+    if (command === 'dev-students') {
+      const rows = await db
+        .select()
+        .from(schema.users)
+        .where(and(eq(schema.users.role, 'STUDENT'), isNull(schema.users.passwordHash)))
+        .orderBy(schema.users.collegeId, schema.users.createdAt, schema.users.id);
+      const hash = await hashPassword(INITIAL_STUDENT_PASSWORD);
+      const labs = new Map<string, number>();
+      const perLab = new Map<string, number>();
+      const shown: string[] = [];
+      for (const s of rows) {
+        const key = s.collegeId ?? 'none';
+        if (!labs.has(key)) labs.set(key, labs.size + 1);
+        const n = (perLab.get(key) ?? 0) + 1;
+        perLab.set(key, n);
+        // Students that already have an email (e.g. from the demo seed) keep it; they only get the password.
+        const email = s.email ?? `student.${labs.get(key)}.${n}@example.org`;
+        await db
+          .update(schema.users)
+          .set({
+            email,
+            passwordHash: hash,
+            mustChangePassword: true,
+            version: s.version + 1,
+          })
+          .where(eq(schema.users.id, s.id));
+        if (shown.length < 5) shown.push(`${email} (${s.name}, ${s.collegeName ?? 'no college'})`);
+      }
+      console.log(
+        `Updated ${rows.length} students. Password for all: ${INITIAL_STUDENT_PASSWORD} (changed at first sign-in).`,
+      );
+      for (const line of shown) console.log(`  ${line}`);
+      return;
+    }
+
+    if (command === 'seed' || command === 'demo-seed') {
       const result = await seedDevelopmentData(db, {
         centralManagerPasswordHash: await hashPassword(password),
+        studentPasswordHash: await hashPassword(INITIAL_STUDENT_PASSWORD),
       });
       console.log(
         `Seeded ${result.labs} labs, ${result.users} people, ${result.items} items, ${result.allocations} allocations, ${result.historyLines} history lines, ${result.photos} photo records.`,

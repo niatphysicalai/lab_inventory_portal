@@ -21,7 +21,7 @@ export async function bootstrapCentralManager(
   return db.transaction(async (tx) => {
     if ((await usersRepository.countActiveCentralManagers(tx)) > 0)
       throw new Error('Refused: an active Central Manager already exists.');
-    if (await usersRepository.findStaffByEmail(tx, email))
+    if (await usersRepository.findByEmail(tx, email))
       throw new Error('Refused: this email is already used by another account.');
     const user = await usersRepository.insertStaff(tx, {
       name,

@@ -152,10 +152,10 @@ describe('demo seed removed from deployments', () => {
       },
     );
 
-  it('no longer offers a demonstration seed for deployments (D-031): demo-seed is refused even with the old flag', () => {
-    expect(runDemo({}).stderr).toMatch(/Unknown command/);
-    expect(
-      runDemo({ ALLOW_DEMO_SEED: '1', DEV_CM_PASSWORD: 'long-enough-password' }).stderr,
-    ).toMatch(/Unknown command/);
+  it('refuses demo-seed without ALLOW_DEMO_SEED=1 and refuses short DEV_CM_PASSWORD', () => {
+    expect(runDemo({}).stderr).toMatch(/ALLOW_DEMO_SEED=1/);
+    expect(runDemo({ ALLOW_DEMO_SEED: '1', DEV_CM_PASSWORD: 'short' }).stderr).toMatch(
+      /at least 8 characters/,
+    );
   }, 30_000);
 });

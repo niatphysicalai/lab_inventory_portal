@@ -60,7 +60,7 @@ await personPage.fill('#confirm', 'short');
 await personPage.click('button[type=submit]');
 ok(
   'a too-short password is refused on screen',
-  (await personPage.locator('text=Use at least 12 characters.').count()) >= 1,
+  (await personPage.locator('text=Use at least 8 characters.').count()) >= 1,
 );
 const chosen = `my own passphrase ${run}`;
 await personPage.fill('#next', chosen);
