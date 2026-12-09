@@ -91,13 +91,7 @@ async function main(): Promise<void> {
       const rows = await db
         .select()
         .from(schema.users)
-        .where(
-          and(
-            eq(schema.users.role, 'STUDENT'),
-            isNull(schema.users.passwordHash),
-            isNull(schema.users.email),
-          ),
-        )
+        .where(and(eq(schema.users.role, 'STUDENT'), isNull(schema.users.passwordHash)))
         .orderBy(schema.users.collegeId, schema.users.createdAt, schema.users.id);
       const hash = await hashPassword(INITIAL_STUDENT_PASSWORD);
       const labs = new Map<string, number>();
@@ -108,7 +102,8 @@ async function main(): Promise<void> {
         if (!labs.has(key)) labs.set(key, labs.size + 1);
         const n = (perLab.get(key) ?? 0) + 1;
         perLab.set(key, n);
-        const email = `student.${labs.get(key)}.${n}@example.org`;
+        // Students that already have an email (e.g. from the demo seed) keep it; they only get the password.
+        const email = s.email ?? `student.${labs.get(key)}.${n}@example.org`;
         await db
           .update(schema.users)
           .set({
