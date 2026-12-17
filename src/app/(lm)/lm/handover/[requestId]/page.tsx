@@ -7,6 +7,7 @@ import { Card, Section } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { requireLabManager } from '@/data-access/lm-server';
 import { lmBorrowingRequest } from '@/data-access/lm/borrowing';
+import { CancelHandOverButton } from '@/app/(lm)/lm/handover/[requestId]/CancelHandOverButton';
 import { HandOverPanel } from '@/app/(lm)/lm/handover/[requestId]/HandOverPanel';
 import { HandoverPhotoSet } from '@/app/(lm)/lm/handover/_parts/HandoverPhotoSet';
 import { RequestFacts, studentLabel } from '@/app/(lm)/lm/handover/_parts/RequestFacts';
@@ -44,12 +45,25 @@ export default async function HandOverPage({ params }: { params: Promise<{ reque
             studentName: studentLabel(request),
           }}
           labManagerName={user.name}
+          photosRequired={
+            Boolean(request.item.serialOrTag) || request.item.unitCostPaise >= 500_000
+          }
         />
       ) : waiting ? (
         <Banner
           tone="info"
           title="Handed over. Waiting for the student to accept."
           className="mb-6 max-w-[880px]"
+          actions={
+            <CancelHandOverButton
+              request={{
+                id: request.id,
+                version: request.version,
+                itemName: request.item.name,
+                studentName: request.student.name,
+              }}
+            />
+          }
         >
           {request.handedOverAt
             ? `Handed over on ${formatDateTime(request.handedOverAt)} IST. `

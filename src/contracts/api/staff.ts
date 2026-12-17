@@ -9,7 +9,11 @@ import {
 import type { UUID } from '@/contracts/domain/entities';
 import { ExpectedVersion, ListQuery } from '@/contracts/api/common';
 
-const Email = z.string().trim().toLowerCase().pipe(z.email());
+const NiatId = z.string().trim().min(1, 'Enter a NIAT ID.').max(64);
+const OptionalEmail = z
+  .union([z.literal(''), z.null(), z.string().trim().toLowerCase().pipe(z.email())])
+  .transform((v) => (v ? v : null))
+  .optional();
 
 export const StaffListQuery = ListQuery.extend({
   role: z.enum(CREATABLE_STAFF_ROLES).optional(),
@@ -19,7 +23,8 @@ export type StaffListQuery = z.infer<typeof StaffListQuery>;
 
 export const CreateStaffRequest = z.object({
   name: z.string().trim().min(1).max(120),
-  email: Email,
+  niatId: NiatId,
+  email: OptionalEmail,
   role: z.enum(CREATABLE_STAFF_ROLES),
 });
 export type CreateStaffRequest = z.infer<typeof CreateStaffRequest>;
@@ -28,7 +33,8 @@ export type CreateStaffRequest = z.infer<typeof CreateStaffRequest>;
 export const UpdateStaffRequest = z.object({
   expectedVersion: ExpectedVersion,
   name: z.string().trim().min(1).max(120).optional(),
-  email: Email.optional(),
+  niatId: NiatId.optional(),
+  email: OptionalEmail,
 });
 export type UpdateStaffRequest = z.infer<typeof UpdateStaffRequest>;
 
@@ -38,7 +44,8 @@ export type DeactivateStaffRequest = z.infer<typeof DeactivateStaffRequest>;
 export interface StaffSummary {
   id: UUID;
   name: string;
-  email: string;
+  niatId: string;
+  email: string | null;
   role: StaffRole;
   status: AccountStatus;
   labs: { id: UUID; name: string }[];

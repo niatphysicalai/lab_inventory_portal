@@ -313,7 +313,7 @@ export const monitoringService = {
       student: {
         id: student.id,
         name: student.name,
-        studentId: student.studentId,
+        studentId: student.niatId ?? student.studentId,
         collegeName: student.collegeName,
         lab: lab ? { id: lab.id, name: lab.name } : null,
       },

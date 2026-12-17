@@ -11,9 +11,9 @@ import { focusFirstInvalid } from '@/components/ui/FieldError';
 
 export function SignInForm() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
+  const [niatId, setNiatId] = useState('');
   const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ niatId?: string; password?: string }>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -23,16 +23,16 @@ export function SignInForm() {
       onSubmit={async (e) => {
         e.preventDefault();
         const next: typeof errors = {};
-        if (!/^\S+@\S+\.\S+$/.test(email.trim())) next.email = 'Enter your email address.';
+        if (!niatId.trim()) next.niatId = 'Enter your NIAT ID.';
         if (!password) next.password = 'Enter your password.';
         setErrors(next);
         setFailure(null);
-        if (next.email || next.password) return focusFirstInvalid();
+        if (next.niatId || next.password) return focusFirstInvalid();
         setPending(true);
         try {
-          const result = await signIn(email.trim().toLowerCase(), password);
+          const result = await signIn(niatId.trim(), password);
           if (result.ok) {
-            // A temporary password must be replaced first (Q-17); the sign-in page shows that step.
+            // Optional password change prompt on first sign-in.
             router.replace(
               result.data.mustChangePassword
                 ? '/sign-in?reason=change-password'
@@ -49,13 +49,14 @@ export function SignInForm() {
       }}
     >
       {failure ? <Banner tone="danger" title={failure} className="mb-4" /> : null}
-      <Field id="email" label="Email" error={errors.email}>
+      <Field id="niat-id" label="NIAT ID" error={errors.niatId}>
         <TextInput
-          {...describedBy('email', errors.email)}
-          type="email"
+          {...describedBy('niat-id', errors.niatId)}
+          type="text"
           autoComplete="username"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          placeholder="e.g. N24H01B0001"
+          value={niatId}
+          onChange={(e) => setNiatId(e.target.value)}
         />
       </Field>
       <Field id="password" label="Password" error={errors.password}>

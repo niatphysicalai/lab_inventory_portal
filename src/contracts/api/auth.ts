@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 export const SignInRequest = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email()),
+  niatId: z.string().trim().min(1, 'Enter your NIAT ID.').max(64),
   password: z.string().min(1).max(200),
 });
 export type SignInRequest = z.infer<typeof SignInRequest>;

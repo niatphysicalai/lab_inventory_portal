@@ -26,11 +26,16 @@ export function cancelStudentRequest(requestId: UUID, version: number, idempoten
   );
 }
 
-export function approveStudentRequest(requestId: UUID, version: number, idempotencyKey: string) {
+export function approveStudentRequest(
+  requestId: UUID,
+  version: number,
+  dueDate: string | undefined,
+  idempotencyKey: string,
+) {
   return send<{ requestId: UUID; status: RequestStatus; version: number; reserved: number }>(
     'POST',
     `/student-requests/${requestId}/approve`,
-    { json: { version } },
+    { json: { version, ...(dueDate ? { dueDate } : {}) } },
     idempotencyKey,
   );
 }

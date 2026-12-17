@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { formatDateTime } from '@/client/format';
+import { formatDate, formatDateTime } from '@/client/format';
 import { StatusBadge } from '@/components/domain/StatusBadge';
+import { Badge } from '@/components/ui/Badge';
 import type { BorrowingRequestSummary } from '@/data-access/views-lm-borrowing';
 import type { InventoryStatus } from '@/contracts/domain/enums';
 
@@ -29,11 +30,31 @@ export function RequestFacts({
   request: BorrowingRequestSummary;
   extra?: [string, ReactNode][];
 }) {
+  const overdue = r.isOverdue;
   const rows: [string, ReactNode][] = [
     ['Student', studentLabel(r)],
-    ['Item', r.item.name],
+    [
+      'Item',
+      <span key="item" className="inline-flex flex-wrap items-center gap-2">
+        <span>{r.item.name}</span>
+        {r.item.isConsumable ? <Badge tone="neutral">Consumable</Badge> : null}
+      </span>,
+    ],
     ['Serial or tag', r.item.serialOrTag ?? <span className="text-ink-3">None</span>],
     ['Quantity', r.quantity],
+    ...(r.dueAt
+      ? ([
+          [
+            'Return due',
+            <span key="due" className="inline-flex flex-wrap items-center gap-2">
+              <span className={overdue ? 'font-medium text-danger-fg' : undefined}>
+                {formatDate(r.dueAt)}
+              </span>
+              {overdue ? <Badge tone="danger">Overdue</Badge> : null}
+            </span>,
+          ],
+        ] as [string, ReactNode][])
+      : []),
     [
       'Reason',
       <span key="reason" className="break-words whitespace-pre-line">

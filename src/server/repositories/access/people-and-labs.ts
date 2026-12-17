@@ -8,15 +8,30 @@ export type SessionRow = typeof sessions.$inferSelect;
 
 export interface UsersRepository {
   findById(db: DbExecutor, id: string): Promise<UserRow | undefined>;
-  /** Case-insensitive; staff only (students never sign in with a password). */
+  /** Case-insensitive lookup by NIAT ID (primary sign-in identifier for all roles). */
+  findByNiatId(db: DbExecutor, niatId: string): Promise<UserRow | undefined>;
+  /** Case-insensitive lookup by email (optional contact field). */
   findByEmail(db: DbExecutor, email: string): Promise<UserRow | undefined>;
   insertStaff(
     tx: DbExecutor,
     staff: {
       name: string;
-      email: string;
+      niatId: string;
+      email?: string | null;
       role: 'CENTRAL_MANAGER' | 'LAB_ASSOCIATE' | 'INSTRUCTOR';
       passwordHash?: string | null;
+      mustChangePassword?: boolean;
+    },
+  ): Promise<UserRow>;
+  insertStudent(
+    tx: DbExecutor,
+    student: {
+      name: string;
+      niatId: string;
+      email?: string | null;
+      collegeId: string | null;
+      collegeName: string | null;
+      passwordHash: string;
       mustChangePassword?: boolean;
     },
   ): Promise<UserRow>;
@@ -24,7 +39,7 @@ export interface UsersRepository {
     tx: DbExecutor,
     id: string,
     expectedVersion: number,
-    patch: Partial<Pick<UserRow, 'name' | 'email'>>,
+    patch: Partial<Pick<UserRow, 'name' | 'niatId' | 'email'>>,
   ): Promise<UserRow>;
   setPasswordHash(
     tx: DbExecutor,
@@ -33,6 +48,7 @@ export interface UsersRepository {
     passwordHash: string,
     mustChange: boolean,
   ): Promise<UserRow>;
+  clearMustChangePassword(tx: DbExecutor, id: string, expectedVersion: number): Promise<UserRow>;
   /** Deactivate, never delete; also ends every session of that person (FR-01, FR-04). */
   deactivate(tx: DbExecutor, id: string, expectedVersion: number): Promise<UserRow>;
   /** First SSO sign-in creates the student; later sign-ins refresh the read-only SSO fields (FR-05). */
@@ -74,6 +90,13 @@ export const usersRepository: UsersRepository = {
     const [row] = await db.select().from(users).where(eq(users.id, id));
     return row;
   },
+  async findByNiatId(db, niatId) {
+    const [row] = await db
+      .select()
+      .from(users)
+      .where(sql`lower(${users.niatId}) = lower(${niatId.trim()})`);
+    return row;
+  },
   async findByEmail(db, email) {
     const [row] = await db
       .select()
@@ -82,13 +105,34 @@ export const usersRepository: UsersRepository = {
     return row;
   },
   async insertStaff(tx, s) {
+    const email = s.email?.trim() ? s.email.trim().toLowerCase() : null;
     const [row] = await tx
       .insert(users)
       .values({
         role: s.role,
         name: s.name,
-        email: s.email.trim().toLowerCase(),
+        niatId: s.niatId.trim(),
+        email,
         passwordHash: s.passwordHash ?? null,
+        mustChangePassword: s.mustChangePassword ?? true,
+      })
+      .returning();
+    return row as UserRow;
+  },
+  async insertStudent(tx, s) {
+    const niatId = s.niatId.trim();
+    const email = s.email?.trim() ? s.email.trim().toLowerCase() : null;
+    const [row] = await tx
+      .insert(users)
+      .values({
+        role: 'STUDENT',
+        name: s.name.trim(),
+        niatId,
+        studentId: niatId,
+        email,
+        collegeId: s.collegeId,
+        collegeName: s.collegeName,
+        passwordHash: s.passwordHash,
         mustChangePassword: s.mustChangePassword ?? true,
       })
       .returning();
@@ -97,10 +141,14 @@ export const usersRepository: UsersRepository = {
   updateProfile: (tx, id, v, patch) =>
     versioned(tx, id, v, {
       ...patch,
-      ...(patch.email ? { email: patch.email.trim().toLowerCase() } : {}),
+      ...(patch.niatId !== undefined ? { niatId: patch.niatId ? patch.niatId.trim() : null } : {}),
+      ...(patch.email !== undefined
+        ? { email: patch.email?.trim() ? patch.email.trim().toLowerCase() : null }
+        : {}),
     }),
   setPasswordHash: (tx, id, v, passwordHash, mustChangePassword) =>
     versioned(tx, id, v, { passwordHash, mustChangePassword }),
+  clearMustChangePassword: (tx, id, v) => versioned(tx, id, v, { mustChangePassword: false }),
   async deactivate(tx, id, expectedVersion) {
     const row = await versioned(tx, id, expectedVersion, {
       status: 'DEACTIVATED',

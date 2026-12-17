@@ -30,8 +30,8 @@ export const THROTTLE = {
   changePasswordFailures: 5,
 } as const;
 
-/** One message for every failure, so a caller can't learn which emails exist or are deactivated. */
-export const SIGN_IN_FAILED = 'Email or password is incorrect, or the account is not active.';
+/** One message for every failure, so a caller can't learn which NIAT IDs exist or are deactivated. */
+export const SIGN_IN_FAILED = 'NIAT ID or password is incorrect, or the account is not active.';
 
 export interface SignInResult {
   user: SessionUser;
@@ -76,14 +76,15 @@ export async function signIn(
   input: unknown,
   meta: { ip?: string | null; userAgent?: string | null; now: Date; policy: SessionPolicy },
 ): Promise<SignInResult> {
-  const { email, password } = parseInput(SignInRequest, input);
+  const { niatId, password } = parseInput(SignInRequest, input);
+  const key = niatId.toLowerCase();
   const ipHash = meta.ip ? ipKey(meta.ip) : 'untrusted';
   // The failure must be recorded and committed even though sign-in fails, so the transaction returns an
   // outcome and the error is thrown only after it commits.
   const outcome: Outcome = await db.transaction(async (tx) => {
-    await authRecordsRepository.lockKey(tx, `sign-in:${email}`);
+    await authRecordsRepository.lockKey(tx, `sign-in:${key}`);
     try {
-      await emailThrottle(tx, email, meta.now);
+      await emailThrottle(tx, key, meta.now);
       if (meta.ip) {
         const since = new Date(meta.now.getTime() - THROTTLE.windowMinutes * 60 * 1000);
         if ((await authRecordsRepository.countFailures(tx, { ipHash }, since)) >= THROTTLE.perIp)
@@ -93,11 +94,11 @@ export async function signIn(
       if (e instanceof ServiceError) return { kind: 'error', error: e };
       throw e;
     }
-    const user = await usersRepository.findByEmail(tx, email);
+    const user = await usersRepository.findByNiatId(tx, niatId);
     const passwordOk = await verifyPassword(user?.passwordHash, password);
     const ok = !!user && passwordOk && user.status === 'ACTIVE';
     await authRecordsRepository.recordAttempt(tx, {
-      emailKey: email,
+      emailKey: key,
       ipHash,
       succeeded: ok,
       attemptedAt: meta.now,
@@ -118,7 +119,7 @@ export async function signIn(
   if (outcome.kind === 'failed')
     throw new ServiceError('UNAUTHENTICATED', SIGN_IN_FAILED, {
       action:
-        'Check your email and password. If your account was deactivated, ask the Central Manager.',
+        'Check your NIAT ID and password. If your account was deactivated, ask the Central Manager.',
     });
   return outcome.result;
 }
@@ -155,6 +156,7 @@ export async function changePassword(
     });
     if (!ok) return 'wrong' as const;
     const problem = newPasswordProblem(req.newPassword, {
+      niatId: user.niatId,
       email: user.email,
       currentPassword: req.currentPassword,
     });
@@ -182,5 +184,19 @@ export async function changePassword(
     });
   throw new ServiceError('VALIDATION_FAILED', outcome.problem, {
     fieldErrors: [{ path: 'newPassword', message: outcome.problem }],
+  });
+}
+
+/**
+ * Dismisses the first-login password change prompt so a user can keep their initial password if they wish.
+ */
+export async function skipPasswordChange(db: DbExecutor, userId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const user = await usersRepository.findById(tx, userId);
+    if (!user || user.status !== 'ACTIVE')
+      throw new ServiceError('FORBIDDEN', 'This account is not active.');
+    if (user.mustChangePassword) {
+      await usersRepository.clearMustChangePassword(tx, user.id, user.version);
+    }
   });
 }

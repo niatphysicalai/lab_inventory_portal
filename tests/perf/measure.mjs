@@ -1,6 +1,6 @@
 /**
  * QA performance measurement (2026-12-02). Runs against a QA server whose database holds only fictional seed data.
- *   E2E_CM_PASSWORD=… E2E_BASE=http://localhost:3000 node tests/perf/measure.mjs [--scale N] [--label text]
+ *   [E2E_CM_NIAT_ID=0] E2E_CM_PASSWORD=… E2E_BASE=http://localhost:3000 node tests/perf/measure.mjs [--scale N] [--label text]
  * Measures API response times (sequential, warm, N samples each) and full page loads in Microsoft Edge.
  * --scale N first adds N CSV imports of 500 fictional items each through the real import endpoint.
  * Prints a JSON summary. The PRD sets no numerical performance target; these are measurements, not pass/fail.
@@ -12,6 +12,7 @@ const { chromium } = require('@playwright/test');
 
 const BASE = process.env.E2E_BASE ?? 'http://localhost:3000';
 const PASSWORD = process.env.E2E_CM_PASSWORD;
+const CM_NIAT_ID = process.env.E2E_CM_NIAT_ID ?? '0';
 if (!PASSWORD) throw new Error('Set E2E_CM_PASSWORD.');
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(name);
@@ -81,7 +82,7 @@ const csvForm = (rows, tag, labId) => {
 
 // Sign in as the fictional development Central Manager.
 const signIn = await req('POST', '/auth/sign-in', {
-  email: 'anjali.menon@example.org',
+  niatId: CM_NIAT_ID,
   password: PASSWORD,
 });
 if (signIn.status !== 200) throw new Error(`sign-in failed: ${signIn.status}`);

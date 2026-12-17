@@ -66,9 +66,9 @@ describe('Instructor and Student borrowing API lifecycle & authorization', () =>
 
   beforeAll(async () => {
     env = await setupApi();
-    cmCookie = await env.signIn(env.people.cm.email!);
-    laCookie = await env.signIn(env.people.la.email!);
-    instCookie = await env.signIn(env.people.instructor.email!);
+    cmCookie = await env.signIn(env.people.cm.niatId!);
+    laCookie = await env.signIn(env.people.la.niatId!);
+    instCookie = await env.signIn(env.people.instructor.niatId!);
     studentCookie = await env.studentCookie();
 
     // CM creates 10 units and ships them to Lab A; Lab Manager receives all 10 into IN_LAB.

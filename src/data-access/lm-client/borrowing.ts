@@ -17,6 +17,18 @@ import type {
 export const handOver = (requestId: string, input: HandOverInput, key: string) =>
   send<HandOverResult>('POST', `/student-requests/${requestId}/handover`, { json: input }, key);
 
+export const cancelHandOver = (
+  requestId: string,
+  input: { version?: number; note: string },
+  key: string,
+) =>
+  send<{ requestId: string; status: 'CANCELLED'; version: number }>(
+    'POST',
+    `/student-requests/${requestId}/cancel-handover`,
+    { json: input },
+    key,
+  );
+
 export const acceptReturn = (requestId: string, input: AcceptReturnInput, key: string) =>
   send<AcceptReturnResult>('POST', `/returns/${requestId}/accept`, { json: input }, key);
 

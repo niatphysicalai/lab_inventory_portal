@@ -56,9 +56,9 @@ export async function setupApi() {
       setHttpRuntimeForTests(null);
       await close();
     },
-    /** Signs in through POST /auth/sign-in and returns the session cookie. */
-    async signIn(email: string, password = PASSWORD) {
-      const res = await call(signInRoute.POST, { method: 'POST', body: { email, password } });
+    /** Signs in through POST /auth/sign-in with a NIAT ID and returns the session cookie. */
+    async signIn(niatId: string, password = PASSWORD) {
+      const res = await call(signInRoute.POST, { method: 'POST', body: { niatId, password } });
       if (res.status !== 200) throw new Error(`sign-in failed: ${res.status} ${await res.text()}`);
       return cookieFrom(res);
     },

@@ -102,18 +102,21 @@ async function main(): Promise<void> {
         if (!labs.has(key)) labs.set(key, labs.size + 1);
         const n = (perLab.get(key) ?? 0) + 1;
         perLab.set(key, n);
-        // Students that already have an email (e.g. from the demo seed) keep it; they only get the password.
+        const niatId =
+          s.niatId ?? s.studentId ?? `N24H01B${String(labs.get(key)! * 100 + n).padStart(4, '0')}`;
         const email = s.email ?? `student.${labs.get(key)}.${n}@example.org`;
         await db
           .update(schema.users)
           .set({
+            niatId,
+            studentId: niatId,
             email,
             passwordHash: hash,
             mustChangePassword: true,
             version: s.version + 1,
           })
           .where(eq(schema.users.id, s.id));
-        if (shown.length < 5) shown.push(`${email} (${s.name}, ${s.collegeName ?? 'no college'})`);
+        if (shown.length < 5) shown.push(`${niatId} (${s.name}, ${s.collegeName ?? 'no college'})`);
       }
       console.log(
         `Updated ${rows.length} students. Password for all: ${INITIAL_STUDENT_PASSWORD} (changed at first sign-in).`,
@@ -151,12 +154,15 @@ async function main(): Promise<void> {
         `Sample photos (${storage.driver}): ${photos.uploaded} uploaded, ${photos.skipped} already present (${photos.total} total).`,
       );
     } else if (command === 'dev-cm') {
-      const email = arg('email');
+      const niatId = arg('niat-id') ?? '0';
+      const email = arg('email') ?? null;
       const name = arg('name');
-      if (!email || !name)
-        throw new Error('Usage: npm run db:dev-cm -- --email you@example.org --name "Your Name"');
-      const user = await createDevCentralManager(db, { email, name, password });
-      console.log(`Created development Central Manager ${user.email}.`);
+      if (!name)
+        throw new Error(
+          'Usage: npm run db:dev-cm -- --name "Your Name" [--niat-id 0] [--email you@example.org]',
+        );
+      const user = await createDevCentralManager(db, { niatId, email, name, password });
+      console.log(`Created development Central Manager: NIAT ID ${user.niatId}.`);
       if (!process.env.DEV_CM_PASSWORD)
         console.log(`Password (shown once, development only): ${password}`);
     }

@@ -5,6 +5,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
@@ -36,6 +37,7 @@ export const items = pgTable(
     name: text('name').notNull(),
     unitCostPaise: bigint('unit_cost_paise', { mode: 'number' }).notNull(),
     serialOrTag: text('serial_or_tag'),
+    isConsumable: boolean('is_consumable').notNull().default(false),
     extra: jsonb('extra').$type<Record<string, string>>().notNull().default({}),
     totalQuantity: integer('total_quantity').notNull(),
     createdById: uuid('created_by_id')

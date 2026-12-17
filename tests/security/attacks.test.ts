@@ -38,7 +38,7 @@ let env: ApiEnv;
 let cm: string;
 beforeEach(async () => {
   env = await setupApi();
-  cm = await env.signIn('cm@example.org');
+  cm = await env.signIn('0');
 }, 60_000);
 afterEach(async () => {
   await env.close();
@@ -152,7 +152,7 @@ describe('injection and input handling', () => {
         await call(staff.POST, {
           method: 'POST',
           cookie: cm,
-          body: { name: 'X', email: 'x@example.org', role: 'CENTRAL_MANAGER' },
+          body: { name: 'X', niatId: 'N-X', role: 'CENTRAL_MANAGER' },
         })
       ).status,
     ).toBe(422);
@@ -241,17 +241,17 @@ describe('injection and input handling', () => {
 });
 
 describe('authentication hardening', () => {
-  it('rotating X-Forwarded-For does not bypass the per-email sign-in limit', async () => {
+  it('rotating X-Forwarded-For does not bypass the per-NIAT-ID sign-in limit', async () => {
     for (let i = 0; i < 5; i++)
       await call(signIn.POST, {
         method: 'POST',
         headers: { 'x-forwarded-for': `10.0.0.${i}` },
-        body: { email: 'la.a@example.org', password: 'wrong guess here' },
+        body: { niatId: 'N-LA-A', password: 'wrong guess here' },
       });
     const blocked = await call(signIn.POST, {
       method: 'POST',
       headers: { 'x-forwarded-for': '10.9.9.9' },
-      body: { email: 'la.a@example.org', password: 'still wrong' },
+      body: { niatId: 'n-la-a', password: 'still wrong' },
     });
     expect(blocked.status).toBe(429);
   });
@@ -260,7 +260,7 @@ describe('authentication hardening', () => {
     env.runtime.config.secureCookies = true;
     const res = await call(signIn.POST, {
       method: 'POST',
-      body: { email: 'cm@example.org', password: 'correct horse battery staple' },
+      body: { niatId: '0', password: 'correct horse battery staple' },
     });
     expect(res.headers.get('set-cookie')).toMatch(/; HttpOnly; SameSite=Lax; Max-Age=\d+; Secure$/);
   });
@@ -269,7 +269,7 @@ describe('authentication hardening', () => {
 describe('authorization: no impersonation, no IDOR', () => {
   it('lab staff cannot reach another lab’s records; the receiver is always the signed-in account', async () => {
     const created = await newItem(2, env.people.labA.id);
-    const la2 = await env.signIn('la.b@example.org');
+    const la2 = await env.signIn('N-LA-B');
     expect(
       (await call(shipment.GET, { cookie: la2, params: { id: created.shipmentId! } })).status,
     ).toBe(404);
@@ -286,7 +286,7 @@ describe('authorization: no impersonation, no IDOR', () => {
       (await call(receive.POST, { method: 'POST', cookie: la2, params: { id: s.id }, body }))
         .status,
     ).toBe(404);
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     expect(
       (await call(receive.POST, { method: 'POST', cookie: la, params: { id: s.id }, body })).status,
     ).toBe(200);
@@ -301,7 +301,7 @@ describe('authorization: no impersonation, no IDOR', () => {
   });
 
   it('only the Central Manager changes responsibility, and only to a valid person', async () => {
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     const before = await fingerprint();
     // A Lab Associate trying to reassign or replace staff.
     expect(
@@ -346,7 +346,7 @@ describe('authorization: no impersonation, no IDOR', () => {
 describe('inventory integrity: refused operations leave no partial changes', () => {
   it('negative, zero, fractional and excessive quantities; invalid transitions; unauthorised correction', async () => {
     const it1 = await newItem(10);
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     const before = await fingerprint();
     const ship = (quantity: unknown, extra: object = {}) =>
       call(shipments.POST, {
@@ -419,7 +419,7 @@ describe('inventory integrity: refused operations leave no partial changes', () 
     ]);
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
     const s = (await read(results.find((r) => r.status === 201)!)).data;
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     const receipt = {
       expectedVersion: 1,
       lines: [{ shipmentLineId: s.lines[0].id, quantityAccepted: 6, quantityFlagged: 0 }],
@@ -440,7 +440,7 @@ describe('inventory integrity: refused operations leave no partial changes', () 
     const s = (
       await read(await call(shipment.GET, { cookie: cm, params: { id: created.shipmentId! } }))
     ).data;
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     await call(receive.POST, {
       method: 'POST',
       cookie: la,
@@ -548,7 +548,7 @@ describe('history and evidence protection at the application boundary', () => {
     const s = (
       await read(await call(shipment.GET, { cookie: cm, params: { id: created.shipmentId! } }))
     ).data;
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     await call(receive.POST, {
       method: 'POST',
       cookie: la,

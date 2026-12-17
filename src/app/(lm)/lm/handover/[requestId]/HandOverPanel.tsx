@@ -21,16 +21,19 @@ import type { HandOverResult } from '@/data-access/views-lm-borrowing';
 export function HandOverPanel({
   request,
   labManagerName,
+  photosRequired,
 }: {
   request: { id: string; version: number; quantity: number; itemName: string; studentName: string };
   labManagerName: string;
+  photosRequired: boolean;
 }) {
   const router = useRouter();
   const [photos, setPhotos] = useState<Partial<Record<PhotoPosition, string>>>({});
   const [confirm, setConfirm] = useState(false);
   const [done, setDone] = useState<HandOverResult | null>(null);
   const cmd = useCommand(handOver);
-  const complete = PHOTO_POSITIONS.every((p) => photos[p]);
+  const photoCount = PHOTO_POSITIONS.filter((p) => Boolean(photos[p])).length;
+  const complete = !photosRequired || photoCount === PHOTO_POSITIONS.length;
 
   if (done)
     return (
@@ -51,8 +54,12 @@ export function HandOverPanel({
 
   return (
     <Section
-      title="Four photos of the item"
-      description="Photograph the item as you hand it over."
+      title={photosRequired ? 'Four photos of the item' : 'Handover photos (optional)'}
+      description={
+        photosRequired
+          ? 'Required for serialized or high-value items (₹5,000+). Photograph all four sides as you hand it over.'
+          : 'Optional for bulk items under ₹5,000. You can attach photos or hand over directly.'
+      }
       className="max-w-[1100px]"
     >
       <FourSidePhotos onChange={setPhotos} disabled={cmd.pending} />
@@ -69,6 +76,8 @@ export function HandOverPanel({
         </Button>
         {!complete ? (
           <span className="text-sm text-ink-2">Add all four photos to hand over.</span>
+        ) : !photosRequired && photoCount === 0 ? (
+          <span className="text-sm text-ink-3">No photos attached (optional for this item).</span>
         ) : null}
       </div>
       <ConfirmDialog
@@ -106,7 +115,9 @@ export function HandOverPanel({
             ['Responsible', `Stays with you (${labManagerName}) until the student accepts`],
             [
               'Photos',
-              'Front, back, left side and right side (kept in the history, can’t be changed)',
+              photoCount === 0
+                ? 'None attached (optional for bulk items under ₹5,000)'
+                : `${photoCount} ${photoCount === 1 ? 'photo' : 'photos'} attached (kept in history)`,
             ],
           ]}
         />

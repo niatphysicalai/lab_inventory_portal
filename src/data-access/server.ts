@@ -40,7 +40,10 @@ export async function requireCentralManager(): Promise<SessionUser> {
   return (await requireCentralManagerContext()).user;
 }
 
-async function requireCentralManagerContext(): Promise<{ user: SessionUser; ctx: AuthContext }> {
+export async function requireCentralManagerContext(): Promise<{
+  user: SessionUser;
+  ctx: AuthContext;
+}> {
   const access = await getPageAccess();
   if (access.kind === 'sign-in') redirect('/sign-in');
   if (access.kind === 'change-password') redirect('/sign-in?reason=change-password');

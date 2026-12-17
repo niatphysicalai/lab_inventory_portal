@@ -68,9 +68,16 @@ export function RequestDecisionActions({
   const router = useRouter();
   const toast = useToast();
   const noteId = useId();
+  const dueDateId = useId();
+
+  const defaultDueDate = () => {
+    const d = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    return d.toISOString().slice(0, 10);
+  };
 
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [dueDate, setDueDate] = useState(defaultDueDate);
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState<string | undefined>(undefined);
 
@@ -85,6 +92,7 @@ export function RequestDecisionActions({
 
   const openApprove = () => {
     approveCmd.reset();
+    setDueDate(defaultDueDate());
     setApproveOpen(true);
   };
 
@@ -96,7 +104,7 @@ export function RequestDecisionActions({
   };
 
   const handleApprove = async () => {
-    const result = await approveCmd.run(request.id, request.version);
+    const result = await approveCmd.run(request.id, request.version, dueDate || undefined);
     if (!result.ok) return;
     setApproveOpen(false);
     toast(
@@ -175,6 +183,23 @@ export function RequestDecisionActions({
           will be <strong className="font-semibold">Reserved for student</strong> at{' '}
           <strong className="font-semibold">{request.labName}</strong> for {studentDisplay}.
         </p>
+
+        <div className="my-3">
+          <Field
+            id={dueDateId}
+            label="Return due date"
+            help="Defaults to 7 days from today. Shown to the student and Lab Manager."
+          >
+            <input
+              id={dueDateId}
+              type="date"
+              value={dueDate}
+              min={new Date().toISOString().slice(0, 10)}
+              onChange={(e) => setDueDate(e.target.value)}
+              className="h-9 w-full max-w-[220px] rounded-md border border-line bg-surface px-3 text-sm text-ink transition-colors focus:border-accent focus:outline-none"
+            />
+          </Field>
+        </div>
 
         <ChangeSummary
           rows={[

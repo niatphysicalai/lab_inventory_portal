@@ -13,10 +13,10 @@ import { TemporaryPasswordDialog } from '@/app/(cm)/cm/people/_components/Tempor
 export function ResetPasswordButton({
   person,
 }: {
-  person: { id: string; name: string; email: string };
+  person: { id: string; name: string; niatId: string };
 }) {
   const [open, setOpen] = useState(false);
-  const [issued, setIssued] = useState<{ name: string; email: string; password: string } | null>(
+  const [issued, setIssued] = useState<{ name: string; niatId: string; password: string } | null>(
     null,
   );
   const cmd = useCommand(resetStaffPassword);
@@ -32,9 +32,9 @@ export function ResetPasswordButton({
       <ConfirmDialog
         open={open}
         onClose={close}
-        title={`Give ${person.name} a new temporary password?`}
-        confirmLabel="Create password"
-        pendingLabel="Creating…"
+        title={`Reset password for ${person.name}?`}
+        confirmLabel="Reset password"
+        pendingLabel="Resetting…"
         pending={cmd.pending}
         error={cmd.error}
         onConfirm={async () => {
@@ -43,7 +43,7 @@ export function ResetPasswordButton({
             close();
             setIssued({
               name: person.name,
-              email: person.email,
+              niatId: person.niatId,
               password: r.data.temporaryPassword,
             });
           }
@@ -51,18 +51,18 @@ export function ResetPasswordButton({
       >
         <p className="text-sm text-ink-2">
           Their current password stops working immediately and any active sessions are signed out.
-          They will sign in with the new temporary password and choose their own.
+          Their password will be reset to the default initial password.
         </p>
         <ChangeSummary
           rows={[
             [
-              'Account',
-              <span key="e" className="font-medium text-ink">
-                {person.email}
+              'NIAT ID',
+              <span key="e" className="font-mono font-medium text-ink">
+                {person.niatId}
               </span>,
             ],
             ['Active sessions', 'Signed out immediately'],
-            ['Next sign-in', 'One-time temporary password, then set a new password'],
+            ['Next sign-in', 'Default password (nxtwave), prompted to set a new password'],
           ]}
         />
       </ConfirmDialog>

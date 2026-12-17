@@ -169,11 +169,7 @@ export function Sidebar({
           className="inline-flex min-w-0 items-center rounded-sm focus-visible:outline-offset-4"
           aria-label="NxtWave Robotics Lab Portal Home"
         >
-          {collapsed ? (
-            <BrandLogo variant="compact" />
-          ) : (
-            <BrandLogo variant="full" subtitle="Lab Portal" />
-          )}
+          {collapsed ? <BrandLogo variant="compact" /> : <BrandLogo variant="full" />}
         </Link>
       </div>
 

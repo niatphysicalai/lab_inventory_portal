@@ -88,6 +88,8 @@ async function fetchOwnBorrowingRecords(
         decisionNote: r.request.decisionNote ?? null,
         requestedAt: isoRequired(r.request.createdAt),
         decidedAt: iso(r.request.decidedAt),
+        dueAt: iso(r.request.dueAt),
+        isOverdue: Boolean(r.request.dueAt && r.request.dueAt.getTime() < Date.now()),
         handedOverAt: handed ? isoRequired(handed.at) : null,
         acceptedAt: accepted ? isoRequired(accepted.at) : null,
         returnStartedAt: retStarted ? isoRequired(retStarted.at) : null,

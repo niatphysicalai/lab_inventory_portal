@@ -10,26 +10,31 @@ import { generateTemporaryPassword, hashPassword } from '@/server/auth/password'
 
 export async function bootstrapCentralManager(
   db: DbExecutor,
-  input: { email: string; name: string },
-): Promise<{ id: string; email: string; temporaryPassword: string }> {
-  const email = input.email.trim().toLowerCase();
+  input: { niatId?: string; email?: string; name: string },
+): Promise<{ id: string; niatId: string; email: string | null; temporaryPassword: string }> {
+  const niatId = (input.niatId ?? '0').trim();
+  const email = input.email?.trim() ? input.email.trim().toLowerCase() : null;
   const name = input.name.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Give a valid --email.');
+  if (!niatId) throw new Error('Give a valid --niat-id.');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Give a valid --email.');
   if (!name) throw new Error('Give a --name.');
   const temporaryPassword = generateTemporaryPassword();
   const passwordHash = await hashPassword(temporaryPassword);
   return db.transaction(async (tx) => {
     if ((await usersRepository.countActiveCentralManagers(tx)) > 0)
       throw new Error('Refused: an active Central Manager already exists.');
-    if (await usersRepository.findByEmail(tx, email))
+    if (await usersRepository.findByNiatId(tx, niatId))
+      throw new Error('Refused: this NIAT ID is already used by another account.');
+    if (email && (await usersRepository.findByEmail(tx, email)))
       throw new Error('Refused: this email is already used by another account.');
     const user = await usersRepository.insertStaff(tx, {
       name,
+      niatId,
       email,
       role: 'CENTRAL_MANAGER',
       passwordHash,
       mustChangePassword: true,
     });
-    return { id: user.id, email, temporaryPassword };
+    return { id: user.id, niatId, email, temporaryPassword };
   });
 }

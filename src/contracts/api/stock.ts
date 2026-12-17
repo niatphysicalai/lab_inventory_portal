@@ -20,6 +20,7 @@ export const ImportRow = z.object({
   quantity: z.number().int().min(1),
   unitCostPaise: z.number().int().min(0),
   serialOrTag: z.string().trim().min(1).max(100).optional(),
+  isConsumable: z.boolean().optional(),
   extra: z.record(z.string(), z.string()).optional(),
 });
 export type ImportRow = z.infer<typeof ImportRow>;

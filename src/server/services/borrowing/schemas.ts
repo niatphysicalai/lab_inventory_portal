@@ -15,7 +15,13 @@ export const CreateStudentRequestInput = z.object({
   reason: text(500).min(1, 'Write a reason.'),
 });
 
-export const ApproveInput = z.object({ version });
+export const ApproveInput = z.object({
+  version,
+  dueDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a valid due date.')
+    .optional(),
+});
 
 export const RejectInput = z.object({
   version,
@@ -24,7 +30,7 @@ export const RejectInput = z.object({
 
 export const StudentStepInput = z.object({ version });
 
-/** Four handover photos by position. All four are checked by the service so the message can name the missing ones. */
+/** Four handover photos by position. Mandatory for serialized items or unit cost >= Rs 5,000; optional otherwise. */
 export const HandOverInput = z.object({
   version,
   photos: z
@@ -34,7 +40,14 @@ export const HandOverInput = z.object({
       LEFT: uuid.optional(),
       RIGHT: uuid.optional(),
     })
-    .strict(),
+    .strict()
+    .optional()
+    .default({}),
+});
+
+export const CancelHandOverInput = z.object({
+  version,
+  note: text(500).min(1, 'Write why the handover is being cancelled.'),
 });
 
 export const AcceptReturnInput = z.object({

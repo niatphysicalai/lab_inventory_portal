@@ -47,6 +47,8 @@ export interface StudentBorrowingRecord {
   decisionNote: string | null;
   requestedAt: string;
   decidedAt: string | null;
+  dueAt: string | null;
+  isOverdue: boolean;
   handedOverAt: string | null;
   acceptedAt: string | null;
   returnStartedAt: string | null;

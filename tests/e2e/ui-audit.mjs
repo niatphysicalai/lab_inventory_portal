@@ -1,6 +1,6 @@
 /**
  * UI/UX + accessibility inspection of the running app against the development seed (UI/UX audit phase).
- *   E2E_CM_PASSWORD=… [E2E_BASE=http://localhost:3000] node tests/e2e/ui-audit.mjs <outDir> <label>
+ *   [E2E_CM_NIAT_ID=0] E2E_CM_PASSWORD=… [E2E_BASE=http://localhost:3000] node tests/e2e/ui-audit.mjs <outDir> <label>
  * For 31 Central Manager screens at 1280×800, 1366×768, 1440×900 and 1920×1080: screenshots, horizontal
  * scroll, overflowing cells, sub-12px text, axe-core (WCAG 2.1 A/AA + best practice) at 1440; then keyboard
  * focus on Home, dialog focus and form errors (Create lab), and the Home → holder search path.
@@ -14,6 +14,7 @@ const AXE = require.resolve('axe-core/axe.min.js');
 
 const BASE = process.env.E2E_BASE ?? 'http://localhost:3000';
 const PASSWORD = process.env.E2E_CM_PASSWORD;
+const CM_NIAT_ID = process.env.E2E_CM_NIAT_ID ?? '0';
 const [OUT, LABEL = 'before'] = process.argv.slice(2);
 mkdirSync(`${OUT}/${LABEL}`, { recursive: true });
 
@@ -79,7 +80,7 @@ for (const [w, h] of VIEWPORTS) {
   await page.setViewportSize({ width: w, height: h });
   await page.screenshot({ path: `${OUT}/${LABEL}/sign-in-${w}.png` });
 }
-await page.fill('#email', 'anjali.menon@example.org');
+await page.fill('#niat-id', CM_NIAT_ID);
 await page.fill('#password', PASSWORD);
 await page.click('button[type=submit]');
 await page.waitForURL('**/cm');

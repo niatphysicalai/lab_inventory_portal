@@ -8,10 +8,10 @@
  */
 @theme {
   --color-*: initial;
-  --color-white: #ffffff;
-  --color-canvas: #f6f8fb;
-  --color-surface: #ffffff;
-  --color-subtle: #f1f4f8;
+  --color-white: #f7f8f6;
+  --color-canvas: #f7f8f6;
+  --color-surface: #f7f8f6;
+  --color-subtle: #eef0ec;
   --color-selected: #e6eef7;
   --color-brand-surface: #f4f8fc;
   --color-line: #dfe5ee;
@@ -51,7 +51,7 @@
   --color-danger-line: #f3c1c1;
   --color-danger-solid: #b42318;
 
-  --font-sans: var(--font-inter), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: var(--font-dm-sans), system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
   --text-xs: 12px;
@@ -96,7 +96,6 @@
     font-family: var(--font-sans);
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
-    font-feature-settings: 'cv11' 1;
   }
   :focus-visible {
     outline: 2px solid var(--color-accent-bright);
@@ -112,6 +111,60 @@
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes backdrop-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes collab-cross-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85) rotate(-45deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes backdrop-rule {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+.signin-backdrop-rise {
+  animation: backdrop-rise 750ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.signin-collab-cross {
+  animation: collab-cross-in 800ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.signin-backdrop-title {
+  background-image: linear-gradient(135deg, var(--color-brand-navy) 0%, var(--color-accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: backdrop-rise 750ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.signin-backdrop-rule {
+  transform-origin: left center;
+  animation: backdrop-rule 850ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {

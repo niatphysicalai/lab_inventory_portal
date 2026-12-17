@@ -31,12 +31,20 @@ export interface BorrowingRequestSummary {
   status: RequestStatus;
   lab: PersonRef;
   student: PersonRef & { studentNumber: string | null };
-  item: { id: string; name: string; serialOrTag: string | null };
+  item: {
+    id: string;
+    name: string;
+    serialOrTag: string | null;
+    unitCostPaise: number;
+    isConsumable: boolean;
+  };
   quantity: number;
   reason: string;
   instructor: PersonRef | null;
   requestedAt: string;
   approvedAt: string | null;
+  dueAt: string | null;
+  isOverdue: boolean;
   /** Units of this request per current inventory status. */
   units: Partial<Record<InventoryStatus, number>>;
   handedOverAt: string | null;

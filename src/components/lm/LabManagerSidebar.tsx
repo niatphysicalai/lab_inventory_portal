@@ -18,7 +18,7 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
-import { BrandMark } from '@/components/brand/BrandMark';
+import { BrandLogo } from '@/components/layout/BrandLogo';
 import { cn } from '@/components/ui/cn';
 import { NotificationBadge } from '@/components/ui/NotificationBadge';
 
@@ -173,11 +173,7 @@ export function LabManagerSidebar({ labName, closing, counts, user }: LabManager
           className="inline-flex min-w-0 items-center rounded-sm focus-visible:outline-offset-4"
           aria-label={`NxtWave Robotics Lab Portal, ${labName}`}
         >
-          {collapsed ? (
-            <BrandMark variant="compact" />
-          ) : (
-            <BrandMark variant="full" subtitle={labName} />
-          )}
+          {collapsed ? <BrandLogo variant="compact" /> : <BrandLogo variant="full" />}
         </Link>
       </div>
 

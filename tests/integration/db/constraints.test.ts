@@ -166,13 +166,37 @@ describe('checks and role rules', () => {
     expect((await itemsRepository.findById(db, item.id))?.unitCostPaise).toBe(123456789012);
   });
 
-  it('keeps staff email-bound (students may have a password: D-031)', async () => {
-    await db
-      .insert(users)
-      .values({ role: 'STUDENT', name: 'S', email: 's@example.org', passwordHash: 'h' });
+  it('email is optional for everyone; NIAT IDs are unique case-insensitively and never blank', async () => {
+    await db.insert(users).values({
+      role: 'STUDENT',
+      name: 'S',
+      niatId: 'N-S',
+      email: 's@example.org',
+      passwordHash: 'h',
+    });
+    // users_staff_have_email was dropped (0006): staff may have no email.
+    await db.insert(users).values({ role: 'LAB_ASSOCIATE', name: 'No email', niatId: 'N-NOMAIL' });
+    await db.insert(users).values({ role: 'INSTRUCTOR', name: 'No email 2', niatId: 'N-NOMAIL-2' });
     await expectDbError(
-      db.insert(users).values({ role: 'LAB_ASSOCIATE', name: 'No email' }),
+      db.insert(users).values({ role: 'INSTRUCTOR', name: 'Dup', niatId: 'n-nomail' }),
+      '23505',
+      'users_niat_id_unique',
+    );
+    await expectDbError(
+      db.insert(users).values({ role: 'STUDENT', name: 'Dup', niatId: 'n-la-a' }),
+      '23505',
+      'users_niat_id_unique',
+    );
+    await expectDbError(
+      db.insert(users).values({ role: 'LAB_ASSOCIATE', name: 'Blank', niatId: '   ' }),
       '23514',
+      'users_niat_id_nonempty',
+    );
+    // A given email must still be unique.
+    await expectDbError(
+      db.insert(users).values({ role: 'LAB_ASSOCIATE', name: 'Dup mail', email: 'S@example.org' }),
+      '23505',
+      'users_email_unique',
     );
   });
 

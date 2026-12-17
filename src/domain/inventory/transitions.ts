@@ -66,7 +66,8 @@ export type TransitionAction =
   | 'SHIP_TRANSFER'
   | 'PREPARE_FOR_CENTRAL'
   | 'SHIP_TO_CENTRAL'
-  | 'ACCEPT_FROM_LAB';
+  | 'ACCEPT_FROM_LAB'
+  | 'CANCEL_HANDOVER';
 
 export interface TransitionRule {
   id: string;
@@ -205,9 +206,22 @@ export const TRANSITIONS: Readonly<Record<TransitionAction, TransitionRule>> = {
     event: 'HANDED_OVER',
     responsibility: 'KEEP',
     actorMustHold: true,
-    photo: 'REQUIRED',
+    photo: 'OPTIONAL',
     note: 'NONE',
     prd: 'FR-14, W3.3',
+  },
+  CANCEL_HANDOVER: {
+    id: 'T-17',
+    action: 'CANCEL_HANDOVER',
+    actor: 'LAB_ASSOCIATE',
+    from: 'HANDED_OVER',
+    to: 'IN_LAB',
+    event: 'RETURN_ACCEPTED',
+    responsibility: 'KEEP',
+    actorMustHold: true,
+    photo: 'NONE',
+    note: 'REQUIRED',
+    prd: 'FR-14 handover cancel',
   },
   STUDENT_ACCEPT: {
     id: 'T-10',
@@ -615,6 +629,21 @@ export function applyTransition(input: TransitionInput): TransitionOutcome {
         shipmentId: null,
         studentRequestId: a.studentRequestId,
         studentId: a.studentId,
+      };
+      toLabId = lab.id;
+      break;
+    }
+    case 'CANCEL_HANDOVER': {
+      const lab = requireLab(input.sourceLab, a.labId, 'the lab');
+      requireLabAssociateOf(actor, lab);
+      placement = {
+        status: 'IN_LAB',
+        responsibleUserId: keep,
+        labId: lab.id,
+        destinationLabId: null,
+        shipmentId: null,
+        studentRequestId: null,
+        studentId: null,
       };
       toLabId = lab.id;
       break;

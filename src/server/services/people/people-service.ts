@@ -25,12 +25,13 @@ import { ServiceError, notFound } from '@/server/services/shared/errors';
 import { parseInput, toList } from '@/server/services/shared/mappers';
 import { lockLabs, newCorrelationId } from '@/server/services/shared/transition';
 import { reassignLabHoldings } from '@/server/services/labs/reassign';
-import { generateTemporaryPassword, hashPassword } from '@/server/auth/password';
+import { DEFAULT_INITIAL_PASSWORD, hashPassword } from '@/server/auth/password';
 import { authRecordsRepository } from '@/server/repositories/access/auth-records';
 
 const summary = (r: StaffRecord): StaffSummary => ({
   id: r.id,
   name: r.name,
+  niatId: r.niatId,
   email: r.email,
   role: r.role,
   status: r.status,
@@ -45,6 +46,16 @@ async function managedStaff(tx: DbExecutor, id: string) {
     throw notFound('this person');
   return person;
 }
+
+const niatIdTaken = (name: string) =>
+  new ServiceError(
+    'DUPLICATE',
+    `This NIAT ID is already used by ${name}. Each NIAT ID can be used once.`,
+    {
+      action: 'Use a different NIAT ID.',
+      fieldErrors: [{ path: 'niatId', message: `Already used by ${name}.` }],
+    },
+  );
 
 /** Design wording (SCREEN_SPECIFICATIONS S-03): names who has the email so the CM can act. */
 const emailTaken = (name: string) =>
@@ -116,12 +127,18 @@ export const peopleService = {
       },
       async (tx) => {
         const data = parseInput(CreateStaffRequest, input);
-        const clash = await usersRepository.findByEmail(tx, data.email);
-        if (clash) throw emailTaken(clash.name);
-        // Q-17 decision 2026-12-02: a one-time temporary password, shown once, changed at first sign-in.
-        const temporaryPassword = generateTemporaryPassword();
+        const idClash = await usersRepository.findByNiatId(tx, data.niatId);
+        if (idClash) throw niatIdTaken(idClash.name);
+        if (data.email) {
+          const emailClash = await usersRepository.findByEmail(tx, data.email);
+          if (emailClash) throw emailTaken(emailClash.name);
+        }
+        const temporaryPassword = DEFAULT_INITIAL_PASSWORD;
         const created = await usersRepository.insertStaff(tx, {
-          ...data,
+          name: data.name,
+          niatId: data.niatId,
+          email: data.email ?? null,
+          role: data.role,
           passwordHash: await hashPassword(temporaryPassword),
           mustChangePassword: true,
         });
@@ -150,6 +167,10 @@ export const peopleService = {
           });
         const { expectedVersion, ...patch } = parseInput(UpdateStaffRequest, input);
         await managedStaff(tx, id);
+        if (patch.niatId) {
+          const otherId = await usersRepository.findByNiatId(tx, patch.niatId);
+          if (otherId && otherId.id !== id) throw niatIdTaken(otherId.name);
+        }
         if (patch.email) {
           const other = await usersRepository.findByEmail(tx, patch.email);
           if (other && other.id !== id) throw emailTaken(other.name);
@@ -182,7 +203,7 @@ export const peopleService = {
         if (person.status !== 'ACTIVE')
           throw new ServiceError('TRANSITION_NOT_ALLOWED', `${person.name} is deactivated.`);
         const version = expectedVersion ?? person.version;
-        const temporaryPassword = generateTemporaryPassword();
+        const temporaryPassword = DEFAULT_INITIAL_PASSWORD;
         await usersRepository.setPasswordHash(
           tx,
           id,

@@ -35,17 +35,25 @@ export function PersonFormDrawer({
   trigger = 'button',
 }: {
   mode: 'create' | 'edit';
-  person?: { id: string; name: string; email: string; role: CreatableStaffRole; version: number };
+  person?: {
+    id: string;
+    name: string;
+    niatId: string;
+    email: string | null;
+    role: CreatableStaffRole;
+    version: number;
+  };
   labs: (LabOption & { version: number })[];
   trigger?: 'button' | 'ghost';
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [issued, setIssued] = useState<{ name: string; email: string; password: string } | null>(
+  const [issued, setIssued] = useState<{ name: string; niatId: string; password: string } | null>(
     null,
   );
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(person?.name ?? '');
+  const [niatId, setNiatId] = useState(person?.niatId ?? '');
   const [email, setEmail] = useState(person?.email ?? '');
   const [role, setRole] = useState<CreatableStaffRole>(person?.role ?? 'LAB_ASSOCIATE');
   const [labId, setLabId] = useState('');
@@ -63,7 +71,8 @@ export function PersonFormDrawer({
   const openDrawer = () => {
     if (mode === 'edit' && person) {
       setName(person.name);
-      setEmail(person.email);
+      setNiatId(person.niatId);
+      setEmail(person.email ?? '');
       setRole(person.role);
     }
     setLocal({});
@@ -93,14 +102,17 @@ export function PersonFormDrawer({
   const submit = async () => {
     const errs: Record<string, string> = {};
     if (!name.trim()) errs.name = 'Enter the person’s name.';
-    if (!EMAIL.test(email.trim())) errs.email = 'Enter a valid email address.';
+    if (!niatId.trim()) errs.niatId = 'Enter the person’s NIAT ID.';
+    if (email.trim() && !EMAIL.test(email.trim())) errs.email = 'Enter a valid email address.';
     setLocal(errs);
     if (Object.keys(errs).length) return focusFirstInvalid();
+    const normalizedEmail = email.trim() ? email.trim().toLowerCase() : null;
     if (mode === 'edit' && person) {
       const r = await update.run(person.id, {
         expectedVersion: person.version,
         name: name.trim(),
-        email: email.trim().toLowerCase(),
+        niatId: niatId.trim(),
+        email: normalizedEmail,
       });
       if (!r.ok) return;
       close();
@@ -108,13 +120,17 @@ export function PersonFormDrawer({
       router.refresh();
       return;
     }
-    const r = await create.run({ name: name.trim(), email: email.trim().toLowerCase(), role });
+    const r = await create.run({
+      name: name.trim(),
+      niatId: niatId.trim(),
+      email: normalizedEmail,
+      role,
+    });
     if (!r.ok) return;
-    // Q-17: the one-time temporary password is shown once, after the drawer closes.
     if (r.data.temporaryPassword)
       setIssued({
         name: r.data.staff.name,
-        email: r.data.staff.email,
+        niatId: r.data.staff.niatId,
         password: r.data.temporaryPassword,
       });
     const lab = labs.find((l) => l.id === labId);
@@ -132,6 +148,7 @@ export function PersonFormDrawer({
     }
     close();
     setName('');
+    setNiatId('');
     setEmail('');
     setLabId('');
     toast(`${r.data.staff.name} added.`);
@@ -164,7 +181,7 @@ export function PersonFormDrawer({
         description={
           mode === 'create'
             ? 'Create a Lab Manager or Instructor account.'
-            : 'Update this person’s name or sign-in email.'
+            : 'Update this person’s name, NIAT ID, or email.'
         }
         dismissible={!pending}
         footer={
@@ -194,10 +211,29 @@ export function PersonFormDrawer({
         </Field>
 
         <Field
+          id="person-niat-id"
+          label="NIAT ID"
+          error={fieldError('niatId')}
+          help="Each NIAT ID can be used once. They sign in with this ID."
+        >
+          <TextInput
+            {...describedBy('person-niat-id', fieldError('niatId'), true)}
+            autoComplete="username"
+            placeholder="e.g. N24H01B0001"
+            value={niatId}
+            onChange={(e) => {
+              setNiatId(e.target.value);
+              clearLocalError('niatId');
+            }}
+          />
+        </Field>
+
+        <Field
           id="person-email"
           label="Email address"
+          optional
           error={fieldError('email')}
-          help="Each email can be used once. They sign in with this address."
+          help="Optional contact email."
         >
           <TextInput
             {...describedBy('person-email', fieldError('email'), true)}
@@ -286,8 +322,8 @@ export function PersonFormDrawer({
             </Field>
 
             <Banner tone="info" title="Sign-in details">
-              After you add them, the portal shows a temporary password once. Give it to them in
-              person; they choose their own the first time they sign in.
+              New accounts start with the default password <strong>nxtwave</strong>. On their first
+              sign-in, they will be prompted to set their own password (or keep the default).
             </Banner>
           </>
         ) : person ? (

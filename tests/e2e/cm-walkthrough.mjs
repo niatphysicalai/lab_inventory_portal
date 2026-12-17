@@ -13,6 +13,8 @@ const { chromium } = require('@playwright/test');
 
 const BASE = 'http://localhost:3000';
 const RUN = Date.now().toString(36).toUpperCase();
+// The mock Central Manager has no NIAT ID; the mock sign-in also accepts their email in the NIAT ID field.
+const CM_NIAT_ID = 'anjali.menon@example.org';
 const OUT = process.argv[2];
 const browser = await chromium.launch({ channel: 'msedge' });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -41,12 +43,12 @@ ok('unauthenticated /cm/labs redirects to sign-in', page.url().includes('/sign-i
 await page.click('button[type=submit]');
 ok(
   'empty sign-in shows field errors',
-  (await page.locator('text=Enter your work email address.').count()) === 1,
+  (await page.locator('text=Enter your NIAT ID.').count()) === 1,
 );
-await page.fill('#email', 'anjali.menon@example.org');
+await page.fill('#niat-id', CM_NIAT_ID);
 await page.fill('#password', 'wrong-password');
 await page.click('button[type=submit]');
-await page.waitForSelector('text=Email or password is incorrect');
+await page.waitForSelector('text=NIAT ID or password is incorrect');
 ok('wrong password refused with plain message', true);
 await shot('00-sign-in-error');
 await page.fill('#password', 'mock-password-123');
@@ -306,11 +308,12 @@ ok('lab deactivation starts Closing', true);
 await go('/cm/people');
 await page.getByRole('button', { name: 'Add person' }).click();
 await page.fill('#person-name', `Test Person ${RUN}`);
+await page.fill('#person-niat-id', `T${RUN}`);
 await page.fill('#person-email', 'anjali.menon@example.org');
 await page.getByRole('dialog').getByRole('button', { name: 'Add person' }).click();
 await page.waitForSelector('text=This email is already used by Anjali Menon');
 ok('duplicate staff email refused', true);
-await page.fill('#person-email', `test.${RUN.toLowerCase()}@example.org`);
+await page.fill('#person-email', '');
 await page.getByRole('dialog').getByRole('button', { name: 'Add person' }).click();
 await page.waitForSelector(`text=Test Person ${RUN} added.`);
 ok('person added', true);

@@ -599,7 +599,7 @@ export async function listInstructorStudents(filter: {
     .map((s) => ({
       id: s.id,
       name: s.name,
-      studentNumber: s.studentId ?? null,
+      studentNumber: s.niatId ?? s.studentId ?? null,
       collegeName: s.collegeName ?? null,
       lab: labByCollegeKey.get(s.collegeId!.toLowerCase())!,
       currentlyHeldUnits: held.get(s.id) ?? 0,

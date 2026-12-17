@@ -70,16 +70,24 @@ export async function seedDevelopmentData(
     );
 
   await db.transaction(async (tx) => {
-    for (const part of chunk(f.users)) {
+    let seq = 1;
+    const assignedUsers = f.users.map((u) => {
+      const niatId =
+        u.niatId ??
+        (u.role === 'CENTRAL_MANAGER' ? '0' : `N24H01B${String(seq++).padStart(4, '0')}`);
+      return { ...u, niatId };
+    });
+    for (const part of chunk(assignedUsers)) {
       await tx.insert(users).values(
         part.map((u) => ({
           id: u.id,
           role: u.role,
           name: u.name,
+          niatId: u.niatId,
           email: u.email,
           status: u.status,
           // D-030: every fictional staff account (Central Manager, Lab Managers, Instructors) gets the one
-          // development password so each role can sign in locally. Students get the initial password and must change it at first sign-in.
+          // development password so each role can sign in locally. Students get the initial password and are prompted at first sign-in.
           passwordHash:
             u.role === 'STUDENT'
               ? (options.studentPasswordHash ?? null)
@@ -87,7 +95,7 @@ export async function seedDevelopmentData(
           mustChangePassword:
             u.role === 'STUDENT' ? !!options.studentPasswordHash : (u.mustChangePassword ?? false),
           ssoSubject: u.ssoSubject ?? null,
-          studentId: u.studentId ?? null,
+          studentId: u.role === 'STUDENT' ? u.niatId : (u.studentId ?? null),
           collegeId: u.collegeId ?? null,
           collegeName: u.collegeName ?? null,
           createdAt: dd(u.createdAt),

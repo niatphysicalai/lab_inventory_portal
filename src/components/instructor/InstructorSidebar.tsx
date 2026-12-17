@@ -144,11 +144,7 @@ export function InstructorSidebar({ pendingRequests, assignedLabs, user }: Instr
           className="inline-flex min-w-0 cursor-pointer items-center rounded-sm focus-visible:outline-offset-4"
           aria-label="NxtWave Robotics Lab Portal Instructor Home"
         >
-          {collapsed ? (
-            <BrandLogo variant="compact" />
-          ) : (
-            <BrandLogo variant="full" subtitle="Instructor" />
-          )}
+          {collapsed ? <BrandLogo variant="compact" /> : <BrandLogo variant="full" />}
         </Link>
       </div>
 

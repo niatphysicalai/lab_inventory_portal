@@ -14,7 +14,7 @@ export function TemporaryPasswordDialog({
   issued,
   onClose,
 }: {
-  issued: { name: string; email: string; password: string } | null;
+  issued: { name: string; niatId: string; password: string } | null;
   onClose: () => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -28,7 +28,7 @@ export function TemporaryPasswordDialog({
     <Modal
       open={!!issued}
       onClose={handleClose}
-      title={issued ? `Temporary password for ${issued.name}` : ''}
+      title={issued ? `Sign-in details for ${issued.name}` : ''}
       description={issued ? 'Share these sign-in details in person.' : undefined}
       footer={
         <Button variant="primary" onClick={handleClose}>
@@ -39,16 +39,16 @@ export function TemporaryPasswordDialog({
       {issued ? (
         <div className="min-w-0 space-y-4">
           <p className="text-sm text-ink-2">
-            Give this temporary password to{' '}
-            <span className="font-medium text-ink">{issued.name}</span> in person. They will sign in
-            with their email and this password, then choose their own password immediately.
+            Share these details with <span className="font-medium text-ink">{issued.name}</span>.
+            They will sign in with their NIAT ID and initial password, and can choose their own
+            password on first sign-in.
           </p>
 
           <div className="min-w-0 rounded-lg border border-accent-line bg-brand-surface p-4">
             <div className="mb-3 flex min-w-0 flex-col gap-0.5 border-b border-accent-line/70 pb-3">
-              <span className="text-xs font-medium text-ink-3">Sign-in email</span>
-              <span className="truncate font-medium text-brand-navy select-all">
-                {issued.email}
+              <span className="text-xs font-medium text-ink-3">NIAT ID</span>
+              <span className="truncate font-mono font-medium text-brand-navy select-all">
+                {issued.niatId}
               </span>
             </div>
 
@@ -56,7 +56,7 @@ export function TemporaryPasswordDialog({
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-3">
                   <KeyRound aria-hidden size={13} strokeWidth={1.75} className="text-accent" />
-                  One-time temporary password
+                  Initial password
                 </span>
                 <span aria-live="polite" className="text-xs font-medium text-success-fg">
                   {copied ? 'Copied to clipboard' : ''}
@@ -94,9 +94,10 @@ export function TemporaryPasswordDialog({
             </div>
           </div>
 
-          <Banner tone="warning" title="This password is shown only once.">
-            The portal stores only its hash and sends no email. If it is lost, generate a new
-            temporary password from their profile page.
+          <Banner tone="info" title="Remind them to update their password.">
+            New and reset accounts start with the default password <strong>nxtwave</strong>. They
+            will be prompted to set a personal password on first sign-in, or can update it anytime
+            from the top bar.
           </Banner>
         </div>
       ) : null}

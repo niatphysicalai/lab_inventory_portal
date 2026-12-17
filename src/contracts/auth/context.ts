@@ -29,5 +29,6 @@ export interface SessionUser {
   id: UUID;
   name: string;
   role: Role;
+  niatId: string | null;
   email: string | null;
 }

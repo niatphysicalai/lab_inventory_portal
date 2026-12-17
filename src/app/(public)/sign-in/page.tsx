@@ -36,30 +36,32 @@ export default async function SignInPage({
     ? await listDemoStudentPreviewAccounts((await getHttpRuntime()).deps.db)
     : [];
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas">
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-canvas">
       <div className="h-1 w-full bg-brand-navy" aria-hidden />
-      <main className="grid flex-1 place-items-center p-6">
-        <div className="w-full max-w-[420px] overflow-hidden rounded-lg border border-line bg-surface shadow-card">
-          <div className="border-b border-line bg-brand-surface/70 px-8 py-5">
-            <BrandLogo variant="full" subtitle="Robotics Lab Portal" />
+
+      <main className="relative z-10 mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 items-center gap-8 p-6 md:grid-cols-[minmax(0,400px)_auto_1fr] md:gap-10 md:px-10">
+        <div className="w-full max-w-[400px] justify-self-center rounded-lg border border-line bg-surface p-8 shadow-card md:justify-self-start">
+          <div className="mb-6">
+            <BrandLogo variant="full" />
           </div>
-          <div className="p-8">
+          <div>
             {mustChange ? (
               <>
                 <h1 className="mb-1.5 text-2xl font-semibold tracking-[-0.02em] text-brand-navy">
                   Set a new password
                 </h1>
                 <p className="mb-6 text-sm text-ink-2">
-                  You signed in with a temporary password. Choose your own password to continue.
+                  You signed in with the default password. Choose your own password, or skip for now
+                  to continue.
                 </p>
-                <ChangePasswordForm email={access.user.email} />
+                <ChangePasswordForm niatId={access.user.niatId} email={access.user.email} />
               </>
             ) : (
               <>
                 <h1 className="mb-1 text-2xl font-semibold tracking-[-0.02em] text-brand-navy">
                   Sign in
                 </h1>
-                <p className="mb-6 text-sm text-ink-2">Sign in with your email and password.</p>
+                <p className="mb-6 text-sm text-ink-2">Sign in with your NIAT ID and password.</p>
                 {reason === 'no-lab' ? (
                   <Banner
                     tone="info"
@@ -88,7 +90,6 @@ export default async function SignInPage({
                     Sign in with the account for that role, or return to your own workspace.
                   </Banner>
                 ) : null}
-                <h2 className="mb-3 text-sm font-semibold text-ink">Staff sign in</h2>
                 <SignInForm />
                 {demoStudentsEnabled ? (
                   <section
@@ -115,6 +116,40 @@ export default async function SignInPage({
               </>
             )}
           </div>
+        </div>
+
+        {/* Collab × divider between sign-in card and title */}
+        <div
+          aria-hidden="true"
+          className="signin-collab-cross pointer-events-none hidden items-center justify-center select-none md:flex"
+        >
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 28 28"
+            fill="none"
+            className="text-brand-navy/30"
+          >
+            <path
+              d="M6 6L22 22M22 6L6 22"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </svg>
+        </div>
+
+        {/* Clean static editorial typography on the right side */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden select-none md:flex md:flex-col md:items-start md:justify-center md:text-left"
+        >
+          <p className="signin-backdrop-title text-[clamp(2.25rem,4.2vw,3.75rem)] leading-[1.04] font-semibold tracking-[-0.035em]">
+            Robotics
+            <br />
+            Lab Portal
+          </p>
+          <div className="signin-backdrop-rule mt-4 h-px w-20 bg-gradient-to-r from-brand-navy/25 to-transparent" />
         </div>
       </main>
     </div>

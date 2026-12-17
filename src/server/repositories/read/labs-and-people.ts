@@ -154,7 +154,8 @@ export async function activeCentralManagerIds(db: DbExecutor): Promise<string[]>
 export interface StaffRecord {
   id: string;
   name: string;
-  email: string;
+  niatId: string;
+  email: string | null;
   role: 'LAB_ASSOCIATE' | 'INSTRUCTOR';
   status: 'ACTIVE' | 'DEACTIVATED';
   labs: { id: string; name: string }[];
@@ -179,6 +180,7 @@ export async function listStaff(
     filter.q
       ? or(
           ilike(users.name, `%${escapeLike(filter.q)}%`),
+          ilike(users.niatId, `%${escapeLike(filter.q)}%`),
           ilike(users.email, `%${escapeLike(filter.q)}%`),
         )
       : undefined,
@@ -206,7 +208,8 @@ export async function listStaff(
   return people.map(({ user, responsibleUnits }) => ({
     id: user.id,
     name: user.name,
-    email: user.email ?? '',
+    niatId: user.niatId ?? '',
+    email: user.email ?? null,
     role: user.role as 'LAB_ASSOCIATE' | 'INSTRUCTOR',
     status: user.status,
     labs: labRows

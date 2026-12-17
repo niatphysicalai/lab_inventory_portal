@@ -240,6 +240,20 @@ const VALID: Record<keyof typeof TRANSITIONS, TransitionInput> = {
     sourceLab: labA,
     shipment: { id: 'sh-3', kind: 'LAB_TO_CENTRAL' },
   },
+  CANCEL_HANDOVER: {
+    action: 'CANCEL_HANDOVER',
+    actor: laA,
+    allocation: alloc({
+      status: 'HANDED_OVER',
+      responsibleUserId: LA_A,
+      labId: 'lab-a',
+      studentId: STU,
+      studentRequestId: 'rq-1',
+    }),
+    quantity: 10,
+    evidence: { note: 'Student walked away without accepting' },
+    sourceLab: labA,
+  },
 };
 
 /** Expected responsible person after each transition (PRD §4 / STATE_TRANSITIONS §6). */
@@ -260,6 +274,7 @@ const EXPECTED_HOLDER: Record<keyof typeof TRANSITIONS, string> = {
   PREPARE_FOR_CENTRAL: LA_A, // D-030: the campus keeps it until the Central Manager accepts
   SHIP_TO_CENTRAL: LA_A,
   ACCEPT_FROM_LAB: CM,
+  CANCEL_HANDOVER: LA_A,
 };
 
 describe('transition table', () => {

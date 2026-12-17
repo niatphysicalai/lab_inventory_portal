@@ -826,7 +826,7 @@ export function createMockDataSource(
       if (!token) return null;
       const u = user(db.sessions.get(token));
       if (!u || u.status !== 'ACTIVE') return null;
-      return { id: u.id, name: u.name, role: u.role, email: u.email };
+      return { id: u.id, name: u.name, role: u.role, niatId: u.niatId ?? null, email: u.email };
     },
 
     async getHome() {
@@ -961,12 +961,13 @@ export function createMockDataSource(
             (u.role === 'LAB_ASSOCIATE' || u.role === 'INSTRUCTOR') &&
             (!q.role || u.role === q.role) &&
             (!q.status || u.status === q.status) &&
-            (contains(u.name, q.q) || contains(u.email, q.q)),
+            (contains(u.name, q.q) || contains(u.niatId, q.q) || contains(u.email, q.q)),
         )
         .map((u) => ({
           id: u.id,
           name: u.name,
-          email: u.email ?? '',
+          niatId: u.niatId ?? '',
+          email: u.email ?? null,
           role: u.role as 'LAB_ASSOCIATE' | 'INSTRUCTOR',
           status: u.status,
           labs: db.labs
@@ -984,7 +985,8 @@ export function createMockDataSource(
       return {
         id: u.id,
         name: u.name,
-        email: u.email ?? '',
+        niatId: u.niatId ?? '',
+        email: u.email ?? null,
         role: u.role,
         status: u.status,
         labs: db.labs
@@ -1233,20 +1235,23 @@ export function createMockDataSource(
     async signIn(input) {
       const v = validate(SignInRequest, input);
       if ('error' in v) return v.error;
+      const needle = v.data.niatId.toLowerCase();
       const u = db.users.find(
-        (x) => x.email?.toLowerCase() === v.data.email && x.role !== 'STUDENT',
+        (x) =>
+          (x.niatId?.toLowerCase() === needle || x.email?.toLowerCase() === needle) &&
+          x.role !== 'STUDENT',
       );
       const secret = u ? db.passwords.get(u.id) : undefined;
       if (!u || !secret || secret !== v.data.password || u.status !== 'ACTIVE') {
         return fail(
           'UNAUTHENTICATED',
-          'Email or password is incorrect, or the account is not active.',
+          'NIAT ID or password is incorrect, or the account is not active.',
         );
       }
       const token = randomUUID();
       db.sessions.set(token, u.id);
       return ok({
-        user: { id: u.id, name: u.name, role: u.role, email: u.email },
+        user: { id: u.id, name: u.name, role: u.role, niatId: u.niatId ?? null, email: u.email },
         sessionToken: token,
       });
     },
@@ -1397,18 +1402,31 @@ export function createMockDataSource(
       return idempotent(key, input, () => {
         const v = validate(CreateStaffRequest, input);
         if ('error' in v) return v.error;
-        const clash = db.users.find((u) => u.email?.toLowerCase() === v.data.email);
-        if (clash)
+        const idClash = db.users.find(
+          (u) => u.niatId?.toLowerCase() === v.data.niatId.toLowerCase(),
+        );
+        if (idClash)
           return fail(
             'DUPLICATE',
-            `This email is already used by ${clash.name}. Each email can be used once.`,
-            { fieldErrors: [{ path: 'email', message: `Already used by ${clash.name}.` }] },
+            `This NIAT ID is already used by ${idClash.name}. Each NIAT ID can be used once.`,
+            { fieldErrors: [{ path: 'niatId', message: `Already used by ${idClash.name}.` }] },
           );
+        const normalizedEmail = v.data.email ?? null;
+        if (normalizedEmail) {
+          const clash = db.users.find((u) => u.email?.toLowerCase() === normalizedEmail);
+          if (clash)
+            return fail(
+              'DUPLICATE',
+              `This email is already used by ${clash.name}. Each email can be used once.`,
+              { fieldErrors: [{ path: 'email', message: `Already used by ${clash.name}.` }] },
+            );
+        }
         const u: User = {
           id: nextId(db, 'user'),
           role: v.data.role,
           name: v.data.name,
-          email: v.data.email,
+          niatId: v.data.niatId,
+          email: normalizedEmail,
           status: 'ACTIVE',
           mustChangePassword: true,
           createdAt: now(),
@@ -1416,12 +1434,12 @@ export function createMockDataSource(
           version: 1,
         };
         db.users.push(u);
-        // How the first password is delivered is pending Q-17, so no temporary password is returned.
         return ok({
           staff: {
             id: u.id,
             name: u.name,
-            email: v.data.email,
+            niatId: v.data.niatId,
+            email: normalizedEmail,
             role: v.data.role,
             status: 'ACTIVE',
             labs: [],
@@ -1439,24 +1457,39 @@ export function createMockDataSource(
         if (!u || (u.role !== 'LAB_ASSOCIATE' && u.role !== 'INSTRUCTOR'))
           return fail('NOT_FOUND', 'We couldn’t find this person.');
         if (u.version !== v.data.expectedVersion) return changed(u.version);
-        if (v.data.email) {
+        if (v.data.niatId) {
           const clash = db.users.find(
-            (x) => x.email?.toLowerCase() === v.data.email && x.id !== id,
+            (x) => x.niatId?.toLowerCase() === v.data.niatId!.toLowerCase() && x.id !== id,
           );
           if (clash)
             return fail(
               'DUPLICATE',
-              `This email is already used by ${clash.name}. Each email can be used once.`,
-              { fieldErrors: [{ path: 'email', message: `Already used by ${clash.name}.` }] },
+              `This NIAT ID is already used by ${clash.name}. Each NIAT ID can be used once.`,
+              { fieldErrors: [{ path: 'niatId', message: `Already used by ${clash.name}.` }] },
             );
-          u.email = v.data.email;
+          u.niatId = v.data.niatId;
+        }
+        if (v.data.email !== undefined) {
+          if (v.data.email) {
+            const clash = db.users.find(
+              (x) => x.email?.toLowerCase() === v.data.email && x.id !== id,
+            );
+            if (clash)
+              return fail(
+                'DUPLICATE',
+                `This email is already used by ${clash.name}. Each email can be used once.`,
+                { fieldErrors: [{ path: 'email', message: `Already used by ${clash.name}.` }] },
+              );
+          }
+          u.email = v.data.email ?? null;
         }
         if (v.data.name) u.name = v.data.name;
         u.version += 1;
         return ok({
           id: u.id,
           name: u.name,
-          email: u.email ?? '',
+          niatId: u.niatId ?? '',
+          email: u.email ?? null,
           role: u.role,
           status: u.status,
           labs: db.labs
@@ -1485,7 +1518,8 @@ export function createMockDataSource(
         return ok({
           id: u.id,
           name: u.name,
-          email: u.email ?? '',
+          niatId: u.niatId ?? '',
+          email: u.email ?? null,
           role: u.role as 'LAB_ASSOCIATE' | 'INSTRUCTOR',
           status: u.status,
           labs: db.labs

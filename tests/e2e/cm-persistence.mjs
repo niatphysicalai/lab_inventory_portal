@@ -1,6 +1,6 @@
 /**
  * Persistence checks against the REAL database (integration phase). Not part of `npm test`.
- *   E2E_CM_PASSWORD=… E2E_BASE=http://localhost:3000 node tests/e2e/cm-persistence.mjs write <state-file>
+ *   [E2E_CM_NIAT_ID=0] E2E_CM_PASSWORD=… E2E_BASE=http://localhost:3000 node tests/e2e/cm-persistence.mjs write <state-file>
  *     → signs in, creates a lab and corrects an item through the UI, then verifies them after a browser refresh,
  *       navigation, and sign-out + sign-in; checks that nothing is kept in browser storage. Saves what it made.
  *   E2E_CM_PASSWORD=… E2E_BASE=… node tests/e2e/cm-persistence.mjs verify <state-file>
@@ -14,6 +14,7 @@ const { chromium } = require('@playwright/test');
 
 const BASE = process.env.E2E_BASE ?? 'http://localhost:3000';
 const PASSWORD = process.env.E2E_CM_PASSWORD;
+const CM_NIAT_ID = process.env.E2E_CM_NIAT_ID ?? '0';
 const [mode, stateFile] = process.argv.slice(2);
 if (!PASSWORD || !['write', 'verify'].includes(mode) || !stateFile)
   throw new Error(
@@ -31,7 +32,7 @@ const ok = (label, cond) => {
 const go = (path) => page.goto(BASE + path, { waitUntil: 'networkidle' });
 const signIn = async () => {
   await go('/sign-in');
-  await page.fill('#email', 'anjali.menon@example.org');
+  await page.fill('#niat-id', CM_NIAT_ID);
   await page.fill('#password', PASSWORD);
   await page.click('button[type=submit]');
   await page.waitForURL('**/cm');

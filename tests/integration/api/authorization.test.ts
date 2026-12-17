@@ -96,7 +96,7 @@ const CM_ONLY: [string, RouteHandler, Parameters<typeof call>[1]][] = [
   [
     'POST /staff',
     staff.POST,
-    { method: 'POST', body: { name: 'N', email: 'n@example.org', role: 'INSTRUCTOR' } },
+    { method: 'POST', body: { name: 'N', niatId: 'N-N', role: 'INSTRUCTOR' } },
   ],
   ['GET /staff/:id', person.GET, { params: { id: someId } }],
   [
@@ -167,8 +167,8 @@ const CM_ONLY: [string, RouteHandler, Parameters<typeof call>[1]][] = [
 describe('every Central Manager operation', () => {
   it('is refused without a session (401) and for every other role (403), changing nothing', async () => {
     const cookies = {
-      labAssociate: await env.signIn('la.a@example.org'),
-      instructor: await env.signIn('ins@example.org'),
+      labAssociate: await env.signIn('N-LA-A'),
+      instructor: await env.signIn('N-INS'),
       student: await env.studentCookie(),
     };
     for (const [name, handler, opts] of CM_ONLY) {
@@ -184,7 +184,7 @@ describe('every Central Manager operation', () => {
         expect((await json(res)).error.code, `${name} as ${role}`).toBe('FORBIDDEN');
       }
     }
-    const cm = await env.signIn('cm@example.org');
+    const cm = await env.signIn('0');
     const labsNow = await json<{ data: unknown[] }>(await call(labs.GET, { cookie: cm }));
     expect(labsNow.data).toHaveLength(2); // nothing was created by the refused calls
   });
@@ -192,7 +192,7 @@ describe('every Central Manager operation', () => {
 
 describe('identity and scope come only from the session', () => {
   it('a forged role, user or lab in the request has no effect', async () => {
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     const forged = await call(labs.POST, {
       method: 'POST',
       cookie: la,
@@ -226,13 +226,13 @@ describe('identity and scope come only from the session', () => {
       randomUUID(),
     );
     if (!created.ok) throw new Error('setup');
-    const la2 = await env.signIn('la.b@example.org');
+    const la2 = await env.signIn('N-LA-B');
     const list = await json<{ data: unknown[] }>(await call(shipments.GET, { cookie: la2 }));
     expect(list.data).toHaveLength(0);
     expect(
       (await call(shipment.GET, { cookie: la2, params: { id: created.data.shipmentId! } })).status,
     ).toBe(404);
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     expect(
       (await call(shipment.GET, { cookie: la, params: { id: created.data.shipmentId! } })).status,
     ).toBe(200);
@@ -251,7 +251,7 @@ describe('identity and scope come only from the session', () => {
     );
     if (!created.ok) throw new Error('setup');
     const detail = await shipmentsService.get(env.runtime.deps, cmCtx, created.data.shipmentId!);
-    const cm = await env.signIn('cm@example.org');
+    const cm = await env.signIn('0');
     // Only the receiving Lab Associate can accept a shipment to a lab: the CM is refused.
     const res = await call(receive.POST, {
       method: 'POST',
@@ -264,7 +264,7 @@ describe('identity and scope come only from the session', () => {
     });
     expect(res.status).toBe(403);
     // The Lab Associate can.
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     const ok = await call(receive.POST, {
       method: 'POST',
       cookie: la,

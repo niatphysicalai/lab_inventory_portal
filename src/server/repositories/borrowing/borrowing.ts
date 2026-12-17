@@ -54,7 +54,7 @@ export const borrowingRepository = {
     id: string,
     expectedVersion: number,
     patch: Partial<
-      Pick<StudentRequestRow, 'status' | 'instructorId' | 'decisionNote' | 'decidedAt'>
+      Pick<StudentRequestRow, 'status' | 'instructorId' | 'decisionNote' | 'decidedAt' | 'dueAt'>
     >,
   ): Promise<StudentRequestRow> {
     const [row] = await tx
@@ -235,8 +235,9 @@ export const borrowingRepository = {
         itemName: items.name,
         serialOrTag: items.serialOrTag,
         unitCostPaise: items.unitCostPaise,
+        isConsumable: items.isConsumable,
         studentName: student.name,
-        studentNumber: student.studentId,
+        studentNumber: sql<string | null>`coalesce(${student.niatId}, ${student.studentId})`,
         instructorName: instructor.name,
       })
       .from(studentRequests)
@@ -283,7 +284,7 @@ export const borrowingRepository = {
       .where(
         and(
           eq(users.role, 'STUDENT'),
-          sql`(lower(${users.studentId}) = ${k} or lower(${users.ssoSubject}) = ${k} or lower(coalesce(${users.email}, '')) = ${k})`,
+          sql`(lower(coalesce(${users.niatId}, '')) = ${k} or lower(coalesce(${users.studentId}, '')) = ${k} or lower(coalesce(${users.ssoSubject}, '')) = ${k} or lower(coalesce(${users.email}, '')) = ${k})`,
         ),
       );
     return row;

@@ -28,7 +28,7 @@ let env: ApiEnv;
 let cm: string;
 beforeEach(async () => {
   env = await setupApi();
-  cm = await env.signIn('cm@example.org');
+  cm = await env.signIn('0');
 }, 60_000);
 afterEach(async () => {
   await env.close();
@@ -72,7 +72,7 @@ async function acceptAll(cookie: string, s: any) {
 describe('LAB-10 historical records survive lab deactivation', () => {
   it('a Deactivated lab, its history and its items’ history stay readable', async () => {
     const { itemId, shipment: s } = await shipToLabA(2);
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     expect((await acceptAll(la, s)).status).toBe(200);
     const version = (
       await read(await call(lab.GET, { cookie: cm, params: { id: env.people.labA.id } }))
@@ -142,7 +142,7 @@ describe('PPL-06 open tasks follow the lab when a Lab Manager is replaced', () =
         await call(staff.POST, {
           method: 'POST',
           cookie: cm,
-          body: { name: 'New LA', email: 'new.la@example.org', role: 'LAB_ASSOCIATE' },
+          body: { name: 'New LA', niatId: 'N24NEWLA1', role: 'LAB_ASSOCIATE' },
         }),
       )
     ).data;
@@ -164,12 +164,12 @@ describe('PPL-06 open tasks follow the lab when a Lab Manager is replaced', () =
       ).status,
     ).toBe(200);
     // The old Lab Associate is no longer assigned to Lab A: the shipment is out of their scope.
-    const oldLa = await env.signIn('la.a@example.org');
+    const oldLa = await env.signIn('N-LA-A');
     expect((await acceptAll(oldLa, s)).status).toBe(404);
-    // The new Lab Associate signs in with the one-time password, sets their own, and receives it.
+    // The new Lab Associate signs in with the initial password, sets their own, and receives it.
     const first = await call((await import('@/app/api/v1/auth/sign-in/route')).POST, {
       method: 'POST',
-      body: { email: 'new.la@example.org', password: created.temporaryPassword },
+      body: { niatId: 'N24NEWLA1', password: created.temporaryPassword },
     });
     const newCookie = (first.headers.get('set-cookie') ?? '').split(';')[0]!;
     const { POST: change } = await import('@/app/api/v1/auth/change-password/route');
@@ -189,7 +189,7 @@ describe('PPL-06 open tasks follow the lab when a Lab Manager is replaced', () =
 describe('TRF-07 transfer history and responsibility, one line per status change', () => {
   it('In lab → Reserved for transfer → In transit → In lab, with the right person responsible at each step', async () => {
     const { itemId, shipment: s } = await shipToLabA(5);
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     await acceptAll(la, s);
     const inLab = (await read(await call(item.GET, { cookie: cm, params: { id: itemId } }))).data
       .allocations[0];
@@ -216,7 +216,7 @@ describe('TRF-07 transfer history and responsibility, one line per status change
       randomUUID(),
     );
     expect(shipped.ok).toBe(true);
-    const la2 = await env.signIn('la.b@example.org');
+    const la2 = await env.signIn('N-LA-B');
     expect(
       (
         await acceptAll(
@@ -252,7 +252,7 @@ describe('TRF-07 transfer history and responsibility, one line per status change
 describe('HIS-03 every status change writes exactly one history line', () => {
   it('history lines equal committed status changes across create, ship, partial receipt and flag', async () => {
     const { itemId, shipment: s } = await shipToLabA(10); // STOCK_CREATED + SHIPMENT_SENT
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     await call(receive.POST, {
       method: 'POST',
       cookie: la,
@@ -295,7 +295,7 @@ describe('HIS-03 every status change writes exactly one history line', () => {
 describe('AUD-03 / PRB-02 / PRB-03 problems from audits and returns are listed and lead to the item', () => {
   it('Missing-in-audit and returned-missing-or-damaged problems appear, filter by source and link to item history', async () => {
     const { itemId, shipment: s } = await shipToLabA(4, 'Problem kit');
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     await acceptAll(la, s);
     // The Lab Associate audit and return screens are a later milestone: these records are written as
     // fixtures exactly as those flows will write them (a history line plus a problem).

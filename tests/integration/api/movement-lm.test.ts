@@ -23,9 +23,9 @@ let la: string;
 let la2: string;
 beforeEach(async () => {
   env = await setupApi();
-  cm = await env.signIn('cm@example.org');
-  la = await env.signIn('la.a@example.org');
-  la2 = await env.signIn('la.b@example.org');
+  cm = await env.signIn('0');
+  la = await env.signIn('N-LA-A');
+  la2 = await env.signIn('N-LA-B');
 }, 60_000);
 afterEach(async () => {
   await env.close();

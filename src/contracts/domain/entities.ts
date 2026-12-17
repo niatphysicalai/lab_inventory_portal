@@ -28,7 +28,9 @@ export interface User {
   id: UUID;
   role: Role;
   name: string;
-  /** Staff: required and unique (case-insensitive). Student: from SSO when provided. */
+  /** Sign-in NIAT ID (unique case-insensitively). */
+  niatId?: string | null;
+  /** Optional contact email. */
   email: string | null;
   status: AccountStatus;
   /** Staff only. Pending Q-17. */

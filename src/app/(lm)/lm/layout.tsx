@@ -1,6 +1,7 @@
 import { requireLabManager } from '@/data-access/lm-server';
 import { getLmNavCounts } from '@/data-access/lm/home';
 import { LabManagerSidebar } from '@/components/lm/LabManagerSidebar';
+import { ChangePasswordButton } from '@/components/layout/ChangePasswordButton';
 import { SignOutButton } from '@/components/layout/SignOutButton';
 import { ToastProvider } from '@/components/ui/Toast';
 
@@ -31,12 +32,9 @@ export default async function LabManagerLayout({ children }: { children: React.R
             user={user}
           />
           <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-            <header className="sticky top-0 z-10 flex h-[52px] shrink-0 items-center gap-4 border-b border-line bg-surface px-6">
-              <p className="min-w-0 truncate text-sm font-medium">{lab.name}</p>
-              <div className="ml-auto flex shrink-0 items-center gap-3 text-sm text-ink-2">
-                <span className="truncate">{user.name}</span>
-                <SignOutButton />
-              </div>
+            <header className="sticky top-0 z-10 flex h-[52px] shrink-0 items-center justify-end gap-2 border-b border-line bg-surface px-6">
+              <ChangePasswordButton />
+              <SignOutButton />
             </header>
             <main
               id="main"

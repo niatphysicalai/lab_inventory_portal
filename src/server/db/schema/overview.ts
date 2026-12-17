@@ -9,6 +9,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { labs, users } from '@/server/db/schema/access';
@@ -45,6 +46,31 @@ export const problems = pgTable(
     index('problems_reported_idx').on(t.reportedAt),
     index('problems_lab_source_idx').on(t.labId, t.source),
     check('problems_quantity_positive', sql`${t.quantity} > 0`),
+  ],
+);
+
+/** Append-only resolutions for Problems (one resolution per problem). */
+export const problemResolutions = pgTable(
+  'problem_resolutions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    problemId: uuid('problem_id')
+      .notNull()
+      .references(() => problems.id),
+    resolutionKind: text('resolution_kind').notNull(),
+    note: text('note').notNull(),
+    resolvedById: uuid('resolved_by_id')
+      .notNull()
+      .references(() => users.id),
+    resolvedAt: ts('resolved_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('problem_resolutions_problem_unique').on(t.problemId),
+    check(
+      'problem_resolutions_kind_valid',
+      sql`${t.resolutionKind} in ('REPAIRED', 'WRITTEN_OFF', 'DISMISSED')`,
+    ),
+    check('problem_resolutions_note_present', sql`length(trim(${t.note})) > 0`),
   ],
 );
 

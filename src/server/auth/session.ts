@@ -98,6 +98,7 @@ export const sessionUser = (u: UserRow): SessionUser => ({
   id: u.id,
   name: u.name,
   role: u.role,
+  niatId: u.niatId,
   email: u.email,
 });
 

@@ -84,6 +84,7 @@ describe('mock data source: commands behave like the API contract', () => {
     const r = await source.createStaff(
       {
         name: 'Copy',
+        niatId: 'N24H01B9999',
         email: db.users.find((u) => u.role === 'LAB_ASSOCIATE')!.email!,
         role: 'LAB_ASSOCIATE',
       },
@@ -318,11 +319,11 @@ describe('mock data source: reads', () => {
   });
 
   it('signs in only with the mock Central Manager credentials', async () => {
-    expect((await source.signIn({ email: 'anjali.menon@example.org', password: 'wrong' })).ok).toBe(
-      false,
-    );
+    expect(
+      (await source.signIn({ niatId: 'anjali.menon@example.org', password: 'wrong' })).ok,
+    ).toBe(false);
     const ok = await source.signIn({
-      email: 'anjali.menon@example.org',
+      niatId: 'anjali.menon@example.org',
       password: 'mock-password-123',
     });
     expect(ok.ok).toBe(true);

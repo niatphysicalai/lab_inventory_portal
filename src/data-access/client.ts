@@ -100,14 +100,18 @@ const csvForm = (
 
 /* ---------------- Authentication ---------------- */
 
-export async function signIn(email: string, password: string) {
+export async function signIn(niatId: string, password: string) {
   return send<{ user: SessionUser; mustChangePassword: boolean }>('POST', '/auth/sign-in', {
-    json: { email, password },
+    json: { niatId, password },
   });
 }
 
 export async function changePassword(currentPassword: string, newPassword: string) {
   return send<void>('POST', '/auth/change-password', { json: { currentPassword, newPassword } });
+}
+
+export async function skipPasswordChange() {
+  return send<void>('POST', '/auth/skip-password-change');
 }
 
 export async function signOut() {
@@ -155,6 +159,57 @@ export const deactivateStaff = (id: UUID, input: DeactivateStaffRequest, key: st
   send<StaffSummary>('POST', `/staff/${id}/deactivate`, { json: input }, key);
 export const resetStaffPassword = (id: UUID, key: string) =>
   send<{ temporaryPassword?: string }>('POST', `/staff/${id}/reset-password`, { json: {} }, key);
+
+/* ---------------- Students (CM management) ---------------- */
+
+export const createStudent = (
+  input: { name: string; niatId: string; labId: UUID; email?: string | null },
+  key: string,
+) =>
+  send<{
+    student: {
+      id: UUID;
+      name: string;
+      niatId: string;
+      email: string | null;
+      collegeName: string | null;
+      lab: { id: UUID; name: string } | null;
+      status: 'ACTIVE' | 'DEACTIVATED';
+      version: number;
+    };
+    initialPassword: string;
+  }>('POST', '/students', { json: input }, key);
+
+export const bulkImportStudents = (
+  rows: { name: string; niatId: string; campus: string; email?: string | null }[],
+  key: string,
+) =>
+  send<{ created: number; skipped: number }>('POST', '/students/import', { json: { rows } }, key);
+
+export const resetStudentPassword = (id: UUID, key: string) =>
+  send<{ temporaryPassword: string }>('POST', `/students/${id}/reset-password`, { json: {} }, key);
+
+export const deactivateStudent = (id: UUID, expectedVersion: number, key: string) =>
+  send<{ id: UUID; status: 'ACTIVE' | 'DEACTIVATED'; version: number }>(
+    'POST',
+    `/students/${id}/deactivate`,
+    { json: { expectedVersion } },
+    key,
+  );
+
+/* ---------------- Problems resolution ---------------- */
+
+export const resolveProblem = (
+  problemId: UUID,
+  input: { resolutionKind: 'REPAIRED' | 'WRITTEN_OFF' | 'DISMISSED'; note: string },
+  key: string,
+) =>
+  send<{ problemId: UUID; resolutionKind: 'REPAIRED' | 'WRITTEN_OFF' | 'DISMISSED' }>(
+    'POST',
+    `/problems/${problemId}/resolve`,
+    { json: input },
+    key,
+  );
 
 /* ---------------- Stock ---------------- */
 

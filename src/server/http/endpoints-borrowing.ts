@@ -29,6 +29,9 @@ export const borrowing = {
   handOver: api({ body: 'json', permission: 'handover.perform' }, async (r) =>
     borrowingService.handOver(r.runtime.deps, r.ctx, id(r), r.body, r.idempotencyKey),
   ),
+  cancelHandOver: api({ body: 'json', permission: 'handover.perform' }, async (r) =>
+    borrowingService.cancelHandOver(r.runtime.deps, r.ctx, id(r), r.body, r.idempotencyKey),
+  ),
   acceptReturn: api({ body: 'json', permission: 'return.accept' }, async (r) =>
     borrowingService.acceptReturn(r.runtime.deps, r.ctx, id(r), r.body, r.idempotencyKey),
   ),

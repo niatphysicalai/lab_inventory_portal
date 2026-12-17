@@ -1,5 +1,5 @@
 /**
- * `npm run bootstrap:cm -- --email you@org --name "Full Name"` — see bootstrap-cm.ts.
+ * `npm run bootstrap:cm -- --niat-id 0 --name "Full Name" [--email you@org]` — see bootstrap-cm.ts.
  * Uses DATABASE_URL from the environment. Prints the temporary password once; it is never stored in plain text.
  */
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -18,10 +18,13 @@ async function main() {
   const pool = new Pool({ connectionString: url, max: 1 });
   try {
     const result = await bootstrapCentralManager(drizzle(pool, { schema }), {
-      email: arg('email') ?? '',
+      niatId: arg('niat-id') ?? '0',
+      email: arg('email'),
       name: arg('name') ?? '',
     });
-    console.log(`Central Manager created: ${result.email}`);
+    console.log(
+      `Central Manager created: NIAT ID ${result.niatId}${result.email ? ` (${result.email})` : ''}`,
+    );
     console.log(
       `Temporary password (shown once; must be changed at first sign-in): ${result.temporaryPassword}`,
     );

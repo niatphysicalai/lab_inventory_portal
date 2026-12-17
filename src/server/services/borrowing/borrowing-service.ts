@@ -25,6 +25,7 @@ import { inLabScope } from '@/domain/inventory/transitions';
 import {
   ConflictError,
   historyRepository,
+  itemsRepository,
   problemsRepository,
   type AllocationRow,
   type DbExecutor,
@@ -49,6 +50,7 @@ import {
   AcceptReturnInput,
   ApproveInput,
   BorrowingListQuery,
+  CancelHandOverInput,
   CreateStudentRequestInput,
   HandOverInput,
   RejectInput,
@@ -144,6 +146,8 @@ async function summarize(db: DbExecutor, rows: ListedRow[]): Promise<BorrowingRe
       labName,
       itemName,
       serialOrTag,
+      unitCostPaise,
+      isConsumable,
       studentName,
       studentNumber,
       instructorName,
@@ -157,13 +161,19 @@ async function summarize(db: DbExecutor, rows: ListedRow[]): Promise<BorrowingRe
         status: r.status,
         lab: { id: r.labId, name: labName },
         student: { id: r.studentId, name: studentName, studentNumber },
-        item: { id: r.itemId, name: itemName, serialOrTag },
+        item: { id: r.itemId, name: itemName, serialOrTag, unitCostPaise, isConsumable },
         quantity: r.quantity,
         reason: r.reason,
         instructor:
           r.instructorId && instructorName ? { id: r.instructorId, name: instructorName } : null,
         requestedAt: isoRequired(r.createdAt),
         approvedAt: r.status === 'REJECTED' ? null : iso(r.decidedAt),
+        dueAt: iso(r.dueAt),
+        isOverdue: Boolean(
+          r.dueAt &&
+          r.dueAt.getTime() < Date.now() &&
+          ((units.WITH_STUDENT ?? 0) > 0 || (units.RETURNED ?? 0) > 0),
+        ),
         units,
         handedOverAt: time(r.id, 'HANDED_OVER'),
         returnStartedAt: time(r.id, 'RETURN_STARTED'),
@@ -302,7 +312,7 @@ export const borrowingService = {
         guard: () => requirePermission(ctx, 'studentRequest.decide'),
       },
       async (tx, now) => {
-        const { version } = parseInput(ApproveInput, input ?? {});
+        const { version, dueDate } = parseInput(ApproveInput, input ?? {});
         const req = await lockRequestOrNotFound(tx, requestId);
         requireLabScope(ctx, req.labId, 'this request');
         if (req.status !== 'WAITING') alreadyDecided(req);
@@ -348,6 +358,7 @@ export const borrowingService = {
           status: 'APPROVED',
           instructorId: ctx.userId,
           decidedAt: now,
+          dueAt: dueDate ? new Date(`${dueDate}T23:59:59+05:30`) : null,
         });
         return {
           requestId: row.id,
@@ -422,15 +433,19 @@ export const borrowingService = {
           });
         checkVersion(req, version);
 
-        // D-030: four photos (front, back, left side, right side) per item line.
-        const missing = PHOTO_POSITIONS.filter((p) => !photos[p]);
-        if (missing.length)
-          throw new ServiceError(
-            'PHOTO_REQUIRED',
-            `Four photos are needed to hand this over. Still missing: ${missing.map((p) => PHOTO_POSITION_LABEL[p]).join(', ')}.`,
-            { action: 'Take or choose a photo for each missing side, then try again.' },
-          );
-        const ids = PHOTO_POSITIONS.map((p) => photos[p] as string);
+        const item = await itemsRepository.findById(tx, req.itemId);
+        const photosRequired = Boolean(item?.serialOrTag) || (item?.unitCostPaise ?? 0) >= 500_000;
+        const providedPositions = PHOTO_POSITIONS.filter((p) => Boolean(photos[p]));
+        if (photosRequired) {
+          const missing = PHOTO_POSITIONS.filter((p) => !photos[p]);
+          if (missing.length)
+            throw new ServiceError(
+              'PHOTO_REQUIRED',
+              `Four photos are needed to hand over this item. Still missing: ${missing.map((p) => PHOTO_POSITION_LABEL[p]).join(', ')}.`,
+              { action: 'Take or choose a photo for each missing side, then try again.' },
+            );
+        }
+        const ids = providedPositions.map((p) => photos[p] as string);
         if (new Set(ids).size !== ids.length)
           throw new ServiceError('VALIDATION_FAILED', 'The same photo is used for two positions.', {
             action: 'Take a separate photo of each side.',
@@ -447,46 +462,112 @@ export const borrowingService = {
             { action: 'Refresh the page to see the current status.' },
           );
 
-        for (const id of ids) await assertPhoto(tx, id, 'HAND_OVER', ctx.userId);
-        if ((await borrowingRepository.photosAlreadyInHandover(tx, ids)).length)
-          throw new ServiceError(
-            'VALIDATION_FAILED',
-            'This photo is already used on another record.',
-            {
-              action: 'Take or choose a new photo for this item.',
-            },
-          );
-        const rows = await borrowingRepository.photosByIds(tx, ids);
-        if (new Set(rows.map((r) => r.sha256)).size !== ids.length)
-          throw new ServiceError('VALIDATION_FAILED', 'Two of the photos are the same image.', {
-            action: 'Take each photo from a different side of the item.',
-          });
+        if (ids.length) {
+          for (const id of ids) await assertPhoto(tx, id, 'HAND_OVER', ctx.userId);
+          if ((await borrowingRepository.photosAlreadyInHandover(tx, ids)).length)
+            throw new ServiceError(
+              'VALIDATION_FAILED',
+              'This photo is already used on another record.',
+              {
+                action: 'Take or choose a new photo for this item.',
+              },
+            );
+          const rows = await borrowingRepository.photosByIds(tx, ids);
+          if (new Set(rows.map((r) => r.sha256)).size !== ids.length)
+            throw new ServiceError('VALIDATION_FAILED', 'Two of the photos are the same image.', {
+              action: 'Take each photo from a different side of the item.',
+            });
+        }
 
         const actor = actorOf(ctx);
         const correlationId = newCorrelationId();
+        const primaryPhotoId = (photos.FRONT ?? ids[0]) as string | undefined;
         for (const a of reserved)
           await transition(tx, {
             action: 'HAND_OVER',
             actor,
             allocationId: a.id,
             expectedVersion: a.version,
-            evidence: { photoId: photos.FRONT as string },
+            evidence: primaryPhotoId ? { photoId: primaryPhotoId } : {},
             sourceLab: lab,
             correlationId,
             now,
           });
-        await borrowingRepository.insertHandoverPhotos(
-          tx,
-          PHOTO_POSITIONS.map((position: PhotoPosition) => ({
-            studentRequestId: req.id,
-            photoId: photos[position] as string,
-            position,
-            attachedById: ctx.userId,
-            createdAt: now,
-          })),
-        );
+        if (providedPositions.length) {
+          await borrowingRepository.insertHandoverPhotos(
+            tx,
+            providedPositions.map((position: PhotoPosition) => ({
+              studentRequestId: req.id,
+              photoId: photos[position] as string,
+              position,
+              attachedById: ctx.userId,
+              createdAt: now,
+            })),
+          );
+        }
         await borrowingRepository.updateRequest(tx, req.id, req.version, { status: 'HANDED_OVER' });
         return { requestId: req.id, quantity: req.quantity, status: 'HANDED_OVER' as const };
+      },
+    );
+  },
+
+  /** Reclaims items stuck in HANDED_OVER when a student never accepted them in the portal. */
+  cancelHandOver(
+    deps: ServiceDeps,
+    ctx: AuthContext,
+    requestId: string,
+    input: unknown,
+    key: string,
+  ) {
+    return runCommand<{ requestId: string; status: 'CANCELLED'; version: number }>(
+      deps,
+      ctx,
+      {
+        name: 'studentRequest.cancelHandOver',
+        idempotencyKey: key,
+        input: { requestId, input },
+        guard: () => requirePermission(ctx, 'handover.perform'),
+      },
+      async (tx, now) => {
+        const { version, note } = parseInput(CancelHandOverInput, input ?? {});
+        const req = await lockRequestOrNotFound(tx, requestId);
+        requireLabScope(ctx, req.labId, 'this request');
+        if (req.status !== 'HANDED_OVER')
+          throw new ServiceError(
+            'TRANSITION_NOT_ALLOWED',
+            'Only a handed-over request waiting for student acceptance can be cancelled.',
+          );
+        checkVersion(req, version);
+        const lab = await lockLab(tx, req.labId);
+        const handed = (
+          await borrowingRepository.lockForRequest(tx, req.id, ['HANDED_OVER'])
+        ).filter((a) => a.labId === lab.id);
+        if (!handed.length)
+          throw new ServiceError(
+            'ITEM_CHANGED',
+            'The student already accepted or status changed.',
+            {
+              action: 'Refresh the page to see the current status.',
+            },
+          );
+        const actor = actorOf(ctx);
+        const correlationId = newCorrelationId();
+        for (const a of handed)
+          await transition(tx, {
+            action: 'CANCEL_HANDOVER',
+            actor,
+            allocationId: a.id,
+            expectedVersion: a.version,
+            evidence: { note },
+            sourceLab: lab,
+            correlationId,
+            now,
+          });
+        const row = await borrowingRepository.updateRequest(tx, req.id, req.version, {
+          status: 'CANCELLED',
+          decisionNote: note,
+        });
+        return { requestId: row.id, status: 'CANCELLED' as const, version: row.version };
       },
     );
   },

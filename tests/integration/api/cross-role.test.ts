@@ -30,7 +30,7 @@ let env: ApiEnv;
 let cm: string;
 beforeEach(async () => {
   env = await setupApi();
-  cm = await env.signIn('cm@example.org');
+  cm = await env.signIn('0');
 }, 60_000);
 afterEach(async () => {
   await env.close();
@@ -57,7 +57,7 @@ async function stockInLabA(quantity: number) {
   const s = await read(
     await call(shipment.GET, { cookie: cm, params: { id: created.data.shipmentId } }),
   );
-  const la = await env.signIn('la.a@example.org');
+  const la = await env.signIn('N-LA-A');
   const res = await call(receive.POST, {
     method: 'POST',
     cookie: la,
@@ -130,7 +130,7 @@ describe('cross-role workflows seen by the Central Manager', () => {
       randomUUID(),
     );
     expect(shipped.ok).toBe(true);
-    const la2 = await env.signIn('la.b@example.org');
+    const la2 = await env.signIn('N-LA-B');
     const s = await read(
       await call(shipment.GET, { cookie: la2, params: { id: started.data.id } }),
     );

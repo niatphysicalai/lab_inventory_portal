@@ -1,6 +1,6 @@
 /**
  * Remaining Central Manager workflows in the browser against the REAL database (integration phase).
- *   E2E_CM_PASSWORD=… E2E_BASE=http://localhost:3000 node tests/e2e/cm-workflows.mjs
+ *   [E2E_CM_NIAT_ID=0] E2E_CM_PASSWORD=… E2E_BASE=http://localhost:3000 node tests/e2e/cm-workflows.mjs
  * Lab edit · staff assignment · staff replacement · empty-lab deactivation and reactivation · stock correction ·
  * a stale-state conflict between two tabs (input kept) · add one item · a double-clicked submit (applied once).
  * Needs the development seed (two unassigned Lab Associates). Not part of `npm test`.
@@ -11,6 +11,7 @@ const { chromium } = require('@playwright/test');
 
 const BASE = process.env.E2E_BASE ?? 'http://localhost:3000';
 const PASSWORD = process.env.E2E_CM_PASSWORD;
+const CM_NIAT_ID = process.env.E2E_CM_NIAT_ID ?? '0';
 if (!PASSWORD) throw new Error('Set E2E_CM_PASSWORD.');
 const RUN = Date.now().toString(36).toUpperCase();
 let failures = 0;
@@ -37,7 +38,7 @@ const api = async (method, path, data) => {
 };
 
 await go('/sign-in');
-await page.fill('#email', 'anjali.menon@example.org');
+await page.fill('#niat-id', CM_NIAT_ID);
 await page.fill('#password', PASSWORD);
 await page.click('button[type=submit]');
 await page.waitForURL('**/cm');

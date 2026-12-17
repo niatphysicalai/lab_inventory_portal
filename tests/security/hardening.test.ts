@@ -40,31 +40,30 @@ afterEach(async () => {
 }, 60_000);
 
 const read = async (res: Response) => (await res.json()) as any;
-const attempt = (email: string, password: string, headers: Record<string, string> = {}) =>
-  call(signIn.POST, { method: 'POST', headers, body: { email, password } });
+const attempt = (niatId: string, password: string, headers: Record<string, string> = {}) =>
+  call(signIn.POST, { method: 'POST', headers, body: { niatId, password } });
 
 describe('S3 sign-in throttling', () => {
   it('delays instead of locking out: the real person gets in once the short delay has passed', async () => {
     expect([4, 5, 6, 10, 20].map(requiredDelaySeconds)).toEqual([0, 1, 2, 32, 60]);
-    for (let i = 0; i < 5; i++)
-      expect((await attempt('cm@example.org', 'wrong guess')).status).toBe(401);
-    const limited = await attempt('cm@example.org', PASSWORD);
+    for (let i = 0; i < 5; i++) expect((await attempt('0', 'wrong guess')).status).toBe(401);
+    const limited = await attempt('0', PASSWORD);
     expect(limited.status).toBe(429);
     expect((await read(limited)).error.action).toMatch(/Wait 1 second/);
     // Attempts refused while waiting are not counted, so an attacker can't extend the wait for long.
     env.setNow(new Date(NOW.getTime() + 2_000));
-    expect((await attempt('cm@example.org', PASSWORD)).status).toBe(200);
+    expect((await attempt('0', PASSWORD)).status).toBe(200);
   });
 
   it('even after many failures the wait never exceeds a minute', async () => {
     let t = NOW.getTime();
     for (let i = 0; i < 12; i++) {
       env.setNow(new Date(t));
-      await attempt('la.a@example.org', 'wrong guess');
+      await attempt('N-LA-A', 'wrong guess');
       t += 61_000;
     }
     env.setNow(new Date(t));
-    expect((await attempt('la.a@example.org', PASSWORD)).status).toBe(200);
+    expect((await attempt('N-LA-A', PASSWORD)).status).toBe(200);
   });
 
   it('a client-supplied X-Forwarded-For is never trusted; with a trusted proxy the right hop is used', () => {
@@ -76,7 +75,7 @@ describe('S3 sign-in throttling', () => {
   });
 
   it('a stolen session cannot guess the current password without limit', async () => {
-    const cookie = await env.signIn('cm@example.org');
+    const cookie = await env.signIn('0');
     for (let i = 0; i < 5; i++) {
       const r = await call(changePassword.POST, {
         method: 'POST',
@@ -118,7 +117,7 @@ describe('S4 request bodies and S6 cookies', () => {
   });
 
   it('uploads check permission before reading the body', async () => {
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     const req = chunked(3 * 1024 * 1024, 'multipart/form-data; boundary=x');
     req.headers.set('cookie', la);
     const res = await imports.POST(req, { params: Promise.resolve({}) });
@@ -132,7 +131,7 @@ describe('S4 request bodies and S6 cookies', () => {
         await call(signIn.POST, {
           method: 'POST',
           cookie: 'lip_session=%E0%A4',
-          body: { email: 'cm@example.org', password: PASSWORD },
+          body: { niatId: '0', password: PASSWORD },
         })
       ).status,
     ).toBe(200);
@@ -177,7 +176,7 @@ describe('S5 headers, S7 logs, S8 photo caching', () => {
   });
 
   it('photos are not kept in the browser cache', async () => {
-    const cm = await env.signIn('cm@example.org');
+    const cm = await env.signIn('0');
     const f = new FormData();
     f.append('file', new File([PNG as BlobPart], 'p.png', { type: 'image/png' }));
     f.append('step', 'FLAG');
@@ -191,8 +190,8 @@ describe('S5 headers, S7 logs, S8 photo caching', () => {
 
 describe('S9 evidence binding and S10 single Central Manager, dev seed opt-in', () => {
   it('a photo can only be attached by its uploader, and only once', async () => {
-    const cm = await env.signIn('cm@example.org');
-    const la = await env.signIn('la.a@example.org');
+    const cm = await env.signIn('0');
+    const la = await env.signIn('N-LA-A');
     const upload = async (cookie: string) => {
       const f = new FormData();
       f.append('file', new File([PNG as BlobPart], 'p.png', { type: 'image/png' }));
@@ -296,9 +295,7 @@ describe('S9 evidence binding and S10 single Central Manager, dev seed opt-in', 
 
   it('the database allows only one active Central Manager', async () => {
     await expect(
-      env.db
-        .insert(users)
-        .values({ role: 'CENTRAL_MANAGER', name: 'Second', email: 'second@example.org' }),
+      env.db.insert(users).values({ role: 'CENTRAL_MANAGER', name: 'Second', niatId: 'N-SECOND' }),
     ).rejects.toThrow();
   });
 

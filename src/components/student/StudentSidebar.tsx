@@ -128,13 +128,9 @@ export function StudentSidebar({ awaitingAcceptance, labName, user }: StudentSid
         <Link
           href="/student"
           className="inline-flex min-w-0 cursor-pointer items-center rounded-sm focus-visible:outline-offset-4"
-          aria-label="NxtWave Robotics Student Portal Home"
+          aria-label="NxtWave Robotics Lab Portal Home"
         >
-          {collapsed ? (
-            <BrandLogo variant="compact" />
-          ) : (
-            <BrandLogo variant="full" subtitle="Student Portal" />
-          )}
+          {collapsed ? <BrandLogo variant="compact" /> : <BrandLogo variant="full" />}
         </Link>
       </div>
 

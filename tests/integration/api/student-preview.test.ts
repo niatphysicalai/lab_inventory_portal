@@ -13,6 +13,8 @@ import * as sessionRoute from '@/app/api/v1/auth/session/route';
 import { call, cookieFrom, json, setupApi, type ApiEnv } from './api-helpers';
 
 vi.mock('server-only', () => ({}));
+// Like the other API suites: a fresh PGlite database per test is slow to start on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
 
 let env: ApiEnv;
 let demoStudentId: string;
@@ -43,12 +45,12 @@ beforeEach(async () => {
     })
     .returning({ id: users.id });
   demoStudentId = student!.id;
-});
+}, 60_000);
 
 afterEach(async () => {
-  await env.close();
+  await env?.close();
   vi.unstubAllEnvs();
-});
+}, 60_000);
 
 describe('development-only student preview', () => {
   it('allows public demo access only for designated accounts and preserves the CM preview path', async () => {
@@ -71,7 +73,7 @@ describe('development-only student preview', () => {
     });
     expect(anonymousPreviewEnded.status).toBe(204);
 
-    const instructor = await env.signIn('ins@example.org');
+    const instructor = await env.signIn('N-INS');
     const wrongRole = await call(startPreview.POST, {
       method: 'POST',
       cookie: instructor,
@@ -79,7 +81,7 @@ describe('development-only student preview', () => {
     });
     expect(wrongRole.status).toBe(403);
 
-    const cm = await env.signIn('cm@example.org');
+    const cm = await env.signIn('0');
     const invalid = await call(startPreview.POST, {
       method: 'POST',
       cookie: cm,
@@ -115,7 +117,7 @@ describe('development-only student preview', () => {
   });
 
   it('retains CSRF protection and stays unavailable when disabled or deployed', async () => {
-    const cm = await env.signIn('cm@example.org');
+    const cm = await env.signIn('0');
     const crossSite = await call(startPreview.POST, {
       method: 'POST',
       cookie: cm,

@@ -14,7 +14,7 @@ import {
   sessionCookie,
   type ApiRequest,
 } from '@/server/http/handler';
-import { changePassword, signIn } from '@/server/auth/sign-in';
+import { changePassword, signIn, skipPasswordChange } from '@/server/auth/sign-in';
 import { destroySession, sessionUser } from '@/server/auth/session';
 import { csvStockParser } from '@/server/import/stock-csv';
 import {
@@ -27,6 +27,7 @@ import {
   transfersService,
 } from '@/server/services';
 import { photosService } from '@/server/services/photos/photos-service';
+import { studentsService } from '@/server/services/people/students-service';
 import { ServiceError } from '@/server/services/shared/errors';
 
 const id = (r: ApiRequest, name = 'id') => r.params[name]!;
@@ -89,6 +90,11 @@ export const auth = {
 
   changePassword: api({ body: 'json', allowWhileMustChangePassword: true }, async (r) => {
     await changePassword(r.runtime.deps.db, r.ctx.userId, r.sessionToken!, r.body, r.now);
+    return jsonResponse(204, null, r.requestId);
+  }),
+
+  skipPasswordChange: api({ allowWhileMustChangePassword: true }, async (r) => {
+    await skipPasswordChange(r.runtime.deps.db, r.ctx.userId);
     return jsonResponse(204, null, r.requestId);
   }),
 };
@@ -174,6 +180,26 @@ export const staff = {
       r.idempotencyKey,
     );
   }),
+};
+
+/* ------------------------------ Students (CM management) ------------------------------ */
+
+export const students = {
+  list: api({ query: [...LIST_KEYS, 'labId', 'status'] }, async (r) =>
+    studentsService.list(r.runtime.deps, r.ctx, r.query),
+  ),
+  create: api({ body: 'json', successStatus: 201 }, async (r) =>
+    studentsService.create(r.runtime.deps, r.ctx, r.body, r.idempotencyKey),
+  ),
+  bulkImport: api({ body: 'json', successStatus: 201 }, async (r) =>
+    studentsService.bulkImport(r.runtime.deps, r.ctx, r.body, r.idempotencyKey),
+  ),
+  resetPassword: api({ body: 'json' }, async (r) =>
+    studentsService.resetPassword(r.runtime.deps, r.ctx, id(r), r.body ?? {}, r.idempotencyKey),
+  ),
+  deactivate: api({ body: 'json' }, async (r) =>
+    studentsService.deactivate(r.runtime.deps, r.ctx, id(r), r.body, r.idempotencyKey),
+  ),
 };
 
 /* ------------------------------ Stock and items (§9.4) ------------------------------ */

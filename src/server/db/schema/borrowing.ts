@@ -37,6 +37,7 @@ export const studentRequests = pgTable(
     decisionNote: text('decision_note'),
     createdAt: ts('created_at').notNull().defaultNow(),
     decidedAt: ts('decided_at'),
+    dueAt: ts('due_at'),
     version: integer('version').notNull().default(1),
   },
   (t) => [

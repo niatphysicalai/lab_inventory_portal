@@ -1,7 +1,7 @@
 /**
  * Central Manager browser walkthrough against the REAL database (integration phase).
  *   npm run db:migrate && npm run db:seed   (fresh database), then npm run dev
- *   E2E_CM_PASSWORD=<dev CM password> node tests/e2e/cm-integration.mjs <screenshot-dir>
+ *   [E2E_CM_NIAT_ID=0] E2E_CM_PASSWORD=<dev CM password> node tests/e2e/cm-integration.mjs <screenshot-dir>
  * Uses the installed Microsoft Edge (Playwright channel 'msedge'). Every action writes to PostgreSQL, so
  * one-off flows (hand-back receipt, waiting requests) are skipped once used up; re-seed to reset.
  * Not part of `npm test`. To be converted into Playwright specs by the qa-engineer.
@@ -13,6 +13,7 @@ const { chromium } = require('@playwright/test');
 
 const BASE = process.env.E2E_BASE ?? 'http://localhost:3000';
 const PASSWORD = process.env.E2E_CM_PASSWORD;
+const CM_NIAT_ID = process.env.E2E_CM_NIAT_ID ?? '0';
 if (!PASSWORD) throw new Error('Set E2E_CM_PASSWORD (the development Central Manager password).');
 const RUN = Date.now().toString(36).toUpperCase();
 const OUT = process.argv[2];
@@ -47,12 +48,12 @@ ok('unauthenticated /cm/labs redirects to sign-in', page.url().includes('/sign-i
 await page.click('button[type=submit]');
 ok(
   'empty sign-in shows field errors',
-  (await page.locator('text=Enter your work email address.').count()) === 1,
+  (await page.locator('text=Enter your NIAT ID.').count()) === 1,
 );
-await page.fill('#email', 'anjali.menon@example.org');
+await page.fill('#niat-id', CM_NIAT_ID);
 await page.fill('#password', 'wrong-password');
 await page.click('button[type=submit]');
-await page.waitForSelector('text=Email or password is incorrect');
+await page.waitForSelector('text=NIAT ID or password is incorrect');
 ok('wrong password refused with plain message', true);
 await shot('00-sign-in-error');
 await page.fill('#password', PASSWORD);
@@ -325,15 +326,15 @@ await page.waitForSelector(
 );
 ok('empty lab deactivation finishes at once with an accurate message', true);
 
-// --- People: add duplicate email, deactivate ---
+// --- People: add duplicate NIAT ID, deactivate ---
 await go('/cm/people');
 await page.getByRole('button', { name: 'Add person' }).click();
 await page.fill('#person-name', `Test Person ${RUN}`);
-await page.fill('#person-email', 'anjali.menon@example.org');
+await page.fill('#person-niat-id', CM_NIAT_ID);
 await page.getByRole('dialog').getByRole('button', { name: 'Add person' }).click();
-await page.waitForSelector('text=This email is already used by Anjali Menon');
-ok('duplicate staff email refused', true);
-await page.fill('#person-email', `test.${RUN.toLowerCase()}@example.org`);
+await page.waitForSelector('text=This NIAT ID is already used by');
+ok('duplicate staff NIAT ID refused', true);
+await page.fill('#person-niat-id', `T${RUN}`);
 await page.getByRole('dialog').getByRole('button', { name: 'Add person' }).click();
 await page.waitForSelector(`text=Test Person ${RUN} added.`);
 ok('person added', true);

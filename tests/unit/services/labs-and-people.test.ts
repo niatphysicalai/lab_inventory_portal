@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { alerts, historyLines, labs, sessions, users } from '@/server/db/schema';
 import { handbacksService, labsService, peopleService, shipmentsService } from '@/server/services';
+import { DEFAULT_INITIAL_PASSWORD, verifyPassword } from '@/server/auth/password';
 import {
   allocationsOf,
   createStock,
@@ -160,7 +161,7 @@ describe('lab management', () => {
       await peopleService.create(
         env.deps,
         env.ctx.cm,
-        { name: 'New LA', email: 'new.la@example.org', role: 'LAB_ASSOCIATE' },
+        { name: 'New LA', niatId: 'N-NEW-LA', email: 'new.la@example.org', role: 'LAB_ASSOCIATE' },
         key(),
       ),
     );
@@ -379,26 +380,88 @@ describe('lab management', () => {
 });
 
 describe('people management', () => {
-  it('creates staff with unique emails (case-insensitive) and never changes roles', async () => {
+  it('creates staff with a unique NIAT ID (case-insensitive), optional email, and never changes roles', async () => {
     const created = ok(
       await peopleService.create(
         env.deps,
         env.ctx.cm,
-        { name: 'Asha', email: 'Asha@Example.org', role: 'INSTRUCTOR' },
+        { name: 'Asha', niatId: ' N24ASHA01 ', email: 'Asha@Example.org', role: 'INSTRUCTOR' },
         key(),
       ),
     );
     expect(created.staff).toMatchObject({
+      niatId: 'N24ASHA01',
       email: 'asha@example.org',
       role: 'INSTRUCTOR',
       status: 'ACTIVE',
     });
-    expect(created.temporaryPassword).toMatch(/^[A-Za-z0-9_-]{22}$/); // Q-17 decision: shown once
+    // Every new account starts on the shared initial password and is asked to change it at first sign-in.
+    expect(created.temporaryPassword).toBe(DEFAULT_INITIAL_PASSWORD);
+    const [row] = await env.db.select().from(users).where(eq(users.id, created.staff.id));
+    expect(row!.mustChangePassword).toBe(true);
+    expect(await verifyPassword(row!.passwordHash, DEFAULT_INITIAL_PASSWORD)).toBe(true);
+
+    // Email is optional: missing, empty and null all store no email.
+    for (const [n, email] of [
+      ['N24NOMAIL1', undefined],
+      ['N24NOMAIL2', ''],
+      ['N24NOMAIL3', null],
+    ] as const) {
+      const noEmail = ok(
+        await peopleService.create(
+          env.deps,
+          env.ctx.cm,
+          { name: `No Mail ${n}`, niatId: n, email, role: 'LAB_ASSOCIATE' },
+          key(),
+        ),
+      );
+      expect(noEmail.staff).toMatchObject({ niatId: n, email: null });
+    }
+
+    // NIAT ID is required and unique (case-insensitive), including against students.
     failsWith(
       await peopleService.create(
         env.deps,
         env.ctx.cm,
-        { name: 'Dup', email: 'ASHA@example.org', role: 'LAB_ASSOCIATE' },
+        { name: 'No ID', email: 'noid@example.org', role: 'LAB_ASSOCIATE' },
+        key(),
+      ),
+      'VALIDATION_FAILED',
+    );
+    failsWith(
+      await peopleService.create(
+        env.deps,
+        env.ctx.cm,
+        { name: 'Blank ID', niatId: '   ', role: 'LAB_ASSOCIATE' },
+        key(),
+      ),
+      'VALIDATION_FAILED',
+    );
+    const dupId = failsWith(
+      await peopleService.create(
+        env.deps,
+        env.ctx.cm,
+        { name: 'Dup', niatId: 'n24asha01', role: 'LAB_ASSOCIATE' },
+        key(),
+      ),
+      'DUPLICATE',
+    );
+    expect(dupId?.fieldErrors).toEqual([{ path: 'niatId', message: 'Already used by Asha.' }]);
+    failsWith(
+      await peopleService.create(
+        env.deps,
+        env.ctx.cm,
+        { name: 'Dup Student', niatId: 'n-stu-1', role: 'LAB_ASSOCIATE' },
+        key(),
+      ),
+      'DUPLICATE',
+    );
+    // A given email must still be unique.
+    failsWith(
+      await peopleService.create(
+        env.deps,
+        env.ctx.cm,
+        { name: 'Dup', niatId: 'N24DUPMAIL', email: 'ASHA@example.org', role: 'LAB_ASSOCIATE' },
         key(),
       ),
       'DUPLICATE',
@@ -407,7 +470,7 @@ describe('people management', () => {
       await peopleService.create(
         env.deps,
         env.ctx.cm,
-        { name: 'Boss', email: 'b@example.org', role: 'CENTRAL_MANAGER' },
+        { name: 'Boss', niatId: 'N24BOSS', role: 'CENTRAL_MANAGER' },
         key(),
       ),
       'VALIDATION_FAILED',
@@ -427,21 +490,43 @@ describe('people management', () => {
         env.deps,
         env.ctx.cm,
         created.staff.id,
+        { expectedVersion: 1, niatId: 'N-LA-A' },
+        key(),
+      ),
+      'DUPLICATE',
+    );
+    failsWith(
+      await peopleService.update(
+        env.deps,
+        env.ctx.cm,
+        created.staff.id,
         { expectedVersion: 1, email: 'la.a@example.org' },
         key(),
       ),
       'DUPLICATE',
     );
+    // Keeping one's own NIAT ID (any case) is not a clash.
     const renamed = ok(
       await peopleService.update(
         env.deps,
         env.ctx.cm,
         created.staff.id,
-        { expectedVersion: 1, name: 'Asha K' },
+        { expectedVersion: 1, name: 'Asha K', niatId: 'n24asha01' },
         key(),
       ),
     );
     expect(renamed).toMatchObject({ name: 'Asha K', role: 'INSTRUCTOR', version: 2 });
+    // The email can be cleared and the NIAT ID changed.
+    const cleared = ok(
+      await peopleService.update(
+        env.deps,
+        env.ctx.cm,
+        created.staff.id,
+        { expectedVersion: 2, niatId: 'N24ASHA02', email: '' },
+        key(),
+      ),
+    );
+    expect(cleared).toMatchObject({ niatId: 'N24ASHA02', email: null, version: 3 });
   });
 
   it('deactivates (never deletes), ends sessions, and warns about what the person still holds (Q-29)', async () => {
@@ -493,7 +578,7 @@ describe('people management', () => {
       await peopleService.create(
         env.deps,
         env.ctx.cm,
-        { name: 'New LA', email: 'n@example.org', role: 'LAB_ASSOCIATE' },
+        { name: 'New LA', niatId: 'N-NEW-LA', role: 'LAB_ASSOCIATE' },
         key(),
       ),
     );
@@ -533,7 +618,7 @@ describe('people management', () => {
       await peopleService.create(
         env.deps,
         env.ctx.cm,
-        { name: 'New Ins', email: 'ni@example.org', role: 'INSTRUCTOR' },
+        { name: 'New Ins', niatId: 'N-NEW-INS', role: 'INSTRUCTOR' },
         key(),
       ),
     );

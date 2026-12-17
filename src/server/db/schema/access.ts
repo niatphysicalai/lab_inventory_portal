@@ -15,13 +15,14 @@ import { accountStatusEnum, labLifecycleEnum, roleEnum } from '@/server/db/schem
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
-/** Staff and students (D-031: students sign in with email + password for now; SSO is parked). Deactivated, never deleted (no-delete trigger). */
+/** Staff and students (all roles sign in with NIAT ID + password; email is optional). Deactivated, never deleted (no-delete trigger). */
 export const users = pgTable(
   'users',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     role: roleEnum('role').notNull(),
     name: text('name').notNull(),
+    niatId: text('niat_id'),
     email: text('email'),
     status: accountStatusEnum('status').notNull().default('ACTIVE'),
     passwordHash: text('password_hash'),
@@ -36,6 +37,9 @@ export const users = pgTable(
     version: integer('version').notNull().default(1),
   },
   (t) => [
+    uniqueIndex('users_niat_id_unique')
+      .on(sql`lower(${t.niatId})`)
+      .where(sql`${t.niatId} is not null`),
     uniqueIndex('users_email_unique')
       .on(sql`lower(${t.email})`)
       .where(sql`${t.email} is not null`),
@@ -48,7 +52,7 @@ export const users = pgTable(
       .where(sql`${t.role} = 'CENTRAL_MANAGER' and ${t.status} = 'ACTIVE'`),
     index('users_role_status_idx').on(t.role, t.status),
     check('users_name_present', sql`length(trim(${t.name})) > 0`),
-    check('users_staff_have_email', sql`${t.role} = 'STUDENT' or ${t.email} is not null`),
+    check('users_niat_id_nonempty', sql`${t.niatId} is null or length(trim(${t.niatId})) > 0`),
     check('users_staff_have_no_sso_subject', sql`${t.role} = 'STUDENT' or ${t.ssoSubject} is null`),
     check(
       'users_deactivated_at_matches_status',

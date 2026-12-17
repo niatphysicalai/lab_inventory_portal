@@ -15,6 +15,7 @@ import {
   type OutstandingCampusRequestRow,
 } from '@/server/repositories/read/dashboard';
 import { monitoringService } from '@/server/services/overview/monitoring-service';
+import { countOpenProblems } from '@/server/services/overview/problem-resolution-service';
 import { nowOf, requirePermission, type ServiceDeps } from '@/server/services/shared/context';
 import { forbidden } from '@/server/services/shared/errors';
 
@@ -38,10 +39,14 @@ export function campusRequestProgress(r: OutstandingCampusRequestRow): string {
 }
 
 export const dashboardService = {
-  /** Counts for the sidebar badges. */
+  /** Counts for the sidebar badges (open problems only). */
   async navCounts(deps: ServiceDeps, ctx: AuthContext): Promise<NavCountsView> {
     requireCentralManager(ctx);
-    return dashboardCounts(deps.db);
+    const [counts, openProblems] = await Promise.all([
+      dashboardCounts(deps.db),
+      countOpenProblems(deps.db),
+    ]);
+    return { ...counts, problems: openProblems };
   },
 
   async dashboard(deps: ServiceDeps, ctx: AuthContext): Promise<DashboardView> {

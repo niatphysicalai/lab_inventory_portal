@@ -38,7 +38,7 @@ let env: ApiEnv;
 let cm: string;
 beforeEach(async () => {
   env = await setupApi();
-  cm = await env.signIn('cm@example.org');
+  cm = await env.signIn('0');
 }, 60_000);
 afterEach(async () => {
   await env.close();
@@ -123,13 +123,22 @@ describe('labs, staff and home', () => {
     expect(list.page.total).toBe(1);
   });
 
-  it('creates staff with a unique email and serves Home', async () => {
+  it('creates staff with a unique NIAT ID and email, and serves Home', async () => {
     expect(
       (
         await call(staff.POST, {
           method: 'POST',
           cookie: cm,
-          body: { name: 'A', email: 'LA.A@example.org', role: 'INSTRUCTOR' },
+          body: { name: 'A', niatId: 'n-la-a', role: 'INSTRUCTOR' },
+        })
+      ).status,
+    ).toBe(409);
+    expect(
+      (
+        await call(staff.POST, {
+          method: 'POST',
+          cookie: cm,
+          body: { name: 'A', niatId: 'N-NEW-A', email: 'LA.A@example.org', role: 'INSTRUCTOR' },
         })
       ).status,
     ).toBe(409);
@@ -139,7 +148,7 @@ describe('labs, staff and home', () => {
       body: { name: '', email: 'not-an-email', role: 'CENTRAL_MANAGER' },
     });
     expect(bad.status).toBe(422);
-    expect((await read(bad)).error.fieldErrors?.length).toBeGreaterThanOrEqual(3);
+    expect((await read(bad)).error.fieldErrors?.length).toBeGreaterThanOrEqual(4); // name, niatId, email, role
     const h = await read(await call(home.GET, { cookie: cm }));
     expect(h.data.pending.map((p: { kind: string }) => p.kind)).toEqual([
       'TRANSFER_REQUESTS_TO_DECIDE',
@@ -390,7 +399,7 @@ describe('shipments, hand-back and transfers', () => {
       state: 'IN_TRANSIT',
       toLab: { name: 'Lab A' },
     });
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     const r = await call(receive.POST, {
       method: 'POST',
       cookie: la,
@@ -466,7 +475,7 @@ describe('audits, checklist, day-end and photos', () => {
     expect(got.headers.get('content-type')).toBe('image/png');
     expect(new Uint8Array(await got.arrayBuffer())).toEqual(PNG);
     // A Lab Associate can't read a photo that isn't attached to their lab's records.
-    const la = await env.signIn('la.a@example.org');
+    const la = await env.signIn('N-LA-A');
     expect((await call(photo.GET, { cookie: la, params: { id: photoId } })).status).toBe(404);
     expect(env.photoStore.objects.size).toBe(1); // write-once objects, nothing for refused uploads
   });

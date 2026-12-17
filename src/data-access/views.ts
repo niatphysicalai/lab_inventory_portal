@@ -139,7 +139,8 @@ export interface ReceiveResult {
 export interface StaffDetailView {
   id: UUID;
   name: string;
-  email: string;
+  niatId: string;
+  email: string | null;
   role: 'LAB_ASSOCIATE' | 'INSTRUCTOR';
   status: 'ACTIVE' | 'DEACTIVATED';
   labs: NamedRef[];

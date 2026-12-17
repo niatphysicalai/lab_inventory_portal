@@ -251,6 +251,7 @@ function CurrentlyHeldCard({
   record: StudentBorrowingRecord;
   onReturnClick: (record: StudentBorrowingRecord) => void;
 }) {
+  const overdue = record.isOverdue;
   return (
     <Card className="p-4 sm:p-5">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
@@ -258,9 +259,15 @@ function CurrentlyHeldCard({
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-[15px] font-semibold text-brand-navy">{record.item.name}</h3>
             <StatusBadge status="WITH_STUDENT" />
+            {overdue ? <Badge tone="danger">Overdue</Badge> : null}
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
             <span className="tabular font-medium text-ink">{units(record.quantity)}</span>
+            {record.dueAt ? (
+              <span className={overdue ? 'font-medium text-danger-fg' : 'text-ink-2'}>
+                Due {formatDate(record.dueAt)}
+              </span>
+            ) : null}
             {record.item.serialOrTag ? (
               <span className="font-mono text-ink-2">Tag: {record.item.serialOrTag}</span>
             ) : null}

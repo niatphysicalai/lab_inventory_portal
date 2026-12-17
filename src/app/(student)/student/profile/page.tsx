@@ -1,29 +1,18 @@
 import { Building2, MapPin, User } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getStudentProfile } from '@/data-access/student/queries';
-import { LIFECYCLE_HELP } from '@/components/copy/labels';
-import { LabStatusBadge } from '@/components/domain/StatusBadge';
-import { Banner } from '@/components/ui/Banner';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 
 export const metadata: Metadata = { title: 'My profile' };
 
-/** Read-only Student profile showing SSO-managed identity details and assigned campus lab. */
+/** Read-only Student profile showing identity details and assigned campus lab. */
 export default async function StudentProfilePage() {
   const profile = await getStudentProfile();
 
   return (
     <div className="min-w-0 max-w-2xl">
-      <PageHeader
-        title="My profile"
-        description="Your student identity and campus assignment managed through NxtWave SSO."
-      />
-
-      <Banner tone="info" title="Managed through NxtWave SSO" className="mb-5">
-        Your profile details are synced from NxtWave SSO and cannot be edited in the Lab Portal. If
-        something looks incorrect, contact NxtWave student support or your campus coordinator.
-      </Banner>
+      <PageHeader title="My profile" description="Your profile details and assigned campus lab." />
 
       <section aria-labelledby="student-identity-heading" className="mb-5 min-w-0">
         <Card className="overflow-hidden">
@@ -49,13 +38,13 @@ export default async function StudentProfilePage() {
                 {profile.email ? (
                   <span className="text-ink">{profile.email}</span>
                 ) : (
-                  <span className="text-ink-3">Not provided by NxtWave SSO</span>
+                  <span className="text-ink-3">Not provided</span>
                 )}
               </dd>
             </div>
 
             <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-1 px-5 py-3.5 text-sm sm:grid-cols-[160px_1fr] sm:items-baseline">
-              <dt className="text-ink-2">Student ID</dt>
+              <dt className="text-ink-2">NIAT ID</dt>
               <dd className="min-w-0 break-all">
                 {profile.studentId ? (
                   <span className="font-mono text-[13px] text-ink">{profile.studentId}</span>
@@ -124,18 +113,6 @@ export default async function StudentProfilePage() {
                     className="mt-0.5 shrink-0 text-ink-3"
                   />
                   <span className="min-w-0 break-words">{profile.lab.location}</span>
-                </dd>
-              </div>
-
-              <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-1 px-5 py-3.5 text-sm sm:grid-cols-[160px_1fr] sm:items-center">
-                <dt className="text-ink-2">Status</dt>
-                <dd className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <LabStatusBadge lifecycle={profile.lab.lifecycle} />
-                  {profile.lab.lifecycle !== 'ACTIVE' ? (
-                    <span className="text-xs text-ink-3">
-                      {LIFECYCLE_HELP[profile.lab.lifecycle]}
-                    </span>
-                  ) : null}
                 </dd>
               </div>
             </dl>

@@ -50,9 +50,14 @@ export default async function PersonPage({ params }: { params: Promise<{ userId:
           </span>
         }
         description={
-          <span className="inline-flex min-w-0 items-center gap-1.5 text-ink-2">
-            <Mail aria-hidden size={14} strokeWidth={1.75} className="shrink-0 text-ink-3" />
-            <span className="truncate">{person.email}</span>
+          <span className="inline-flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-ink-2">
+            <span className="font-mono font-medium text-ink">{person.niatId}</span>
+            {person.email ? (
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <Mail aria-hidden size={14} strokeWidth={1.75} className="shrink-0 text-ink-3" />
+                <span className="truncate">{person.email}</span>
+              </span>
+            ) : null}
           </span>
         }
         actions={
@@ -63,6 +68,7 @@ export default async function PersonPage({ params }: { params: Promise<{ userId:
                 person={{
                   id: person.id,
                   name: person.name,
+                  niatId: person.niatId,
                   email: person.email,
                   role: person.role,
                   version: person.version,
@@ -70,7 +76,7 @@ export default async function PersonPage({ params }: { params: Promise<{ userId:
                 labs={labs.data}
               />
               <ResetPasswordButton
-                person={{ id: person.id, name: person.name, email: person.email }}
+                person={{ id: person.id, name: person.name, niatId: person.niatId }}
               />
               <DeactivatePersonButton
                 person={{
@@ -122,9 +128,14 @@ export default async function PersonPage({ params }: { params: Promise<{ userId:
             <dt className="text-xs font-medium text-ink-3">Role &amp; sign-in</dt>
             <dd className="mt-1.5 min-w-0">
               <p className="text-sm font-medium text-brand-navy">{displayRole(person.role)}</p>
-              <p title={person.email} className="mt-0.5 truncate text-xs text-ink-2">
-                {person.email}
+              <p title={person.niatId} className="mt-0.5 truncate font-mono text-xs text-ink-2">
+                NIAT ID: {person.niatId || '—'}
               </p>
+              {person.email ? (
+                <p title={person.email} className="mt-0.5 truncate text-xs text-ink-3">
+                  {person.email}
+                </p>
+              ) : null}
             </dd>
           </div>
 

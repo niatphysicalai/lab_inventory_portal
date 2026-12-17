@@ -29,6 +29,7 @@ export interface AddOneLabOption {
 export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
   const toast = useToast();
   const [v, setV] = useState({ name: '', quantity: '', cost: '', serial: '', destination: '' });
+  const [isConsumable, setIsConsumable] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirm, setConfirm] = useState(false);
   const [lastAdded, setLastAdded] = useState<{ id: string; name: string } | null>(null);
@@ -258,6 +259,21 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
           </Field>
         </div>
 
+        <label className="mb-3 flex cursor-pointer items-start gap-2.5 rounded-md border border-line bg-subtle/40 px-3.5 py-2.5 text-sm">
+          <input
+            type="checkbox"
+            checked={isConsumable}
+            onChange={(e) => setIsConsumable(e.target.checked)}
+            className="mt-0.5 size-4 shrink-0 cursor-pointer accent-accent"
+          />
+          <span>
+            <span className="block font-medium text-ink">Consumable item</span>
+            <span className="block text-xs text-ink-2">
+              For wires, tape, solder, resistors, or batteries that get used up during builds.
+            </span>
+          </span>
+        </label>
+
         <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
@@ -357,6 +373,7 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
             quantity,
             unitCostPaise: paise ?? 0,
             ...(v.serial.trim() ? { serialOrTag: v.serial.trim() } : {}),
+            ...(isConsumable ? { isConsumable: true } : {}),
             ...(v.destination ? { destinationLabId: v.destination } : {}),
           });
           if (r.ok) {
@@ -369,6 +386,7 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
               serial: '',
               destination: s.destination,
             }));
+            setIsConsumable(false);
             setErrors({});
             toast('Item added.');
           } else if (r.error.fieldErrors?.length) {

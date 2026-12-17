@@ -71,7 +71,7 @@ export const requireStudent = cache(async (): Promise<StudentContext> => {
     profile: {
       name: row.name,
       email: row.email,
-      studentId: row.studentId,
+      studentId: row.niatId ?? row.studentId,
       collegeId: row.collegeId,
       collegeName: row.collegeName,
     },

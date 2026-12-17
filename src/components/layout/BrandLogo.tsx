@@ -40,7 +40,7 @@ export function BrandLogo({
         alt="NxtWave"
         width={355}
         height={179}
-        className="h-7 w-auto shrink-0 object-contain"
+        className={cn('w-auto shrink-0 object-contain', subtitle ? 'h-7' : 'h-8')}
       />
       {subtitle ? (
         <span className="min-w-0 border-l border-line pl-2.5">

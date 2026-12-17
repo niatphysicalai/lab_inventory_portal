@@ -2,9 +2,15 @@ import { ArrowRight, RotateCcw, TriangleAlert } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PROBLEM_SOURCES, ProblemListQuery, type ProblemSource } from '@/contracts';
-import { getDataSource } from '@/data-access/server';
+import { getDataSource, requireCentralManagerContext } from '@/data-access/server';
+import { getHttpRuntime } from '@/server/http/runtime';
+import {
+  listProblemsWithResolution,
+  type ResolutionKind,
+} from '@/server/services/overview/problem-resolution-service';
 import { formatCount, formatDateTime } from '@/client/format';
-import { parseQuery, type RawSearchParams } from '@/client/search-params';
+import { first, parseQuery, type RawSearchParams } from '@/client/search-params';
+import { ResolveProblemButton } from '@/app/(cm)/cm/problems/_components/ResolveProblemButton';
 import { PROBLEM_SOURCE_LABEL } from '@/components/copy/labels';
 import { Badge, type Tone } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
@@ -12,40 +18,88 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { FilterSelect, Toolbar } from '@/components/ui/ListToolbar';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
-import { Table, Td, Th, Tr } from '@/components/ui/Table';
+import { Sub, Table, Td, Th, Tr } from '@/components/ui/Table';
+import { Tabs } from '@/components/ui/Tabs';
 
 export const metadata: Metadata = { title: 'Problems' };
 
-/** Semantic visual encoding per problem source: shape marker + tone + PRD text (never color alone). */
 const PROBLEM_BADGE: Record<ProblemSource, { tone: Tone; marker: string }> = {
   AUDIT_MISSING: { tone: 'danger', marker: '▲' },
   RETURN_MISSING_OR_DAMAGED: { tone: 'danger', marker: '●' },
   FLAGGED_ON_RECEIPT: { tone: 'warning', marker: '●' },
 };
 
-/**
- * S-09 Problems (FR-22): a read-only list. The portal shows the problem and the Central Manager decides what
- * to do; there is deliberately no resolve, assign or close action (Q-02, Q-31).
- */
+const RESOLUTION_BADGE: Record<ResolutionKind, { label: string; tone: Tone }> = {
+  REPAIRED: { label: 'Repaired', tone: 'success' },
+  WRITTEN_OFF: { label: 'Written off', tone: 'neutral' },
+  DISMISSED: { label: 'Dismissed', tone: 'info' },
+};
+
+/** S-09 Problems: Open and Resolved equipment reports with resolution actions. */
 export default async function ProblemsPage({
   searchParams,
 }: {
   searchParams: Promise<RawSearchParams>;
 }) {
   const sp = await searchParams;
+  const tab = first(sp.tab) === 'resolved' ? 'RESOLVED' : 'OPEN';
   const query = parseQuery(ProblemListQuery, sp);
   const data = getDataSource();
-  const [problems, labs] = await Promise.all([data.listProblems(query), data.listLabOptions()]);
+  const [{}, runtime, labs] = await Promise.all([
+    requireCentralManagerContext(),
+    getHttpRuntime(),
+    data.listLabOptions(),
+  ]);
+
+  const result = await listProblemsWithResolution(runtime.deps.db, {
+    tab,
+    labId: query.labId,
+    source: query.source,
+    page: query.page,
+    pageSize: query.pageSize,
+  });
+
   const filtered = Boolean(query.labId || query.source);
+  const resetHref = tab === 'RESOLVED' ? '/cm/problems?tab=resolved' : '/cm/problems';
 
   return (
     <div className="min-w-0">
       <PageHeader
         title="Problems"
-        description="Equipment reported missing, damaged, or flagged on receipt. Open item history to review notes and photographic evidence."
+        description="Equipment reported missing, damaged, or flagged on receipt. Review evidence and resolve items once handled."
       />
+
+      <Tabs
+        label="Problem status"
+        current={tab}
+        tabs={[
+          {
+            key: 'OPEN',
+            href: '/cm/problems',
+            label: (
+              <>
+                <span>Open</span>
+                <span className="tabular text-xs text-ink-3">{formatCount(result.openCount)}</span>
+              </>
+            ),
+          },
+          {
+            key: 'RESOLVED',
+            href: '/cm/problems?tab=resolved',
+            label: (
+              <>
+                <span>Resolved</span>
+                <span className="tabular text-xs text-ink-3">
+                  {formatCount(result.resolvedCount)}
+                </span>
+              </>
+            ),
+          },
+        ]}
+      />
+
       <Toolbar
-        count={`${formatCount(problems.page.total)} ${problems.page.total === 1 ? 'problem' : 'problems'}`}
+        count={`${formatCount(result.total)} ${result.total === 1 ? 'problem' : 'problems'}`}
       >
         <FilterSelect
           label="Source"
@@ -61,7 +115,7 @@ export default async function ProblemsPage({
         />
         {filtered ? (
           <Link
-            href="/cm/problems"
+            href={resetHref}
             className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy"
           >
             <RotateCcw aria-hidden size={13} strokeWidth={1.75} />
@@ -69,7 +123,8 @@ export default async function ProblemsPage({
           </Link>
         ) : null}
       </Toolbar>
-      {problems.data.length ? (
+
+      {result.rows.length ? (
         <Table caption={`Problems${filtered ? ', filtered' : ''}`}>
           <thead>
             <tr>
@@ -78,20 +133,18 @@ export default async function ProblemsPage({
               <Th>Equipment</Th>
               <Th align="right">Qty</Th>
               <Th>Campus</Th>
-              <Th>Reported by</Th>
-              <Th>Note</Th>
-              <Th align="right">
-                <span className="sr-only">History</span>
-              </Th>
+              <Th>{tab === 'RESOLVED' ? 'Resolution' : 'Note'}</Th>
+              <Th align="right">Actions</Th>
             </tr>
           </thead>
           <tbody>
-            {problems.data.map((p) => {
+            {result.rows.map((p) => {
               const badge = PROBLEM_BADGE[p.source];
               return (
                 <Tr key={p.id}>
                   <Td className="tabular whitespace-nowrap text-ink-2">
                     {formatDateTime(p.reportedAt)}
+                    <Sub>{p.reportedBy.name}</Sub>
                   </Td>
                   <Td className="whitespace-nowrap">
                     <Badge tone={badge.tone} marker={badge.marker}>
@@ -110,22 +163,38 @@ export default async function ProblemsPage({
                     {formatCount(p.quantity)}
                   </Td>
                   <Td className="whitespace-nowrap text-ink">{p.lab?.name ?? 'Central Store'}</Td>
-                  <Td className="whitespace-nowrap text-ink-2">{p.reportedBy.name}</Td>
-                  <Td className="max-w-[240px] text-ink-2">
-                    {p.note ? (
+                  <Td className="max-w-[260px] text-ink-2">
+                    {tab === 'RESOLVED' && p.resolution ? (
+                      <div className="space-y-1">
+                        <Badge tone={RESOLUTION_BADGE[p.resolution.kind].tone}>
+                          {RESOLUTION_BADGE[p.resolution.kind].label}
+                        </Badge>
+                        <p className="text-xs break-words text-ink-2">{p.resolution.note}</p>
+                        <Sub>
+                          {p.resolution.resolvedBy.name} · {formatDateTime(p.resolution.resolvedAt)}
+                        </Sub>
+                      </div>
+                    ) : p.note ? (
                       <span className="break-words">{p.note}</span>
                     ) : (
                       <span className="text-ink-3">—</span>
                     )}
                   </Td>
                   <Td align="right" className="whitespace-nowrap">
-                    <Link
-                      href={p.itemHistoryHref}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent transition-colors duration-150 hover:bg-accent-subtle hover:text-accent-hover"
-                    >
-                      History
-                      <ArrowRight aria-hidden size={13} strokeWidth={1.75} />
-                    </Link>
+                    <div className="inline-flex items-center justify-end gap-2">
+                      {tab === 'OPEN' ? (
+                        <ResolveProblemButton
+                          problem={{ id: p.id, itemName: p.item.name, quantity: p.quantity }}
+                        />
+                      ) : null}
+                      <Link
+                        href={p.itemHistoryHref}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent transition-colors duration-150 hover:bg-accent-subtle hover:text-accent-hover"
+                      >
+                        History
+                        <ArrowRight aria-hidden size={13} strokeWidth={1.75} />
+                      </Link>
+                    </div>
                   </Td>
                 </Tr>
               );
@@ -135,10 +204,16 @@ export default async function ProblemsPage({
       ) : (
         <EmptyState
           icon={TriangleAlert}
-          title={filtered ? 'No problems match these filters' : 'No problems reported'}
+          title={
+            filtered
+              ? 'No problems match these filters'
+              : tab === 'OPEN'
+                ? 'No open problems'
+                : 'No resolved problems yet'
+          }
           action={
             filtered ? (
-              <LinkButton href="/cm/problems" variant="secondary" size="sm" icon={RotateCcw}>
+              <LinkButton href={resetHref} variant="secondary" size="sm" icon={RotateCcw}>
                 Reset filters
               </LinkButton>
             ) : undefined
@@ -146,10 +221,21 @@ export default async function ProblemsPage({
         >
           {filtered
             ? 'Choose another problem source or campus, or reset your filters.'
-            : 'Flagged, missing, and damaged equipment will appear here.'}
+            : tab === 'OPEN'
+              ? 'All reported equipment issues have been handled.'
+              : 'Resolved problems will appear here with their resolution notes.'}
         </EmptyState>
       )}
-      <Pagination page={problems.page} path="/cm/problems" params={sp} />
+      <Pagination
+        page={{
+          page: query.page,
+          pageSize: query.pageSize,
+          total: result.total,
+          totalPages: Math.max(1, Math.ceil(result.total / query.pageSize)),
+        }}
+        path="/cm/problems"
+        params={tab === 'RESOLVED' ? { ...sp, tab: 'resolved' } : sp}
+      />
     </div>
   );
 }

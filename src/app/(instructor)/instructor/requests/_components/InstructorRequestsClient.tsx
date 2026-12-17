@@ -62,7 +62,7 @@ export function InstructorRequestsClient({
         <SearchField
           key={`q-${currentQuery ?? ''}`}
           label="Search requests"
-          placeholder="Search student, equipment or reason"
+          placeholder="Search student or equipment"
           param="q"
         />
         {assignedLabs.length > 1 ? (
@@ -80,13 +80,12 @@ export function InstructorRequestsClient({
           <thead>
             <tr>
               <Th>Student</Th>
-              <Th>Campus</Th>
               <Th>Equipment</Th>
-              <Th align="right">Qty</Th>
+              <Th>Qty</Th>
               <Th className="hidden lg:table-cell">Reason</Th>
               <Th className="hidden md:table-cell">Requested</Th>
               {currentStatus !== 'WAITING' ? <Th>Status</Th> : null}
-              <Th align="right">Actions</Th>
+              <Th align="right">Action</Th>
             </tr>
           </thead>
           <tbody>
@@ -102,10 +101,14 @@ export function InstructorRequestsClient({
                     >
                       {r.student.name}
                     </Link>
-                    {r.student.studentNumber ? <Sub mono>{r.student.studentNumber}</Sub> : null}
+                    <Sub>
+                      {r.student.studentNumber ? (
+                        <span className="font-mono">{r.student.studentNumber}</span>
+                      ) : null}
+                      {r.student.studentNumber ? ' · ' : ''}
+                      <span>{r.lab.name}</span>
+                    </Sub>
                   </Td>
-
-                  <Td className="whitespace-nowrap text-ink-2">{r.lab.name}</Td>
 
                   <Td>
                     <Link
@@ -117,7 +120,7 @@ export function InstructorRequestsClient({
                     {r.item.serialOrTag ? <Sub mono>{r.item.serialOrTag}</Sub> : null}
                   </Td>
 
-                  <Td align="right" className="whitespace-nowrap">
+                  <Td className="whitespace-nowrap">
                     <span className="tabular font-medium text-ink">{formatCount(r.quantity)}</span>
                     {isWaiting ? (
                       <Sub>
@@ -128,7 +131,7 @@ export function InstructorRequestsClient({
                               : 'tabular text-ink-3'
                           }
                         >
-                          {formatCount(r.availableInLab)} In lab
+                          {formatCount(r.availableInLab)} in lab
                         </span>
                       </Sub>
                     ) : null}
@@ -156,37 +159,26 @@ export function InstructorRequestsClient({
                   ) : null}
 
                   <Td align="right" className="whitespace-nowrap">
-                    <div className="inline-flex items-center justify-end gap-1.5">
-                      {isWaiting ? (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="primary"
-                            icon={ClipboardCheck}
-                            onClick={() => setReviewing(r)}
-                            aria-label={`Review request from ${r.student.name} for ${r.item.name}`}
-                          >
-                            Review
-                          </Button>
-                          <LinkButton
-                            size="sm"
-                            variant="secondary"
-                            href={`/instructor/requests/${r.id}`}
-                          >
-                            Details
-                          </LinkButton>
-                        </>
-                      ) : (
-                        <LinkButton
-                          size="sm"
-                          variant="secondary"
-                          icon={ArrowRight}
-                          href={`/instructor/requests/${r.id}`}
-                        >
-                          View
-                        </LinkButton>
-                      )}
-                    </div>
+                    {isWaiting ? (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        icon={ClipboardCheck}
+                        onClick={() => setReviewing(r)}
+                        aria-label={`Review request from ${r.student.name} for ${r.item.name}`}
+                      >
+                        Review
+                      </Button>
+                    ) : (
+                      <LinkButton
+                        size="sm"
+                        variant="secondary"
+                        icon={ArrowRight}
+                        href={`/instructor/requests/${r.id}`}
+                      >
+                        View
+                      </LinkButton>
+                    )}
                   </Td>
                 </Tr>
               );

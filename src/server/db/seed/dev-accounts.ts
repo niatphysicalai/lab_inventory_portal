@@ -36,10 +36,10 @@ export function assertDevelopment(env: NodeJS.ProcessEnv = process.env): void {
  */
 export async function createDevCentralManager(
   db: DbExecutor,
-  input: { email: string; name: string; password: string },
+  input: { niatId?: string; email?: string | null; name: string; password: string },
 ) {
   assertDevelopment();
-  if (input.password.length < 8) throw new Error('Use a password of at least 8 characters.');
+  if (input.password.length < 4) throw new Error('Use a password of at least 4 characters.');
   return db.transaction(async (tx) => {
     if ((await usersRepository.countActiveCentralManagers(tx)) > 0) {
       throw new Error(
@@ -49,7 +49,8 @@ export async function createDevCentralManager(
     return usersRepository.insertStaff(tx, {
       role: 'CENTRAL_MANAGER',
       name: input.name,
-      email: input.email,
+      niatId: input.niatId?.trim() || '0',
+      email: input.email ?? null,
       passwordHash: await hashPassword(input.password),
       mustChangePassword: false,
     });

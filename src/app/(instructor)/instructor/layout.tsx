@@ -1,17 +1,11 @@
-import { Building2 } from 'lucide-react';
 import { requireInstructor } from '@/data-access/instructor-server';
 import { getInstructorNavCounts } from '@/data-access/instructor/queries';
 import { InstructorSidebar } from '@/components/instructor/InstructorSidebar';
+import { ChangePasswordButton } from '@/components/layout/ChangePasswordButton';
 import { SignOutButton } from '@/components/layout/SignOutButton';
 import { ToastProvider } from '@/components/ui/Toast';
 
 export const dynamic = 'force-dynamic';
-
-function formatAssignedCampuses(assignedLabs: { name: string }[]): string {
-  if (assignedLabs.length === 1) return assignedLabs[0]!.name;
-  if (assignedLabs.length <= 3) return assignedLabs.map((l) => l.name).join(' · ');
-  return `${assignedLabs.length} assigned campuses`;
-}
 
 /**
  * Instructor shell. Every /instructor page is guarded here and every service call re-checks role
@@ -20,8 +14,6 @@ function formatAssignedCampuses(assignedLabs: { name: string }[]): string {
 export default async function InstructorLayout({ children }: { children: React.ReactNode }) {
   const { user, assignedLabs } = await requireInstructor();
   const counts = await getInstructorNavCounts();
-  const campusSummary = formatAssignedCampuses(assignedLabs);
-  const fullCampusList = assignedLabs.map((l) => l.name).join(', ');
 
   return (
     <ToastProvider>
@@ -39,23 +31,9 @@ export default async function InstructorLayout({ children }: { children: React.R
             user={user}
           />
           <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-            <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-4 border-b border-line bg-surface/95 px-4 backdrop-blur-[2px] sm:px-6">
-              <div
-                className="flex min-w-0 items-center gap-2 text-sm font-medium text-ink"
-                title={fullCampusList}
-              >
-                <Building2
-                  aria-hidden="true"
-                  size={16}
-                  strokeWidth={1.75}
-                  className="shrink-0 text-ink-3"
-                />
-                <span className="truncate tabular">{campusSummary}</span>
-              </div>
-              <div className="ml-auto flex shrink-0 items-center gap-3 text-sm text-ink-2">
-                <span className="hidden truncate sm:inline">{user.name}</span>
-                <SignOutButton />
-              </div>
+            <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-end gap-2 border-b border-line bg-surface/95 px-4 backdrop-blur-[2px] sm:px-6">
+              <ChangePasswordButton />
+              <SignOutButton />
             </header>
             <main
               id="main"
