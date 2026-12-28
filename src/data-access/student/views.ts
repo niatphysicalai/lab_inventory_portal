@@ -30,6 +30,7 @@ export interface StudentCatalogItem {
   name: string;
   serialized: boolean;
   serialOrTag: string | null;
+  imageUrl?: string | null;
   availableQuantity: number;
   /** Descriptive extra columns already present on the item (e.g. Category). */
   extra: Record<string, string>;

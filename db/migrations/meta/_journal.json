@@ -57,6 +57,13 @@
       "when": 1797533280620,
       "tag": "0007_ops_improvements",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798447689987,
+      "tag": "0008_item_images",
+      "breakpoints": true
     }
   ]
 }

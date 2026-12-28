@@ -57,6 +57,7 @@ export const itemEntity = (i: ItemRow): Item => ({
   name: i.name,
   unitCostPaise: i.unitCostPaise,
   serialOrTag: i.serialOrTag,
+  imageUrl: i.imageUrl ?? null,
   extra: (i.extra ?? {}) as Record<string, string>,
   totalQuantity: i.totalQuantity,
   createdById: i.createdById,

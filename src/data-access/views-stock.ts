@@ -52,6 +52,7 @@ export interface StockGroupView {
   name: string;
   unitCostPaise: number;
   serialized: boolean;
+  imageUrl?: string | null;
   /** Quantity-tracked products link to their one item; serialized units link per allocation. */
   itemId: UUID | null;
   totalQuantity: number;

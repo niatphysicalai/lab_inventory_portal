@@ -85,6 +85,7 @@ export function buildLabStockGroups(
         name: first.name,
         unitCostPaise: first.unitCostPaise,
         serialized,
+        imageUrl: first.imageUrl ?? null,
         itemId: serialized ? null : first.itemId,
         totalQuantity: all.reduce((n, r) => n + r.quantity, 0),
         availableQuantity: all
@@ -137,6 +138,7 @@ export const labStockService = {
         id: item.id,
         name: item.name,
         serialOrTag: item.serialOrTag,
+        imageUrl: item.imageUrl ?? null,
         unitCostPaise: item.unitCostPaise,
         createdAt: isoRequired(item.createdAt),
         extra: (item.extra ?? {}) as Record<string, string>,

@@ -42,6 +42,7 @@ export interface LabStockGroupView {
   name: string;
   unitCostPaise: number;
   serialized: boolean;
+  imageUrl?: string | null;
   /** Quantity-tracked products link to their one item; serialized units link per allocation. */
   itemId: UUID | null;
   totalQuantity: number;
@@ -63,6 +64,7 @@ export interface LabItemView {
     id: UUID;
     name: string;
     serialOrTag: string | null;
+    imageUrl?: string | null;
     unitCostPaise: number;
     createdAt: string;
     extra: Record<string, string>;

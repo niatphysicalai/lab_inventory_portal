@@ -9,6 +9,7 @@ import type {
   StockPlaceView,
 } from '@/data-access/views-stock';
 import { formatCount, formatMoney } from '@/client/format';
+import { ItemThumbnail } from '@/components/domain/ItemThumbnail';
 import { Responsible } from '@/components/domain/Responsible';
 import { StatusBadge } from '@/components/domain/StatusBadge';
 import { LinkButton } from '@/components/ui/Button';
@@ -205,6 +206,7 @@ export function StockGroupsTable({
                         <ChevronRight aria-hidden size={15} strokeWidth={1.75} />
                       )}
                     </span>
+                    <ItemThumbnail src={g.imageUrl} alt={g.name} size="sm" />
                     <span className="font-semibold text-brand-navy transition-colors duration-150 group-hover/toggle:text-accent">
                       {g.name}
                       <span className="sr-only">

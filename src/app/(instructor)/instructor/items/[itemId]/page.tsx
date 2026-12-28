@@ -7,6 +7,7 @@ import { getInstructorItemDetail } from '@/data-access/instructor/queries';
 import { formatCount, formatDate, units } from '@/client/format';
 import { first, type RawSearchParams } from '@/client/search-params';
 import { HistoryTimeline } from '@/components/domain/HistoryTimeline';
+import { ItemThumbnail } from '@/components/domain/ItemThumbnail';
 import { Responsible } from '@/components/domain/Responsible';
 import { StatusBadge } from '@/components/domain/StatusBadge';
 import { Card } from '@/components/ui/Card';
@@ -68,6 +69,12 @@ export default async function InstructorItemDetailPage({
           )
         }
       />
+
+      {item.imageUrl ? (
+        <div className="mb-5 max-w-xs">
+          <ItemThumbnail src={item.imageUrl} alt={item.name} size="lg" />
+        </div>
+      ) : null}
 
       <div
         aria-label="Availability summary"

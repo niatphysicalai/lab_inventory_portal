@@ -37,6 +37,7 @@ export const items = pgTable(
     name: text('name').notNull(),
     unitCostPaise: bigint('unit_cost_paise', { mode: 'number' }).notNull(),
     serialOrTag: text('serial_or_tag'),
+    imageUrl: text('image_url'),
     isConsumable: boolean('is_consumable').notNull().default(false),
     extra: jsonb('extra').$type<Record<string, string>>().notNull().default({}),
     totalQuantity: integer('total_quantity').notNull(),

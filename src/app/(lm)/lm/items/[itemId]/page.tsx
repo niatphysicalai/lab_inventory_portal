@@ -5,6 +5,7 @@ import { getLabItem, listLabItemHistory } from '@/data-access/lm/stock';
 import { formatCount, formatDate, formatMoney, units } from '@/client/format';
 import { first, parseQuery, type RawSearchParams } from '@/client/search-params';
 import { HistoryTimeline } from '@/components/domain/HistoryTimeline';
+import { ItemThumbnail } from '@/components/domain/ItemThumbnail';
 import { Responsible } from '@/components/domain/Responsible';
 import { StatusBadge } from '@/components/domain/StatusBadge';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -63,6 +64,11 @@ export default async function LabManagerItemPage({
           <h2 id="details" className="mb-2 text-lg font-semibold">
             Details
           </h2>
+          {item.imageUrl ? (
+            <div className="mb-3">
+              <ItemThumbnail src={item.imageUrl} alt={item.name} size="lg" />
+            </div>
+          ) : null}
           <dl className="grid grid-cols-[128px_1fr] gap-x-4 gap-y-2 rounded-md border border-line bg-surface p-4 text-sm">
             <dt className="text-ink-2">Unit cost</dt>
             <dd className="tabular">

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Fragment, useState } from 'react';
 import type { LabStockAllocationView, LabStockGroupView } from '@/data-access/lm/stock-views';
 import { formatCount, formatMoney } from '@/client/format';
+import { ItemThumbnail } from '@/components/domain/ItemThumbnail';
 import { Responsible } from '@/components/domain/Responsible';
 import { StatusBadge } from '@/components/domain/StatusBadge';
 import { Sub, Table, Td, Th, Tr } from '@/components/ui/Table';
@@ -131,6 +132,7 @@ export function LabStockTable({
                     ) : (
                       <ChevronRight aria-hidden size={16} strokeWidth={1.5} className="mt-0.5" />
                     )}
+                    <ItemThumbnail src={g.imageUrl} alt={g.name} size="sm" />
                     <span>
                       {g.name}
                       <span className="sr-only">

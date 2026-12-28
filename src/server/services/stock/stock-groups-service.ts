@@ -83,6 +83,7 @@ export function buildStockGroups(
         name: first.name,
         unitCostPaise: first.unitCostPaise,
         serialized,
+        imageUrl: first.imageUrl ?? null,
         itemId: serialized ? null : first.itemId,
         totalQuantity: all.reduce((n, r) => n + r.quantity, 0),
         availableQuantity: all

@@ -86,6 +86,7 @@ export interface InstructorStockGroupView {
   key: string;
   name: string;
   serialized: boolean;
+  imageUrl?: string | null;
   itemId: UUID | null;
   totalQuantity: number;
   availableQuantity: number;
@@ -107,6 +108,7 @@ export interface InstructorItemDetailView {
     id: UUID;
     name: string;
     serialOrTag: string | null;
+    imageUrl?: string | null;
     unitCostPaise: number;
     createdAt: string;
     extra: Record<string, string>;

@@ -263,6 +263,7 @@ export interface StockGroupAllocationRecord {
   name: string;
   unitCostPaise: number;
   serialOrTag: string | null;
+  imageUrl?: string | null;
   quantity: number;
   status: InventoryStatus;
   lab: { id: string; name: string } | null;
@@ -346,6 +347,7 @@ async function selectGroupRecords(
       name: items.name,
       unitCostPaise: items.unitCostPaise,
       serialOrTag: items.serialOrTag,
+      imageUrl: items.imageUrl,
       quantity: allocations.quantity,
       status: allocations.status,
       labId: lab.id,
@@ -376,6 +378,7 @@ async function selectGroupRecords(
     name: r.name,
     unitCostPaise: r.unitCostPaise,
     serialOrTag: r.serialOrTag,
+    imageUrl: r.imageUrl ?? null,
     quantity: r.quantity,
     status: r.status,
     lab: r.labId ? { id: r.labId, name: r.labName! } : null,

@@ -8,6 +8,7 @@ import { formatCount, formatDate, formatMoney, units } from '@/client/format';
 import { first, parseQuery, type RawSearchParams } from '@/client/search-params';
 import { CorrectItemDrawer } from '@/app/(cm)/cm/items/[itemId]/CorrectItemDrawer';
 import { HistoryTimeline } from '@/components/domain/HistoryTimeline';
+import { ItemThumbnail } from '@/components/domain/ItemThumbnail';
 import { Responsible } from '@/components/domain/Responsible';
 import { StatusBadge } from '@/components/domain/StatusBadge';
 import { LinkButton } from '@/components/ui/Button';
@@ -80,6 +81,12 @@ export default async function ItemPage({
           />
         }
       />
+
+      {item.imageUrl ? (
+        <div className="mb-5 max-w-xs">
+          <ItemThumbnail src={item.imageUrl} alt={item.name} size="lg" />
+        </div>
+      ) : null}
 
       <div
         aria-label="Item summary"

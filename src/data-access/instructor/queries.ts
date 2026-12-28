@@ -287,6 +287,7 @@ export async function listInstructorStock(filter: {
       itemName: items.name,
       unitCostPaise: items.unitCostPaise,
       serialOrTag: items.serialOrTag,
+      imageUrl: items.imageUrl,
       quantity: allocations.quantity,
       status: allocations.status,
       labId: allocations.labId,
@@ -326,6 +327,7 @@ export async function listInstructorStock(filter: {
     {
       name: string;
       serialized: boolean;
+      imageUrl: string | null;
       itemId: UUID | null;
       all: InstructorStockAllocationView[];
       matching: InstructorStockAllocationView[];
@@ -381,6 +383,7 @@ export async function listInstructorStock(filter: {
       entry = {
         name: r.itemName,
         serialized,
+        imageUrl: r.imageUrl ?? null,
         itemId: serialized ? null : r.itemId,
         all: [],
         matching: [],
@@ -406,6 +409,7 @@ export async function listInstructorStock(filter: {
       key,
       name: entry.name,
       serialized: entry.serialized,
+      imageUrl: entry.imageUrl,
       itemId: entry.itemId,
       totalQuantity: entry.all.reduce((s, a) => s + a.quantity, 0),
       availableQuantity: entry.all
@@ -525,6 +529,7 @@ export async function getInstructorItemDetail(
       id: item.id,
       name: item.name,
       serialOrTag: item.serialOrTag,
+      imageUrl: item.imageUrl ?? null,
       unitCostPaise: item.unitCostPaise,
       createdAt: isoRequired(item.createdAt),
       extra: (item.extra ?? {}) as Record<string, string>,

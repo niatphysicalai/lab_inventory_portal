@@ -70,6 +70,8 @@ export interface Item {
   unitCostPaise: number;
   /** Unique when present (Q-24). */
   serialOrTag: string | null;
+  /** Optional product thumbnail path/URL (e.g. /component-images/...). */
+  imageUrl?: string | null;
   /** Optional spreadsheet columns. */
   extra: Record<string, string>;
   /** Equals the sum of this item's allocation quantities. */

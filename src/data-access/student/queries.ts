@@ -120,6 +120,7 @@ async function fetchAvailableCatalog(
       itemId: items.id,
       name: items.name,
       serialOrTag: items.serialOrTag,
+      imageUrl: items.imageUrl,
       extra: items.extra,
       quantity: allocations.quantity,
     })
@@ -139,6 +140,7 @@ async function fetchAvailableCatalog(
         name: r.name,
         serialized: r.serialOrTag !== null,
         serialOrTag: r.serialOrTag,
+        imageUrl: r.imageUrl ?? null,
         availableQuantity: r.quantity,
         extra: (r.extra ?? {}) as Record<string, string>,
       });

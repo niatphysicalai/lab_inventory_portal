@@ -8,6 +8,7 @@ import type {
   InstructorStockGroupView,
 } from '@/data-access/instructor/views';
 import { formatCount } from '@/client/format';
+import { ItemThumbnail } from '@/components/domain/ItemThumbnail';
 import { Responsible } from '@/components/domain/Responsible';
 import { StatusBadge } from '@/components/domain/StatusBadge';
 import { cn } from '@/components/ui/cn';
@@ -207,24 +208,29 @@ export function InstructorStockTable({
                   className={cn('min-w-[230px]', expanded && isLastGroup && 'border-b border-line')}
                 >
                   <div className="min-w-0">
-                    {group.itemId ? (
-                      <Link
-                        href={`/instructor/items/${group.itemId}`}
-                        className="cursor-pointer font-semibold text-brand-navy transition-colors duration-150 hover:text-accent hover:underline"
-                      >
-                        {group.name}
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        aria-expanded={expanded}
-                        aria-controls={expanded ? panelId : undefined}
-                        onClick={() => toggle(group.key)}
-                        className="cursor-pointer text-left font-semibold text-brand-navy transition-colors duration-150 hover:text-accent"
-                      >
-                        {group.name}
-                      </button>
-                    )}
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <ItemThumbnail src={group.imageUrl} alt={group.name} size="sm" />
+                      <div className="min-w-0">
+                        {group.itemId ? (
+                          <Link
+                            href={`/instructor/items/${group.itemId}`}
+                            className="cursor-pointer font-semibold text-brand-navy transition-colors duration-150 hover:text-accent hover:underline"
+                          >
+                            {group.name}
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            aria-expanded={expanded}
+                            aria-controls={expanded ? panelId : undefined}
+                            onClick={() => toggle(group.key)}
+                            className="cursor-pointer text-left font-semibold text-brand-navy transition-colors duration-150 hover:text-accent"
+                          >
+                            {group.name}
+                          </button>
+                        )}
+                      </div>
+                    </div>
                     <Sub>
                       {group.serialized ? (
                         <span className="inline-flex flex-wrap items-center gap-1.5">

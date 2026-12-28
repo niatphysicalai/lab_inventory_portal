@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { formatCount } from '@/client/format';
 import { first, type RawSearchParams } from '@/client/search-params';
 import { displayRole } from '@/components/copy/labels';
+import { ItemThumbnail } from '@/components/domain/ItemThumbnail';
 import { Badge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -33,6 +34,7 @@ function CatalogCard({ item }: { item: StudentCatalogItem }) {
   return (
     <Card className="flex h-full flex-col justify-between gap-4 p-4 transition-colors duration-150 hover:border-line-strong">
       <div className="min-w-0 space-y-2">
+        <ItemThumbnail src={item.imageUrl} alt={item.name} size="lg" />
         <h2 className="text-[15px] leading-snug font-semibold break-words text-ink">{item.name}</h2>
 
         {item.serialized && item.serialOrTag ? (
