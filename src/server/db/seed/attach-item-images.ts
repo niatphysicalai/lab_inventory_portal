@@ -134,7 +134,7 @@ async function main(): Promise<void> {
   try {
     const db = drizzle(pool);
     const rows = await db
-      .select({ id: items.id, name: items.name, imageUrl: items.imageUrl })
+      .select({ id: items.id, name: items.name, imageUrl: items.imageUrl, version: items.version })
       .from(items);
 
     let updated = 0;
@@ -152,7 +152,10 @@ async function main(): Promise<void> {
         continue;
       }
       if (!dryRun) {
-        await db.update(items).set({ imageUrl: match.imageUrl }).where(eq(items.id, row.id));
+        await db
+          .update(items)
+          .set({ imageUrl: match.imageUrl, version: row.version + 1 })
+          .where(eq(items.id, row.id));
       }
       updated++;
     }
