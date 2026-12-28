@@ -4,6 +4,7 @@ import {
   Boxes,
   FilePlus2,
   House,
+  MessageSquareWarning,
   PackageCheck,
   PanelLeftClose,
   PanelLeftOpen,
@@ -86,6 +87,7 @@ export function StudentSidebar({ awaitingAcceptance, labName, user }: StudentSid
       tone: 'warning',
       countLabel: 'to accept',
     },
+    { href: '/student/issues', label: 'Report issue', icon: MessageSquareWarning },
     { href: '/student/profile', label: 'My profile', icon: User },
   ];
 

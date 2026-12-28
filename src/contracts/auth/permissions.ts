@@ -61,6 +61,8 @@ export const PERMISSIONS = [
   'home.read',
   'problems.read',
   'studentLog.read',
+  'studentIssue.createOwn',
+  'studentIssue.review',
   'photo.upload',
   'photo.read',
 ] as const;
@@ -101,6 +103,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'home.read',
     'problems.read',
     'studentLog.read',
+    'studentIssue.review',
     'photo.upload',
     'photo.read',
   ],
@@ -145,6 +148,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'return.start',
     'home.read',
     'studentLog.read',
+    'studentIssue.createOwn',
     'photo.read',
   ],
 };

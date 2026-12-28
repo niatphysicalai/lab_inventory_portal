@@ -74,6 +74,37 @@ export const problemResolutions = pgTable(
   ],
 );
 
+/** Student issue escalations sent directly to the Central Manager (Lab Manager, Instructor, Lab Facilities). */
+export const studentIssues = pgTable(
+  'student_issues',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    studentId: uuid('student_id')
+      .notNull()
+      .references(() => users.id),
+    labId: uuid('lab_id').references(() => labs.id),
+    category: text('category').notNull(),
+    subject: text('subject').notNull(),
+    description: text('description').notNull(),
+    status: text('status').notNull().default('OPEN'),
+    createdAt: ts('created_at').notNull().defaultNow(),
+    verifiedById: uuid('verified_by_id').references(() => users.id),
+    verifiedAt: ts('verified_at'),
+    verificationNote: text('verification_note'),
+  },
+  (t) => [
+    index('student_issues_student_idx').on(t.studentId, t.createdAt),
+    index('student_issues_status_idx').on(t.status, t.createdAt),
+    check(
+      'student_issues_category_valid',
+      sql`${t.category} in ('LAB_MANAGER', 'INSTRUCTOR', 'LAB_FACILITIES')`,
+    ),
+    check('student_issues_status_valid', sql`${t.status} in ('OPEN', 'VERIFIED', 'RESOLVED')`),
+    check('student_issues_subject_present', sql`length(trim(${t.subject})) > 0`),
+    check('student_issues_description_present', sql`length(trim(${t.description})) > 0`),
+  ],
+);
+
 /** Home-screen alerts (§9). Read/dismiss behaviour pending Q-30. */
 export const alerts = pgTable(
   'alerts',

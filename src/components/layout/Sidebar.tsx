@@ -9,6 +9,7 @@ import {
   House,
   Inbox,
   ListChecks,
+  MessageSquareWarning,
   PanelLeftClose,
   PanelLeftOpen,
   Send,
@@ -65,12 +66,15 @@ export function Sidebar({
   incoming,
   transferRequests,
   problems = 0,
+  studentIssues = 0,
   user,
 }: {
   incoming: number;
   transferRequests: number;
   /** Open problem records. */
   problems?: number;
+  /** Open student issue escalations. */
+  studentIssues?: number;
   user: { name: string };
 }) {
   const pathname = usePathname();
@@ -123,6 +127,14 @@ export function Sidebar({
         { href: '/cm/labs', label: 'Labs', icon: Building2 },
         { href: '/cm/audits', label: 'Audits', icon: ClipboardCheck },
         { href: '/cm/day-end', label: 'Day-End Checklist', icon: CalendarCheck },
+        {
+          href: '/cm/student-issues',
+          label: 'Student issues',
+          icon: MessageSquareWarning,
+          count: studentIssues,
+          tone: 'warning',
+          countLabel: 'open',
+        },
       ],
     },
     {

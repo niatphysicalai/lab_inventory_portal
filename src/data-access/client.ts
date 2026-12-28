@@ -276,3 +276,32 @@ export const createCentralRequest = (body: CreateCentralRequestBody, key: string
     { json: body },
     key,
   );
+
+/* ---------------- Student issue escalations to Central Manager ---------------- */
+
+export interface CreateStudentIssueBody {
+  category: 'LAB_MANAGER' | 'INSTRUCTOR' | 'LAB_FACILITIES';
+  subject: string;
+  description: string;
+}
+
+export const createStudentIssue = (body: CreateStudentIssueBody, key: string) =>
+  send<{ id: UUID; category: string; subject: string; status: string; createdAt: string }>(
+    'POST',
+    '/student-issues',
+    { json: body },
+    key,
+  );
+
+export interface VerifyStudentIssueBody {
+  status: 'VERIFIED' | 'RESOLVED';
+  note: string;
+}
+
+export const verifyStudentIssue = (id: UUID, body: VerifyStudentIssueBody, key: string) =>
+  send<{ id: UUID; status: string; verifiedAt: string | null; verificationNote: string | null }>(
+    'POST',
+    `/student-issues/${encodeURIComponent(id)}/verify`,
+    { json: body },
+    key,
+  );

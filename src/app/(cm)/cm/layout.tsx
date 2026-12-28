@@ -1,4 +1,6 @@
 import { getDataSource, requireCentralManager } from '@/data-access/server';
+import { getHttpRuntime } from '@/server/http/runtime';
+import { countOpenStudentIssues } from '@/server/services/overview/student-issues-service';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { ToastProvider } from '@/components/ui/Toast';
@@ -11,7 +13,11 @@ export default async function CentralManagerLayout({ children }: { children: Rea
   const data = getDataSource();
   // Incoming = hand-backs and campus-request shipments in transit (D-030); Requests = Waiting Lab Manager
   // requests; Problems = every record (never resolved in the portal, Q-02, Q-31). One query, same as Home.
-  const counts = await data.getNavCounts();
+  const runtime = await getHttpRuntime();
+  const [counts, openStudentIssues] = await Promise.all([
+    data.getNavCounts(),
+    countOpenStudentIssues(runtime.deps.db),
+  ]);
   return (
     <ToastProvider>
       <a
@@ -26,6 +32,7 @@ export default async function CentralManagerLayout({ children }: { children: Rea
             incoming={counts.incoming}
             transferRequests={counts.requests}
             problems={counts.problems}
+            studentIssues={openStudentIssues}
             user={user}
           />
           <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
