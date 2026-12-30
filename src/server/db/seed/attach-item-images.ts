@@ -117,7 +117,7 @@ async function main(): Promise<void> {
   logTargetDatabase(url);
 
   const here = dirname(fileURLToPath(import.meta.url));
-  const catalogPath = join(here, 'component-images.json');
+  const catalogPath = join(here, '../../../contracts/component-images.json');
   const catalog = JSON.parse(readFileSync(catalogPath, 'utf8')) as CatalogImageEntry[];
 
   const byExact = new Map<string, CatalogImageEntry>();
