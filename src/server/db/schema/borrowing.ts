@@ -83,3 +83,25 @@ export const handoverPhotos = pgTable(
     uniqueIndex('handover_photos_photo_unique').on(t.photoId),
   ],
 );
+
+export const returnPhotos = pgTable(
+  'return_photos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    studentRequestId: uuid('student_request_id')
+      .notNull()
+      .references(() => studentRequests.id),
+    photoId: uuid('photo_id')
+      .notNull()
+      .references(() => photos.id),
+    position: photoPositionEnum('position').notNull(),
+    attachedById: uuid('attached_by_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('return_photos_request_position_unique').on(t.studentRequestId, t.position),
+    uniqueIndex('return_photos_photo_unique').on(t.photoId),
+  ],
+);

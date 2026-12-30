@@ -24,6 +24,7 @@ export const users = pgTable(
     name: text('name').notNull(),
     niatId: text('niat_id'),
     email: text('email'),
+    phone: text('phone'),
     status: accountStatusEnum('status').notNull().default('ACTIVE'),
     passwordHash: text('password_hash'),
     mustChangePassword: boolean('must_change_password').notNull().default(false),
@@ -43,6 +44,9 @@ export const users = pgTable(
     uniqueIndex('users_email_unique')
       .on(sql`lower(${t.email})`)
       .where(sql`${t.email} is not null`),
+    uniqueIndex('users_phone_unique')
+      .on(t.phone)
+      .where(sql`${t.phone} is not null`),
     uniqueIndex('users_sso_subject_unique')
       .on(t.ssoSubject)
       .where(sql`${t.ssoSubject} is not null`),
@@ -53,6 +57,7 @@ export const users = pgTable(
     index('users_role_status_idx').on(t.role, t.status),
     check('users_name_present', sql`length(trim(${t.name})) > 0`),
     check('users_niat_id_nonempty', sql`${t.niatId} is null or length(trim(${t.niatId})) > 0`),
+    check('users_phone_nonempty', sql`${t.phone} is null or length(trim(${t.phone})) > 0`),
     check('users_staff_have_no_sso_subject', sql`${t.role} = 'STUDENT' or ${t.ssoSubject} is null`),
     check(
       'users_deactivated_at_matches_status',
@@ -74,6 +79,7 @@ export const sessions = pgTable(
     expiresAt: ts('expires_at').notNull(),
     lastSeenAt: ts('last_seen_at').notNull().defaultNow(),
     userAgentHash: text('user_agent_hash'),
+    otpVerifiedAt: ts('otp_verified_at'),
   },
   (t) => [
     index('sessions_user_idx').on(t.userId),
@@ -94,6 +100,32 @@ export const authAttempts = pgTable(
   (t) => [
     index('auth_attempts_email_idx').on(t.emailKey, t.attemptedAt),
     index('auth_attempts_ip_idx').on(t.ipHash, t.attemptedAt),
+  ],
+);
+
+/** One-time password recovery codes (salted SHA-256 hash only; short TTL, single-use). */
+export const passwordResetOtps = pgTable(
+  'password_reset_otps',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    channel: text('channel').notNull(),
+    destination: text('destination').notNull(),
+    codeHash: text('code_hash').notNull(),
+    salt: text('salt').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: ts('expires_at').notNull(),
+    consumedAt: ts('consumed_at'),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('password_reset_otps_user_created_idx').on(t.userId, t.createdAt),
+    index('password_reset_otps_expires_idx').on(t.expiresAt),
+    check('password_reset_otps_channel_valid', sql`${t.channel} in ('EMAIL', 'PHONE')`),
+    check('password_reset_otps_code_hash_sha256', sql`${t.codeHash} ~ '^[0-9a-f]{64}$'`),
+    check('password_reset_otps_attempts_nonnegative', sql`${t.attempts} >= 0`),
   ],
 );
 

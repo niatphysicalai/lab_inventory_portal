@@ -140,3 +140,17 @@ export const idempotencyKeys = pgTable(
     check('idempotency_key_length', sql`length(${t.key}) between 8 and 200`),
   ],
 );
+
+// Private audit trail. The database trigger records every review without exposing it in inventory history.
+export const issueEvents = pgTable('issue_events', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  issueId: uuid('issue_id')
+    .notNull()
+    .references(() => studentIssues.id),
+  actorId: uuid('actor_id')
+    .notNull()
+    .references(() => users.id),
+  status: text('status').notNull(),
+  note: text('note'),
+  createdAt: ts('created_at').notNull().defaultNow(),
+});

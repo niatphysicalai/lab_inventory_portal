@@ -71,6 +71,20 @@
       "when": 1798454131958,
       "tag": "0009_student_issues",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798535875095,
+      "tag": "0010_accountability",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798569600000,
+      "tag": "0011_password_recovery",
+      "breakpoints": true
     }
   ]
 }

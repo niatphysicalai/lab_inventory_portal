@@ -32,8 +32,12 @@ BEGIN
            handover_photos, central_request_lines
            FROM lab_portal_app';
 
-  -- Deletable bookkeeping only: sessions (sign-out), throttling records and idempotency keys (purge).
-  EXECUTE 'GRANT DELETE ON sessions, auth_attempts, idempotency_keys TO lab_portal_app';
+  EXECUTE 'REVOKE UPDATE ON return_photos, student_issues FROM lab_portal_app';
+  EXECUTE 'GRANT UPDATE(status,verified_at,verified_by_id,verification_note) ON student_issues TO lab_portal_app';
+  EXECUTE 'REVOKE INSERT, UPDATE ON issue_events FROM lab_portal_app';
+
+  -- Deletable bookkeeping only: sessions (sign-out), throttling records, OTPs and idempotency keys (purge).
+  EXECUTE 'GRANT DELETE ON sessions, auth_attempts, idempotency_keys, password_reset_otps TO lab_portal_app';
 
   -- No TRUNCATE, REFERENCES or TRIGGER anywhere (REVOKE ALL above), and the role owns no table, so it cannot
   -- ALTER, DROP or DISABLE TRIGGER on anything.
