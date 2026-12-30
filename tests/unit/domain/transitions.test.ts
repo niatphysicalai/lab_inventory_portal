@@ -60,7 +60,7 @@ function expectError(input: TransitionInput, code: string) {
   throw new Error(`expected ${code}`);
 }
 
-/** One valid input per table row (T-01 – T-13). */
+/** One valid input per table row (T-01 – T-17). */
 const VALID: Record<keyof typeof TRANSITIONS, TransitionInput> = {
   SHIP_TO_LAB: {
     action: 'SHIP_TO_LAB',
@@ -278,7 +278,7 @@ const EXPECTED_HOLDER: Record<keyof typeof TRANSITIONS, string> = {
 };
 
 describe('transition table', () => {
-  it('covers exactly T-01 – T-13 and only the nine approved statuses', () => {
+  it('covers exactly T-01 – T-17 and only the nine approved statuses', () => {
     const ids = Object.values(TRANSITIONS)
       .map((r) => r.id)
       .sort();
@@ -299,6 +299,7 @@ describe('transition table', () => {
       'T-14',
       'T-15',
       'T-16',
+      'T-17',
     ]);
     for (const r of Object.values(TRANSITIONS)) {
       expect(INVENTORY_STATUSES).toContain(r.from);

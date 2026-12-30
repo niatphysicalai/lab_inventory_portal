@@ -299,11 +299,11 @@ describe('S9 evidence binding and S10 single Central Manager, dev seed opt-in', 
     ).rejects.toThrow();
   });
 
-  it('the development seed refuses to run without an explicit opt-in or with an https origin', () => {
-    const run = (extra: Record<string, string>) =>
+  it('the Central Manager setup CLI refuses production, https origins, and removed mock seed commands', () => {
+    const run = (cmd: string, extra: Record<string, string>) =>
       spawnSync(
         process.execPath,
-        ['node_modules/tsx/dist/cli.mjs', 'src/server/db/seed/cli.ts', 'seed'],
+        ['node_modules/tsx/dist/cli.mjs', 'src/server/db/seed/cli.ts', cmd],
         {
           env: {
             PATH: process.env.PATH ?? '',
@@ -313,10 +313,8 @@ describe('S9 evidence binding and S10 single Central Manager, dev seed opt-in', 
           encoding: 'utf8',
         },
       );
-    expect(run({}).stderr).toMatch(/ALLOW_DEV_SEED=1/);
-    expect(run({ ALLOW_DEV_SEED: '1', APP_ORIGIN: 'https://portal.example' }).stderr).toMatch(
-      /https/,
-    );
-    expect(run({ ALLOW_DEV_SEED: '1', NODE_ENV: 'production' }).stderr).toMatch(/production/i);
+    expect(run('seed', {}).stderr).toMatch(/Unknown command/);
+    expect(run('setup-cm', { APP_ORIGIN: 'https://portal.example' }).stderr).toMatch(/https/);
+    expect(run('setup-cm', { NODE_ENV: 'production' }).stderr).toMatch(/production/i);
   });
 });

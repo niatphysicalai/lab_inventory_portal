@@ -4,6 +4,7 @@
  * triggers that protect them. Needs TEST_DATABASE_URL (a throwaway database whose name contains "test") whose user
  * may create roles and SET ROLE. Skipped otherwise. The role's password is never changed.
  */
+import { studentIssuesService } from '@/server/services/overview/student-issues-service';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -85,6 +86,73 @@ describe.skipIf(!safe)('real PostgreSQL: the application runs as a restricted ro
     await owner?.end();
   });
 
+  it('enforces write-only reports and private review history under the restricted login', async () => {
+    const session = async (actor: AuthContext) => ({
+      ...actor,
+      sessionId: (
+        await createSession(deps.db, actor.userId, new Date(), { idleHours: 12, absoluteDays: 7 })
+      ).idHash,
+    });
+    const reporter = await session(la),
+      reviewer = await session(cm);
+    const [inst] = await deps.db
+      .insert(schema.users)
+      .values({ role: 'INSTRUCTOR', name: 'Report tester', email: randomUUID() + '@example.org' })
+      .returning();
+    const instructor = await session({
+      ...la,
+      userId: inst!.id,
+      role: 'INSTRUCTOR',
+      permissions: new Set(ROLE_PERMISSIONS.INSTRUCTOR),
+    });
+    const subject = randomUUID();
+    const submitted = await studentIssuesService.create(
+      deps,
+      reporter,
+      { category: 'INSTRUCTOR', subject, description: 'Private incident details' },
+      randomUUID(),
+    );
+    expect(submitted).toMatchObject({ ok: true, data: { submitted: true } });
+    const rows = await studentIssuesService.list(deps, reviewer, {});
+    const id = rows.data.find((row) => row.subject === subject)!.id;
+    expect(
+      await studentIssuesService.verify(
+        deps,
+        reviewer,
+        id,
+        { status: 'VERIFIED', note: 'Private note' },
+        randomUUID(),
+      ),
+    ).toMatchObject({ ok: true });
+    expect(
+      (await studentIssuesService.list(deps, reviewer, {})).data.find((r) => r.id === id)?.events,
+    ).toHaveLength(2);
+    const client = await app.connect();
+    try {
+      await client.query('begin');
+      for (const [actor, n] of [
+        [reviewer, 1],
+        [instructor, 0],
+        [reporter, 0],
+      ] as const) {
+        await client.query("select set_config('portal.issue_session',$1,true)", [actor.sessionId]);
+        expect(
+          (await client.query('select * from student_issues where id=$1', [id])).rowCount,
+        ).toBe(n);
+        expect(
+          (await client.query('select * from issue_events where issue_id=$1', [id])).rowCount,
+        ).toBe(n * 2);
+      }
+      expect(
+        (await client.query("update student_issues set status='RESOLVED' where id=$1", [id]))
+          .rowCount,
+      ).toBe(0);
+    } finally {
+      await client.query('rollback');
+      client.release();
+    }
+    expect((await app.query('select * from student_issues')).rowCount).toBe(0);
+  });
   it('runs real Central Manager work as the restricted role', async () => {
     const created = await stockService.createItem(
       deps,

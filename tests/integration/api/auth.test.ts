@@ -354,11 +354,10 @@ describe('keeping the initial password: POST /auth/skip-password-change', () => 
     return cookieFrom(res);
   }
 
-  it('clears mustChangePassword, keeps the same password, and opens normal API access', async () => {
+  it('clears mustChangePassword, keeps the same password, and allows normal API access both before and after skipping', async () => {
     const cookie = await cmMustChange();
-    const gated = await call(home.GET, { cookie });
-    expect(gated.status).toBe(403);
-    expect((await json(gated)).error.code).toBe('FORBIDDEN');
+    // Normal password sign-in is not blocked from accessing portal content even while mustChangePassword is true.
+    expect((await call(home.GET, { cookie })).status).toBe(200);
 
     const skipped = await call(skipPasswordChange.POST, { method: 'POST', cookie });
     expect(skipped.status).toBe(204);

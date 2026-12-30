@@ -7,6 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { homePathFor } from '@/contracts/auth/home-path';
 import { resolvePageAccess } from '@/server/auth/page-guard';
 import { createSession } from '@/server/auth/session';
+import * as issues from '@/app/api/v1/student-issues/route';
+import * as verify from '@/app/api/v1/student-issues/[id]/verify/route';
 import * as itemsRoute from '@/app/api/v1/items/route';
 import * as shipmentRoute from '@/app/api/v1/shipments/[id]/route';
 import * as receiveRoute from '@/app/api/v1/shipments/[id]/receive/route';
@@ -109,6 +111,35 @@ describe('Instructor and Student borrowing API lifecycle & authorization', () =>
     expect(rec.status).toBe(200);
   }, 60_000);
 
+  it('accepts student and staff reports but reserves all reads and reviews for the CM', async () => {
+    for (const cookie of [studentCookie, instCookie, laCookie]) {
+      const submitted = await call(issues.POST, {
+        method: 'POST',
+        cookie,
+        body: {
+          category: 'LAB_MANAGER',
+          subject: 'Private report',
+          description: 'Supporting information',
+        },
+      });
+      expect(submitted.status).toBe(201);
+      expect((await submitted.json()).data).toEqual({ submitted: true });
+      expect((await call(issues.GET, { cookie })).status).toBe(403);
+      expect(
+        (
+          await call(verify.POST, {
+            method: 'POST',
+            cookie,
+            params: { id: crypto.randomUUID() },
+            body: { status: 'RESOLVED', note: 'x' },
+          })
+        ).status,
+      ).toBe(403);
+    }
+    const res = await call(issues.GET, { cookie: cmCookie });
+    expect(res.status).toBe(200);
+    expect(JSON.stringify(await res.json())).toContain('Supporting information');
+  });
   afterAll(() => env.close());
 
   it('maps all four roles to their workspace home paths and guards cross-role page access', async () => {
@@ -249,7 +280,16 @@ describe('Instructor and Student borrowing API lifecycle & authorization', () =>
       method: 'POST',
       cookie: laCookie,
       params: { id: reqData.requestId },
-      body: { version: hoVersion, photoId: retPhoto, note: 'All 3 boards verified intact' },
+      body: {
+        version: hoVersion,
+        photos: {
+          FRONT: retPhoto,
+          BACK: await uploadPhoto(laCookie, 'RETURN', 6),
+          LEFT: await uploadPhoto(laCookie, 'RETURN', 7),
+          RIGHT: await uploadPhoto(laCookie, 'RETURN', 8),
+        },
+        note: 'All 3 boards verified intact',
+      },
     });
     expect(retAccRes.status).toBe(200);
 

@@ -13,9 +13,9 @@ import {
   studentRequests,
 } from '@/server/db/schema';
 import { monitoringService, shipmentsService } from '@/server/services';
+import { studentFollowUp } from '@/server/services/overview/follow-up';
 import { borrowingService } from '@/server/services/borrowing/borrowing-service';
 import { photosService } from '@/server/services/photos/photos-service';
-import { assertDevActAllowed, runDevAct } from '@/server/dev/act-cli';
 import { contextFor } from './helpers';
 import {
   allocationsOf,
@@ -485,7 +485,38 @@ describe('returns', () => {
     return { item, id, four };
   }
 
-  it('student returns, Lab Manager accepts with one photo: In lab, Lab Manager responsible, request closed', async () => {
+  it('marks outstanding loans overdue only while the student holds them', async () => {
+    const { item } = await stockInLabA(env, 'Sensor', 1);
+    const id = await request(env, item.id, 1);
+    ok(
+      await borrowingService.approve(
+        env.deps,
+        env.ctx.instructor,
+        id,
+        { dueDate: '2026-12-15' },
+        key(),
+      ),
+    );
+    ok(
+      await borrowingService.handOver(
+        env.deps,
+        env.ctx.la,
+        id,
+        { photos: await fourPhotos(env) },
+        key(),
+      ),
+    );
+    ok(await borrowingService.studentAccept(env.deps, env.ctx.student, id, {}, key()));
+    const deps = { ...env.deps, clock: () => new Date('2026-12-16T00:00:00Z') };
+    expect(await studentFollowUp(deps, env.ctx.cm)).toMatchObject([
+      { label: 'Overdue', studentId: env.people.student.id },
+    ]);
+    ok(await borrowingService.startReturn(env.deps, env.ctx.student, id, {}, key()));
+    expect(await studentFollowUp(deps, env.ctx.cm)).toMatchObject([
+      { label: 'Awaiting inspection' },
+    ]);
+  });
+  it('student returns, Lab Manager accepts with four photos: In lab, Lab Manager responsible, request closed', async () => {
     const { item, id } = await withStudent(env);
     // Only the student who holds it can start the return.
     failsWith(
@@ -528,12 +559,36 @@ describe('returns', () => {
       'VALIDATION_FAILED',
     );
     const returnPhoto = await photo(env, 'RETURN');
+    failsWith(
+      await borrowingService.acceptReturn(
+        env.deps,
+        env.ctx.la,
+        id,
+        {
+          photos: { FRONT: returnPhoto, BACK: returnPhoto, LEFT: returnPhoto, RIGHT: returnPhoto },
+        },
+        key(),
+      ),
+      'VALIDATION_FAILED',
+    );
+    expect((await studentFollowUp(env.deps, env.ctx.cm))[0]?.label).toBe('Awaiting inspection');
+    await expect(studentFollowUp(env.deps, env.ctx.la)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
     ok(
       await borrowingService.acceptReturn(
         env.deps,
         env.ctx.la,
         id,
-        { photoId: returnPhoto, note: 'All parts present.' },
+        {
+          photos: {
+            FRONT: returnPhoto,
+            BACK: await photo(env, 'RETURN'),
+            LEFT: await photo(env, 'RETURN'),
+            RIGHT: await photo(env, 'RETURN'),
+          },
+          note: 'All parts present.',
+        },
         key(),
       ),
     );
@@ -545,6 +600,9 @@ describe('returns', () => {
     const accepted = (
       await env.db.select().from(historyLines).where(eq(historyLines.studentRequestId, id))
     ).find((l) => l.eventType === 'RETURN_ACCEPTED')!;
+    expect(
+      Object.keys((await borrowingService.detail(env.deps, env.ctx.la, id))!.returnPhotos),
+    ).toHaveLength(4);
     expect(accepted).toMatchObject({ photoId: returnPhoto, note: 'All parts present.' });
     expect((await borrowingService.list(env.deps, env.ctx.la, { view: 'returns' })).count).toBe(0);
   });
@@ -574,6 +632,9 @@ describe('returns', () => {
       ),
     );
     expect(r.problemIds).toHaveLength(1);
+    expect(await studentFollowUp(env.deps, env.ctx.cm)).toContainEqual(
+      expect.objectContaining({ studentId: env.people.student.id, label: 'Damaged' }),
+    );
 
     // Status and responsibility unchanged (Q-03 undecided): still Returned, student responsible.
     const a = (await allocationsOf(env, item.id)).find((x) => x.status === 'RETURNED')!;
@@ -648,67 +709,5 @@ describe('evidence is permanent', () => {
     expect(await photosService.get(env.deps, env.ctx.instructor, store, four.BACK)).not.toBeNull();
     expect(await photosService.get(env.deps, env.ctx.cm, store, four.LEFT)).not.toBeNull();
     expect(await photosService.get(env.deps, env.ctx.la2, store, four.RIGHT)).toBeNull();
-  });
-});
-
-describe('development-only command (D-030 §5)', () => {
-  it('refuses production, a missing ALLOW_DEV_SEED and an https origin', () => {
-    expect(() => assertDevActAllowed({ NODE_ENV: 'production', ALLOW_DEV_SEED: '1' })).toThrow();
-    expect(() => assertDevActAllowed({ NODE_ENV: 'development' })).toThrow(/ALLOW_DEV_SEED/);
-    expect(() =>
-      assertDevActAllowed({
-        NODE_ENV: 'development',
-        ALLOW_DEV_SEED: '1',
-        APP_ORIGIN: 'https://example.org',
-      }),
-    ).toThrow(/https/);
-    expect(() =>
-      assertDevActAllowed({ NODE_ENV: 'development', ALLOW_DEV_SEED: '1' }),
-    ).not.toThrow();
-  });
-
-  it('runs the same services as the fictional student and Instructor', async () => {
-    const { item } = await stockInLabA(env, 'Gear motor', 6);
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-    try {
-      await runDevAct(env.deps, [
-        'request',
-        '--student',
-        'sso-1',
-        '--item',
-        'Gear motor',
-        '--qty',
-        '2',
-        '--reason',
-        'Demo',
-      ]);
-      const [req] = await env.db.select().from(studentRequests);
-      expect(req).toMatchObject({
-        status: 'WAITING',
-        quantity: 2,
-        studentId: env.people.student.id,
-      });
-      await runDevAct(env.deps, ['approve', req!.id]);
-      expect(await unitsByStatus(env, item.id)).toEqual({ IN_LAB: 4, RESERVED_FOR_STUDENT: 2 });
-      ok(
-        await borrowingService.handOver(
-          env.deps,
-          env.ctx.la,
-          req!.id,
-          { photos: await fourPhotos(env) },
-          key(),
-        ),
-      );
-      await runDevAct(env.deps, ['accept', req!.id]);
-      expect(await unitsByStatus(env, item.id)).toEqual({ IN_LAB: 4, WITH_STUDENT: 2 });
-      await runDevAct(env.deps, ['return', req!.id]);
-      expect(await unitsByStatus(env, item.id)).toEqual({ IN_LAB: 4, RETURNED: 2 });
-      // An unknown Instructor email is refused.
-      await expect(
-        runDevAct(env.deps, ['reject', req!.id, '--as', 'nobody@example.org', '--note', 'x']),
-      ).rejects.toThrow();
-    } finally {
-      log.mockRestore();
-    }
   });
 });

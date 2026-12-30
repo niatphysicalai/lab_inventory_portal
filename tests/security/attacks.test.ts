@@ -538,7 +538,8 @@ describe('history and evidence protection at the application boundary', () => {
       const rel = path.relative(root, file).replace(/\\/g, '/');
       const methods = exported(file);
       expect(methods.includes('DELETE'), `${rel} must not export DELETE`).toBe(false);
-      if (/history|photos\/\[id\]|problems/.test(rel))
+      if (rel === 'problems/[id]/resolve/route.ts') expect(methods).toEqual(['POST']);
+      else if (/history|photos\/\[id\]|problems/.test(rel))
         expect(methods, `${rel} is read-only`).toEqual(['GET']);
     }
   });

@@ -8,17 +8,42 @@ export async function insertActors(db: TestDb) {
   const [cm, la, la2, instructor, student, student2] = await db
     .insert(users)
     .values([
-      // Everyone signs in with a NIAT ID; email is an optional contact field. The CM's NIAT ID is '0'.
-      { role: 'CENTRAL_MANAGER', name: 'Test CM', niatId: '0', email: 'cm@example.org' },
-      { role: 'LAB_ASSOCIATE', name: 'Test LA A', niatId: 'N-LA-A', email: 'la.a@example.org' },
-      { role: 'LAB_ASSOCIATE', name: 'Test LA B', niatId: 'N-LA-B', email: 'la.b@example.org' },
-      { role: 'INSTRUCTOR', name: 'Test Instructor', niatId: 'N-INS', email: 'ins@example.org' },
+      // Everyone signs in with a NIAT ID; email is optional and phone is required to raise requests.
+      {
+        role: 'CENTRAL_MANAGER',
+        name: 'Test CM',
+        niatId: '0',
+        email: 'cm@example.org',
+        phone: '+919000000001',
+      },
+      {
+        role: 'LAB_ASSOCIATE',
+        name: 'Test LA A',
+        niatId: 'N-LA-A',
+        email: 'la.a@example.org',
+        phone: '+919000000002',
+      },
+      {
+        role: 'LAB_ASSOCIATE',
+        name: 'Test LA B',
+        niatId: 'N-LA-B',
+        email: 'la.b@example.org',
+        phone: '+919000000003',
+      },
+      {
+        role: 'INSTRUCTOR',
+        name: 'Test Instructor',
+        niatId: 'N-INS',
+        email: 'ins@example.org',
+        phone: '+919000000004',
+      },
       {
         role: 'STUDENT',
         name: 'Test Student',
         niatId: 'N-STU-1',
         ssoSubject: 'sso-1',
         collegeId: 'COL-A',
+        phone: '+919000000005',
       },
       {
         role: 'STUDENT',
@@ -26,6 +51,7 @@ export async function insertActors(db: TestDb) {
         niatId: 'N-STU-2',
         ssoSubject: 'sso-2',
         collegeId: 'COL-A',
+        phone: '+919000000006',
       },
     ])
     .returning();

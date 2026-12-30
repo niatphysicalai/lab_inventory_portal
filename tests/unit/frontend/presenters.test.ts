@@ -3,7 +3,6 @@ import type { StockRow } from '@/contracts';
 import { formatDate, formatMoney, parseRupees, units } from '@/client/format';
 import { canSendToLab, deactivationBlockers, isSenderResponsible } from '@/client/presenters';
 import { parseQuery, withParams } from '@/client/search-params';
-import { parseCsv } from '@/mocks/csv';
 import { LabListQuery } from '@/contracts';
 
 const row = (status: StockRow['status'], quantity: number, labId = 'lab-1'): StockRow => ({
@@ -80,15 +79,5 @@ describe('search params', () => {
     expect(withParams('/cm/stock', { page: '3', q: 'servo' }, { status: 'IN_LAB' })).toBe(
       '/cm/stock?q=servo&status=IN_LAB',
     );
-  });
-});
-
-describe('mock CSV reader', () => {
-  it('handles quoted fields, escaped quotes and blank lines', () => {
-    expect(parseCsv('a,b\n"x, y","say ""hi"""\n\n1,2\r\n')).toEqual([
-      ['a', 'b'],
-      ['x, y', 'say "hi"'],
-      ['1', '2'],
-    ]);
   });
 });
