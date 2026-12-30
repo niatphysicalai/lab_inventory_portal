@@ -1,6 +1,6 @@
 'use client';
 
-import { Pencil, Plus } from 'lucide-react';
+import { Building2, Pencil, Plus, UserCog } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import type { PersonRef } from '@/contracts';
@@ -190,13 +190,15 @@ export function LabFormDrawer({
         >
           <CommandErrorBanner error={error} className="mb-4" />
 
-          <section aria-labelledby={`${formId}-details`}>
-            <h3
-              id={`${formId}-details`}
-              className="mb-3 text-xs font-semibold tracking-[0.04em] uppercase text-ink-3"
-            >
-              Lab details
-            </h3>
+          <section aria-labelledby={`${formId}-details`} className="rounded-2xl bg-[#f4f5f1] p-5">
+            <div className="mb-4 flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sky text-ink">
+                <Building2 aria-hidden size={18} strokeWidth={1.75} />
+              </span>
+              <h3 id={`${formId}-details`} className="text-base font-semibold text-ink">
+                Lab details
+              </h3>
+            </div>
 
             <Field id="lab-name" label="Lab name" error={fieldError('name')}>
               <TextInput
@@ -225,7 +227,7 @@ export function LabFormDrawer({
               id="lab-location"
               label="Location"
               error={fieldError('location')}
-              className={mode === 'edit' ? 'mb-0' : undefined}
+              className="mb-0!"
             >
               <TextInput
                 {...describedBy('lab-location', fieldError('location'))}
@@ -237,17 +239,23 @@ export function LabFormDrawer({
           </section>
 
           {mode === 'create' ? (
-            <section aria-labelledby={`${formId}-staff`} className="mt-5 border-t border-line pt-5">
-              <div className="mb-3">
-                <h3
-                  id={`${formId}-staff`}
-                  className="text-xs font-semibold tracking-[0.04em] uppercase text-ink-3"
-                >
-                  Staff assignment
-                </h3>
-                <p className="mt-0.5 text-xs text-ink-3">
-                  Optional now — you can assign or update staff later from the lab&apos;s Staff tab.
-                </p>
+            <section
+              aria-labelledby={`${formId}-staff`}
+              className="mt-4 rounded-2xl bg-[#f4f5f1] p-5"
+            >
+              <div className="mb-4 flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-lilac text-ink">
+                  <UserCog aria-hidden size={18} strokeWidth={1.75} />
+                </span>
+                <div className="min-w-0">
+                  <h3 id={`${formId}-staff`} className="text-base font-semibold text-ink">
+                    Staff assignment
+                  </h3>
+                  <p className="mt-0.5 text-xs text-ink-2">
+                    Optional now — you can assign or update staff later from the lab&apos;s Staff
+                    tab.
+                  </p>
+                </div>
               </div>
 
               <Field
@@ -275,7 +283,7 @@ export function LabFormDrawer({
                 />
               </Field>
 
-              <Field id="lab-instructor" label="Instructor" optional className="mb-0">
+              <Field id="lab-instructor" label="Instructor" optional className="mb-0!">
                 <Combobox
                   id="lab-instructor"
                   searchable

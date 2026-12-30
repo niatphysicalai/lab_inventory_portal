@@ -1,4 +1,4 @@
-import { Inbox } from 'lucide-react';
+import { Inbox, Truck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireLabManager } from '@/data-access/lm-server';
@@ -6,6 +6,7 @@ import { listLmIncoming } from '@/data-access/lm/movement';
 import { CENTRAL_STORE } from '@/data-access/views-lm-movement';
 import { formatCount, formatDateTime } from '@/client/format';
 import { StatusBadge } from '@/components/domain/StatusBadge';
+import { ACTION_TABLE, IconTile } from '@/components/lm/parts';
 import { Badge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -28,7 +29,7 @@ export default async function LmIncomingPage() {
         description={`Items on their way to ${lab.name}. Check what arrived, then accept it or flag what is missing or damaged.`}
       />
       {rows.length ? (
-        <Table caption={`Items on their way to ${lab.name}`}>
+        <Table caption={`Items on their way to ${lab.name}`} className={ACTION_TABLE}>
           <thead>
             <tr>
               <Th>From</Th>
@@ -43,36 +44,46 @@ export default async function LmIncomingPage() {
           <tbody>
             {rows.map((s) => (
               <Tr key={s.id}>
-                <Td className="align-top">
-                  <Link href={`/lm/incoming/${s.id}`} className="text-accent hover:underline">
-                    {s.fromLab?.name ?? CENTRAL_STORE}
-                  </Link>{' '}
-                  {s.kind === 'LAB_TO_LAB' ? (
-                    <Badge tone="reserved">Campus transfer</Badge>
-                  ) : (
-                    <Badge tone="info">Central Store</Badge>
-                  )}
-                  <Sub>Shipped {formatDateTime(s.shippedAt ?? s.createdAt)} IST</Sub>
+                <Td className="lg:min-w-[220px] py-4! align-top!">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <IconTile className={s.kind === 'LAB_TO_LAB' ? 'bg-lilac' : 'bg-sky-soft'}>
+                      <Truck strokeWidth={1.75} />
+                    </IconTile>
+                    <div className="min-w-0">
+                      <Link
+                        href={`/lm/incoming/${s.id}`}
+                        className="cursor-pointer text-base font-semibold text-ink transition-colors duration-150 hover:text-accent hover:underline"
+                      >
+                        {s.fromLab?.name ?? CENTRAL_STORE}
+                      </Link>{' '}
+                      {s.kind === 'LAB_TO_LAB' ? (
+                        <Badge tone="reserved">Campus transfer</Badge>
+                      ) : (
+                        <Badge tone="info">Central Store</Badge>
+                      )}
+                      <Sub>Shipped {formatDateTime(s.shippedAt ?? s.createdAt)} IST</Sub>
+                    </div>
+                  </div>
                 </Td>
-                <Td className="max-w-[320px] align-top">
+                <Td className="max-w-[320px] min-w-[160px] py-4! align-top! font-medium">
                   {s.itemsSummary}
                   {s.note ? (
-                    <span className="mt-1 block text-xs break-words text-ink-2">
-                      <span className="font-medium">Note:</span> {s.note}
+                    <span className="mt-2 block rounded-xl bg-[#f4f5f1] px-3 py-2 text-xs break-words text-ink-2">
+                      <span className="font-medium text-ink">Note:</span> {s.note}
                     </span>
                   ) : null}
                 </Td>
-                <Td align="right" className="align-top">
+                <Td align="right" className="py-4! align-top!">
                   <StatusBadge status="IN_TRANSIT" quantity={s.units - s.unitsReceived} />
                   {s.unitsReceived ? (
                     <Sub>{formatCount(s.unitsReceived)} already received</Sub>
                   ) : null}
                 </Td>
-                <Td className="align-top">
+                <Td className="lg:min-w-[130px] py-4! align-top! font-medium">
                   {s.sender.name}
                   <Sub>Until you accept</Sub>
                 </Td>
-                <Td className="text-right align-top whitespace-nowrap">
+                <Td className="py-4! text-right align-top! whitespace-nowrap">
                   <LinkButton size="sm" variant="primary" href={`/lm/incoming/${s.id}`}>
                     Check and accept
                   </LinkButton>

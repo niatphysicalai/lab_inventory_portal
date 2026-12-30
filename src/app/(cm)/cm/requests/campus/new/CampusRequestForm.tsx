@@ -1,6 +1,6 @@
 'use client';
 
-import { Boxes } from 'lucide-react';
+import { Boxes, Building2, MessageSquareText } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { createCentralRequest } from '@/data-access/client';
@@ -8,6 +8,7 @@ import type { InLabStockGroupView } from '@/data-access/views-lm-movement';
 import { formatCount, units } from '@/client/format';
 import { useCommand } from '@/client/use-command';
 import { StatusBadge } from '@/components/domain/StatusBadge';
+import { PhoneRequiredModal } from '@/components/domain/PhoneRequiredModal';
 import { Banner } from '@/components/ui/Banner';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { ChangeSummary } from '@/components/ui/ChangeSummary';
@@ -34,10 +35,14 @@ export function CampusRequestForm({
   labs,
   lab,
   stock,
+  initialPhone,
+  initialEmail,
 }: {
   labs: CampusOption[];
   lab: { id: string; name: string; labManager: string | null } | null;
   stock: InLabStockGroupView[];
+  initialPhone: string | null;
+  initialEmail: string | null;
 }) {
   const router = useRouter();
   /** Bulk groups: quantity by group key. Serialized groups: chosen item ids. */
@@ -47,6 +52,8 @@ export function CampusRequestForm({
   const [instructions, setInstructions] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [phone, setPhone] = useState<string | null>(initialPhone);
+  const [phoneModalOpen, setPhoneModalOpen] = useState(false);
   const cmd = useCommand(createCentralRequest);
 
   const lines: { itemId: string; quantity: number; label: string }[] = [];
@@ -66,15 +73,30 @@ export function CampusRequestForm({
     if (!lines.length) return setProblem('Choose at least one item and how many you need.');
     if (!reason.trim()) return setProblem('Write why the Central Store needs these items.');
     setProblem(null);
+    if (!phone) {
+      setPhoneModalOpen(true);
+      return;
+    }
     setConfirm(true);
   };
 
   return (
-    <div className="max-w-[960px]">
-      <section aria-labelledby="campus-step" className="mb-6">
-        <h2 id="campus-step" className="mb-2 text-lg font-semibold">
-          1. Campus
-        </h2>
+    <div className="max-w-[1180px]">
+      <section
+        aria-labelledby="campus-step"
+        className="mb-6 rounded-lg border border-line bg-surface p-6 shadow-card"
+      >
+        <div className="mb-4 flex items-center gap-3">
+          <span
+            aria-hidden
+            className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sky-soft text-ink"
+          >
+            <Building2 size={20} strokeWidth={1.75} />
+          </span>
+          <h2 id="campus-step" className="text-xl font-semibold tracking-[-0.025em]">
+            1. Campus
+          </h2>
+        </div>
         <div className="max-w-[420px]">
           <Combobox
             ariaLabel="Campus"
@@ -91,7 +113,7 @@ export function CampusRequestForm({
             onChange={(id) => router.push(`/cm/requests/campus/new?lab=${id}`)}
           />
         </div>
-        <p className="mt-1.5 text-sm text-ink-3">
+        <p className="mt-2.5 text-sm text-ink-3">
           Only active campuses with a Lab Manager can be asked. The Lab Manager prepares and ships
           the items.
         </p>
@@ -99,16 +121,36 @@ export function CampusRequestForm({
 
       {lab ? (
         <>
-          <section aria-labelledby="items-step" className="mb-6">
-            <h2 id="items-step" className="mb-1 text-lg font-semibold">
-              2. Items from {lab.name}
-            </h2>
-            <p className="mb-2 text-sm text-ink-2">
-              Stock that is <StatusBadge status="IN_LAB" /> at {lab.name} now. Items with students
-              or reserved for a student or a transfer are not shown and can&apos;t be asked for.
-            </p>
+          <section
+            aria-labelledby="items-step"
+            className="mb-6 rounded-lg border border-line bg-surface p-6 shadow-card"
+          >
+            <div className="mb-4 flex items-start gap-3">
+              <span
+                aria-hidden
+                className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sage text-ink"
+              >
+                <Boxes size={20} strokeWidth={1.75} />
+              </span>
+              <div className="min-w-0">
+                <h2
+                  id="items-step"
+                  className="text-xl font-semibold tracking-[-0.025em] break-words"
+                >
+                  2. Items from {lab.name}
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-ink-2">
+                  Stock that is <StatusBadge status="IN_LAB" /> at {lab.name} now. Items with
+                  students or reserved for a student or a transfer are not shown and can&apos;t be
+                  asked for.
+                </p>
+              </div>
+            </div>
             {stock.length ? (
-              <Table caption={`In lab stock at ${lab.name}`}>
+              <Table
+                caption={`In lab stock at ${lab.name}`}
+                className="rounded-2xl! border-0! shadow-none!"
+              >
                 <thead>
                   <tr>
                     <Th>Item</Th>
@@ -119,24 +161,25 @@ export function CampusRequestForm({
                 <tbody>
                   {stock.map((g) => (
                     <Tr key={g.key}>
-                      <Td className="align-top">
+                      <Td className="py-3.5! font-medium">
                         {g.name}
                         {g.serialized ? <Sub>Choose the units by serial or tag number</Sub> : null}
                       </Td>
-                      <Td align="right" className="align-top">
+                      <Td align="right" className="text-base font-semibold">
                         {formatCount(g.available)}
                       </Td>
-                      <Td align="right" className="py-1.5 align-top">
+                      <Td align="right" className="py-2!">
                         {g.serialized ? (
-                          <span className="flex flex-col items-end gap-1">
+                          <span className="flex flex-wrap justify-end gap-1.5">
                             {g.lines.map((l) => (
                               <label
                                 key={l.allocationId}
-                                className="flex items-center gap-2 font-mono text-xs"
+                                className="flex h-8 cursor-pointer items-center gap-2 rounded-full border border-line bg-[#f4f5f1] px-3 font-mono text-xs transition-colors duration-150 hover:border-ink/40 has-checked:border-ink has-checked:bg-apricot"
                               >
                                 {l.serialOrTag}
                                 <input
                                   type="checkbox"
+                                  className="cursor-pointer accent-ink"
                                   checked={!!units_[l.itemId]}
                                   onChange={(e) =>
                                     setUnits((s) => ({ ...s, [l.itemId]: e.target.checked }))
@@ -175,43 +218,54 @@ export function CampusRequestForm({
           </section>
 
           {stock.length ? (
-            <section aria-labelledby="reason-step" className="mb-4 max-w-[640px]">
-              <h2 id="reason-step" className="mb-2 text-lg font-semibold">
-                3. Reason
-              </h2>
-              <Field
-                id="cr-reason"
-                label="Why the Central Store needs these items"
-                help={`${reason.length}/${MAX_TEXT}. The Lab Manager sees this.`}
-              >
-                <Textarea
+            <section
+              aria-labelledby="reason-step"
+              className="mb-6 rounded-lg border border-line bg-surface p-6 shadow-card"
+            >
+              <div className="mb-5 flex items-center gap-3">
+                <span
+                  aria-hidden
+                  className="grid size-11 shrink-0 place-items-center rounded-2xl bg-apricot text-ink"
+                >
+                  <MessageSquareText size={20} strokeWidth={1.75} />
+                </span>
+                <h2 id="reason-step" className="text-xl font-semibold tracking-[-0.025em]">
+                  3. Reason
+                </h2>
+              </div>
+              <div className="grid min-w-0 gap-x-5 lg:grid-cols-2">
+                <Field
                   id="cr-reason"
-                  maxLength={MAX_TEXT}
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                />
-              </Field>
-              <Field
-                id="cr-instructions"
-                label="Instructions for the Lab Manager"
-                optional
-                help="For example, how to pack the items."
-              >
-                <Textarea
+                  label="Why the Central Store needs these items"
+                  help={`${reason.length}/${MAX_TEXT}. The Lab Manager sees this.`}
+                >
+                  <Textarea
+                    id="cr-reason"
+                    maxLength={MAX_TEXT}
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                </Field>
+                <Field
                   id="cr-instructions"
-                  maxLength={MAX_TEXT}
-                  value={instructions}
-                  onChange={(e) => setInstructions(e.target.value)}
-                />
-              </Field>
+                  label="Instructions for the Lab Manager"
+                  optional
+                  help="For example, how to pack the items."
+                >
+                  <Textarea
+                    id="cr-instructions"
+                    maxLength={MAX_TEXT}
+                    value={instructions}
+                    onChange={(e) => setInstructions(e.target.value)}
+                  />
+                </Field>
+              </div>
             </section>
           ) : null}
 
-          {problem ? (
-            <Banner tone="warning" title={problem} className="mb-3 max-w-[640px]" />
-          ) : null}
+          {problem ? <Banner tone="warning" title={problem} className="mb-4" /> : null}
 
-          <div className="sticky bottom-0 mt-4 flex justify-end gap-2 border-t border-line bg-canvas py-3">
+          <div className="sticky bottom-4 mt-4 ml-auto flex w-fit justify-end gap-2 rounded-full border border-line bg-surface p-2 shadow-rail">
             <LinkButton href="/cm/requests?tab=campus">Cancel</LinkButton>
             <Button variant="primary" onClick={review} disabled={!stock.length}>
               Review request{totalUnits ? ` (${units(totalUnits)})` : ''}
@@ -236,7 +290,13 @@ export function CampusRequestForm({
                 reason: reason.trim(),
                 ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
               });
-              if (r.ok) router.push(`/cm/requests/campus/${r.data.id}`);
+              if (r.ok) {
+                router.push(`/cm/requests/campus/${r.data.id}`);
+              } else if (r.error.fieldErrors?.some((fe) => fe.path === 'phone')) {
+                setConfirm(false);
+                setPhone(null);
+                setPhoneModalOpen(true);
+              }
             }}
           >
             <ChangeSummary
@@ -259,6 +319,18 @@ export function CampusRequestForm({
           </ConfirmDialog>
         </>
       ) : null}
+
+      <PhoneRequiredModal
+        open={phoneModalOpen}
+        onClose={() => setPhoneModalOpen(false)}
+        initialEmail={initialEmail}
+        continueLabel="Save & review request"
+        onSaved={(savedPhone) => {
+          setPhone(savedPhone);
+          setPhoneModalOpen(false);
+          setConfirm(true);
+        }}
+      />
     </div>
   );
 }

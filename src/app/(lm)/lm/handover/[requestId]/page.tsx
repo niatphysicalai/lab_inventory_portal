@@ -1,9 +1,11 @@
+import { Camera, History } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { formatDateTime } from '@/client/format';
 import { HistoryTimeline } from '@/components/domain/HistoryTimeline';
 import { Banner } from '@/components/ui/Banner';
-import { Card, Section } from '@/components/ui/Card';
+import { Panel } from '@/components/lm/parts';
+import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { requireLabManager } from '@/data-access/lm-server';
 import { lmBorrowingRequest } from '@/data-access/lm/borrowing';
@@ -31,7 +33,7 @@ export default async function HandOverPage({ params }: { params: Promise<{ reque
         title={title}
         description={`${request.item.name} · ${request.quantity} ${request.quantity === 1 ? 'unit' : 'units'}`}
       />
-      <Card className="mb-6 max-w-[880px] p-4">
+      <Card className="mb-6 p-5 sm:p-6">
         <RequestFacts request={request} />
       </Card>
 
@@ -45,15 +47,12 @@ export default async function HandOverPage({ params }: { params: Promise<{ reque
             studentName: studentLabel(request),
           }}
           labManagerName={user.name}
-          photosRequired={
-            Boolean(request.item.serialOrTag) || request.item.unitCostPaise >= 500_000
-          }
         />
       ) : waiting ? (
         <Banner
           tone="info"
           title="Handed over. Waiting for the student to accept."
-          className="mb-6 max-w-[880px]"
+          className="mb-6"
           actions={
             <CancelHandOverButton
               request={{
@@ -74,7 +73,7 @@ export default async function HandOverPage({ params }: { params: Promise<{ reque
         <Banner
           tone="info"
           title="There is nothing to hand over for this request."
-          className="mb-6 max-w-[880px]"
+          className="mb-6"
         >
           {request.status === 'WAITING'
             ? 'The Instructor has not approved it yet.'
@@ -83,15 +82,17 @@ export default async function HandOverPage({ params }: { params: Promise<{ reque
       )}
 
       {!ready && (Object.keys(request.handoverPhotos).length || request.legacyHandoverPhoto) ? (
-        <Section title="Hand-over photos">
+        <Panel icon={Camera} title="Hand-over photos">
           <HandoverPhotoSet request={request} />
-        </Section>
+        </Panel>
       ) : null}
 
       {request.history.length ? (
-        <Section title="History" flush>
-          <HistoryTimeline lines={request.history} labNames={{ [lab.id]: lab.name }} />
-        </Section>
+        <Panel icon={History} iconClassName="bg-lilac" title="History" flush>
+          <div className="border-t border-line px-2 pb-2">
+            <HistoryTimeline lines={request.history} labNames={{ [lab.id]: lab.name }} />
+          </div>
+        </Panel>
       ) : null}
     </>
   );

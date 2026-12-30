@@ -138,8 +138,8 @@ export function ImportStudentsDrawer() {
         <CommandErrorBanner error={cmd.error} className="mb-4" />
         {parseError ? <Banner tone="danger" title={parseError} className="mb-4" /> : null}
 
-        <div className="mb-4">
-          <label htmlFor="student-csv-file" className="mb-1.5 block text-sm font-medium text-ink">
+        <div className="mb-5 rounded-2xl bg-brand-surface p-5">
+          <label htmlFor="student-csv-file" className="mb-3 block text-sm font-medium text-ink">
             Choose CSV file
           </label>
           <input
@@ -148,7 +148,7 @@ export function ImportStudentsDrawer() {
             accept=".csv,text/csv"
             disabled={cmd.pending}
             onChange={(e) => void handleFile(e.target.files?.[0])}
-            className="block w-full cursor-pointer text-sm text-ink-2 file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-line file:bg-subtle file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:file:bg-selected"
+            className="block w-full cursor-pointer text-sm text-ink-2 file:mr-3 file:h-9 file:cursor-pointer file:rounded-full file:border-0 file:bg-sky-soft file:px-4 file:text-[13px] file:font-semibold file:text-ink hover:file:bg-sky"
           />
         </div>
 
@@ -160,6 +160,7 @@ export function ImportStudentsDrawer() {
           <Textarea
             id="student-csv-text"
             rows={8}
+            className="font-mono text-[13px]!"
             disabled={cmd.pending}
             value={csvText}
             placeholder={

@@ -1,14 +1,15 @@
 'use client';
 
+import { Camera } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { PHOTO_POSITIONS, type PhotoPosition } from '@/contracts/domain/enums';
 import { useCommand } from '@/client/use-command';
 import { FourSidePhotos } from '@/components/domain/FourSidePhotos';
 import { StatusBadge } from '@/components/domain/StatusBadge';
+import { Panel } from '@/components/lm/parts';
 import { Banner } from '@/components/ui/Banner';
 import { Button, LinkButton } from '@/components/ui/Button';
-import { Section } from '@/components/ui/Card';
 import { Change, ChangeSummary } from '@/components/ui/ChangeSummary';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { handOver } from '@/data-access/lm-client/borrowing';
@@ -21,11 +22,9 @@ import type { HandOverResult } from '@/data-access/views-lm-borrowing';
 export function HandOverPanel({
   request,
   labManagerName,
-  photosRequired,
 }: {
   request: { id: string; version: number; quantity: number; itemName: string; studentName: string };
   labManagerName: string;
-  photosRequired: boolean;
 }) {
   const router = useRouter();
   const [photos, setPhotos] = useState<Partial<Record<PhotoPosition, string>>>({});
@@ -33,15 +32,11 @@ export function HandOverPanel({
   const [done, setDone] = useState<HandOverResult | null>(null);
   const cmd = useCommand(handOver);
   const photoCount = PHOTO_POSITIONS.filter((p) => Boolean(photos[p])).length;
-  const complete = !photosRequired || photoCount === PHOTO_POSITIONS.length;
+  const complete = photoCount === PHOTO_POSITIONS.length;
 
   if (done)
     return (
-      <div
-        tabIndex={-1}
-        ref={(el) => el?.focus()}
-        className="mb-6 max-w-[880px] focus:outline-none"
-      >
+      <div tabIndex={-1} ref={(el) => el?.focus()} className="mb-6 focus:outline-none">
         <Banner
           tone="success"
           title={`Handed over: ${request.itemName} to ${request.studentName}.`}
@@ -53,17 +48,14 @@ export function HandOverPanel({
     );
 
   return (
-    <Section
-      title={photosRequired ? 'Four photos of the item' : 'Handover photos (optional)'}
-      description={
-        photosRequired
-          ? 'Required for serialized or high-value items (₹5,000+). Photograph all four sides as you hand it over.'
-          : 'Optional for bulk items under ₹5,000. You can attach photos or hand over directly.'
-      }
-      className="max-w-[1100px]"
+    <Panel
+      icon={Camera}
+      iconClassName="bg-apricot"
+      title="Four photos of the item"
+      description="Photograph all four sides as you hand it over."
     >
       <FourSidePhotos onChange={setPhotos} disabled={cmd.pending} />
-      <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+      <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5">
         <Button
           variant="primary"
           disabled={!complete}
@@ -76,8 +68,6 @@ export function HandOverPanel({
         </Button>
         {!complete ? (
           <span className="text-sm text-ink-2">Add all four photos to hand over.</span>
-        ) : !photosRequired && photoCount === 0 ? (
-          <span className="text-sm text-ink-3">No photos attached (optional for this item).</span>
         ) : null}
       </div>
       <ConfirmDialog
@@ -115,13 +105,11 @@ export function HandOverPanel({
             ['Responsible', `Stays with you (${labManagerName}) until the student accepts`],
             [
               'Photos',
-              photoCount === 0
-                ? 'None attached (optional for bulk items under ₹5,000)'
-                : `${photoCount} ${photoCount === 1 ? 'photo' : 'photos'} attached (kept in history)`,
+              `${photoCount} ${photoCount === 1 ? 'photo' : 'photos'} attached (kept in history)`,
             ],
           ]}
         />
       </ConfirmDialog>
-    </Section>
+    </Panel>
   );
 }

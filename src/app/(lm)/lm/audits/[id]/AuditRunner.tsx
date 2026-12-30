@@ -1,5 +1,6 @@
 'use client';
 
+import { Building2, Camera, CheckCircle2, GraduationCap, TriangleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { AuditMark } from '@/contracts';
@@ -8,6 +9,14 @@ import { formatCount } from '@/client/format';
 import { saveAuditMarks, submitAudit } from '@/data-access/lm-client/audits';
 import type { LmAuditDetail, LmAuditLineView } from '@/data-access/views-lm-audits';
 import { PhotoInput } from '@/components/domain/PhotoInput';
+import {
+  COMPACT_TABLE,
+  ACTION_BAR,
+  CARD,
+  EMPTY_NOTE,
+  FLUSH_TABLE,
+  IconTile,
+} from '@/components/lm/parts';
 import { Badge } from '@/components/ui/Badge';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
@@ -31,6 +40,10 @@ const GROUPS = [
     hint: 'Present means you have confirmed with the student that they still hold it.',
   },
 ] as const;
+
+const STAT = 'min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card';
+const STAT_LABEL = 'text-sm font-medium text-ink';
+const STAT_NUMBER = 'tabular mt-1.5 text-3xl font-semibold tracking-[-0.03em] text-ink';
 
 /** Step 1: mark every item. Step 2: review and submit (one confirmation, then final). */
 export function AuditRunner({ audit }: { audit: LmAuditDetail }) {
@@ -108,8 +121,8 @@ export function AuditRunner({ audit }: { audit: LmAuditDetail }) {
               set={set}
             />
           ))}
-          <div className="sticky bottom-0 -mx-1 flex items-center gap-3 border-t border-line bg-canvas px-1 py-3">
-            <p className="mr-auto text-sm text-ink-2" aria-live="polite">
+          <div className={ACTION_BAR}>
+            <p className="tabular mr-auto min-w-0 py-1 pl-4 text-sm text-ink-2" aria-live="polite">
               {formatCount(audit.lines.length - summary.unmarked.length)} of{' '}
               {formatCount(audit.lines.length)} marked
               {summary.needPhoto.length
@@ -135,15 +148,21 @@ export function AuditRunner({ audit }: { audit: LmAuditDetail }) {
             Check the result below. After you submit, the audit is final and the Central Manager can
             see it.
           </p>
-          <dl className="mb-4 grid max-w-md grid-cols-[160px_1fr] gap-y-2 rounded-md border border-line bg-surface p-4 text-sm">
-            <dt className="text-ink-2">Items checked</dt>
-            <dd>{formatCount(audit.lines.length)}</dd>
-            <dt className="text-ink-2">Present</dt>
-            <dd>{formatCount(audit.lines.length - summary.missing.length)}</dd>
-            <dt className="text-ink-2">Missing</dt>
-            <dd className={summary.missing.length ? 'font-medium text-danger-fg' : ''}>
-              {formatCount(summary.missing.length)}
-            </dd>
+          <dl className="dot-board mb-5 grid grid-cols-3 gap-3 rounded-[24px] border border-line p-4 xl:gap-4">
+            <div className={STAT}>
+              <dt className={STAT_LABEL}>Items checked</dt>
+              <dd className={STAT_NUMBER}>{formatCount(audit.lines.length)}</dd>
+            </div>
+            <div className={cn(STAT, 'bg-sage!')}>
+              <dt className={STAT_LABEL}>Present</dt>
+              <dd className={STAT_NUMBER}>
+                {formatCount(audit.lines.length - summary.missing.length)}
+              </dd>
+            </div>
+            <div className={cn(STAT, summary.missing.length ? 'bg-coral!' : '')}>
+              <dt className={STAT_LABEL}>Missing</dt>
+              <dd className={STAT_NUMBER}>{formatCount(summary.missing.length)}</dd>
+            </div>
           </dl>
           {summary.missing.length ? (
             <Banner tone="warning" title="These items will be reported as Missing" className="mb-4">
@@ -157,7 +176,7 @@ export function AuditRunner({ audit }: { audit: LmAuditDetail }) {
               </ul>
             </Banner>
           ) : null}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button onClick={() => setStep(1)}>Back to marking</Button>
             <Button variant="primary" onClick={() => setConfirm(true)}>
               Submit audit
@@ -213,13 +232,21 @@ function GroupTable({
   set: (id: string, patch: Partial<LineState>) => void;
 }) {
   return (
-    <section className="mb-6">
-      <h2 className="text-base font-semibold">
-        {title} <span className="font-normal text-ink-2">({formatCount(lines.length)})</span>
-      </h2>
-      <p className="mb-2 text-sm text-ink-2">{hint}</p>
+    <section className={cn(CARD, 'mb-6 overflow-hidden')}>
+      <div className="flex items-center gap-3.5 px-5 pt-5 pb-4">
+        <IconTile className={withStudent ? 'bg-sky-soft' : 'bg-sage'}>
+          {withStudent ? <GraduationCap strokeWidth={1.75} /> : <Building2 strokeWidth={1.75} />}
+        </IconTile>
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">
+            {title}{' '}
+            <span className="tabular font-normal text-ink-2">({formatCount(lines.length)})</span>
+          </h2>
+          <p className="mt-0.5 text-sm text-ink-2">{hint}</p>
+        </div>
+      </div>
       {lines.length ? (
-        <Table caption={`${title} items to check`}>
+        <Table caption={`${title} items to check`} className={cn(FLUSH_TABLE, COMPACT_TABLE)}>
           <thead>
             <tr>
               <Th>Item</Th>
@@ -234,14 +261,16 @@ function GroupTable({
               const s = state[l.id]!;
               return (
                 <Tr key={l.id}>
-                  <Td>{l.itemName}</Td>
-                  <Td align="right">{formatCount(l.quantity)}</Td>
+                  <Td className="min-w-[110px] lg:min-w-[160px] font-medium">{l.itemName}</Td>
+                  <Td align="right" className="text-base font-semibold">
+                    {formatCount(l.quantity)}
+                  </Td>
                   {withStudent ? <Td>{l.student?.name}</Td> : null}
                   <Td>
                     <div
                       role="group"
                       aria-label={`Result for ${l.itemName}`}
-                      className="flex gap-1.5"
+                      className="inline-flex gap-1 rounded-full bg-neutral-bg p-1"
                     >
                       {(['PRESENT', 'MISSING'] as const).map((m) => (
                         <button
@@ -252,20 +281,30 @@ function GroupTable({
                             set(l.id, m === 'MISSING' ? { mark: m, photoId: null } : { mark: m })
                           }
                           className={cn(
-                            'h-7 rounded-sm border px-2.5 text-sm font-medium',
+                            'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap transition-colors duration-150',
                             s.mark === m
                               ? m === 'PRESENT'
                                 ? 'border-success-line bg-success-bg text-success-fg'
                                 : 'border-danger-line bg-danger-bg text-danger-fg'
-                              : 'border-line-strong bg-surface text-ink hover:bg-subtle',
+                              : 'border-transparent bg-transparent text-ink-2 hover:bg-surface hover:text-ink',
                           )}
                         >
-                          {m === 'PRESENT' ? '● Present' : '▲ Missing'}
+                          {m === 'PRESENT' ? (
+                            <>
+                              <CheckCircle2 aria-hidden="true" size={13} strokeWidth={2.2} />
+                              Present
+                            </>
+                          ) : (
+                            <>
+                              <TriangleAlert aria-hidden="true" size={13} strokeWidth={2.2} />
+                              Missing
+                            </>
+                          )}
                         </button>
                       ))}
                     </div>
                   </Td>
-                  <Td className="py-1.5">
+                  <Td className="lg:min-w-[230px] py-2">
                     {s.mark !== 'PRESENT' ? (
                       <span className="text-ink-3">—</span>
                     ) : s.photoId ? (
@@ -280,8 +319,8 @@ function GroupTable({
                         </Button>
                       </span>
                     ) : l.photoRequiredForPresent ? (
-                      <div className="flex flex-col gap-1">
-                        <Badge tone="warning" marker="◐">
+                      <div className="flex flex-col items-start gap-1.5">
+                        <Badge tone="warning" icon={Camera}>
                           Photo needed (over ₹5,000)
                         </Badge>
                         <PhotoInput
@@ -304,9 +343,7 @@ function GroupTable({
           </tbody>
         </Table>
       ) : (
-        <p className="rounded-md border border-line bg-surface px-4 py-3 text-sm text-ink-2">
-          Nothing in this group.
-        </p>
+        <p className={EMPTY_NOTE}>Nothing in this group.</p>
       )}
     </section>
   );

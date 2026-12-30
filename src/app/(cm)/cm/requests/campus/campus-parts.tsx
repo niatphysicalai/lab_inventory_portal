@@ -50,9 +50,9 @@ export function CampusRequestProgress({ r }: { r: CentralRequestProgressView }) 
           <Badge tone="info">Partly sent</Badge>
         </>
       ) : null}
-      <span className="mt-1 block text-ink-2">{stageText(r)}</span>
+      <span className="mt-1.5 block text-xs font-normal text-ink-2">{stageText(r)}</span>
       {s && s.unitsReceived ? (
-        <span className="mt-1 block text-xs text-ink-2">
+        <span className="mt-1 block text-xs font-normal text-ink-2">
           {formatCount(s.unitsAccepted)} accepted (With Central Manager)
           {s.unitsFlagged ? (
             <>

@@ -19,12 +19,12 @@ const STATUS_OPTIONS: { status: TargetStatus; label: string; help: string }[] = 
   {
     status: 'VERIFIED',
     label: 'Verified — acknowledged and under follow-up',
-    help: 'Confirms you reviewed and verified the student’s report and are following up.',
+    help: 'Confirms you reviewed and verified the report and are following up.',
   },
   {
     status: 'RESOLVED',
     label: 'Resolved — action taken and closed',
-    help: 'Marks the issue as resolved and shares your closing note with the student.',
+    help: 'Marks the issue as resolved and saves your private closing note.',
   },
 ];
 
@@ -47,7 +47,7 @@ export function VerifyIssueButton({ issue }: { issue: StudentIssueView }) {
 
   const submit = async () => {
     if (!note.trim()) {
-      setNoteError('Enter a verification note for the student.');
+      setNoteError('Enter a verification note for the private record.');
       return;
     }
     setNoteError(undefined);
@@ -83,7 +83,7 @@ export function VerifyIssueButton({ issue }: { issue: StudentIssueView }) {
         onClose={close}
         variant="drawer"
         size="lg"
-        title="Verify student issue"
+        title="Review report"
         description={`${STUDENT_ISSUE_CATEGORY_LABELS[issue.category]} · ${issue.student.name}${issue.lab ? ` · ${issue.lab.name}` : ''}`}
         dismissible={!cmd.pending}
         footer={
@@ -104,11 +104,11 @@ export function VerifyIssueButton({ issue }: { issue: StudentIssueView }) {
       >
         <CommandErrorBanner error={cmd.error} className="mb-4" />
 
-        <div className="mb-4 rounded-md border border-line bg-subtle/60 p-3.5 text-sm">
-          <p className="font-semibold text-ink">{issue.subject}</p>
+        <div className="mb-6 rounded-2xl bg-[#f4f5f1] p-5 text-sm break-words">
+          <p className="text-lg font-semibold tracking-[-0.02em] text-ink">{issue.subject}</p>
           <p className="mt-1.5 whitespace-pre-wrap text-ink-2">{issue.description}</p>
           {issue.lab ? (
-            <p className="mt-2 text-xs text-ink-3">
+            <p className="mt-4 border-t border-line pt-3 text-xs text-ink-2">
               Campus: {issue.lab.name}
               {issue.lab.labManagerName ? ` · Lab Manager: ${issue.lab.labManagerName}` : ''}
               {issue.lab.instructorName ? ` · Instructor: ${issue.lab.instructorName}` : ''}
@@ -116,18 +116,18 @@ export function VerifyIssueButton({ issue }: { issue: StudentIssueView }) {
           ) : null}
         </div>
 
-        <fieldset className="mb-4 space-y-2">
-          <legend className="mb-2 text-sm font-medium text-ink">Verification status</legend>
-          {STATUS_OPTIONS.map((opt) => {
+        <fieldset className="mb-6 space-y-2.5">
+          <legend className="mb-2.5 text-sm font-semibold text-ink">Verification status</legend>
+          {STATUS_OPTIONS.filter((opt) => opt.status !== issue.status).map((opt) => {
             const selected = status === opt.status;
             return (
               <label
                 key={opt.status}
                 className={cn(
-                  'flex cursor-pointer items-start gap-2.5 rounded-md border p-3 transition-colors',
+                  'flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors focus-within:ring-2 focus-within:ring-accent-bright/50',
                   selected
-                    ? 'border-accent bg-accent-subtle/60'
-                    : 'border-line bg-surface hover:bg-subtle/50',
+                    ? 'border-ink bg-apricot/35'
+                    : 'border-line bg-surface hover:border-line-strong hover:bg-brand-surface',
                 )}
               >
                 <input
@@ -136,11 +136,11 @@ export function VerifyIssueButton({ issue }: { issue: StudentIssueView }) {
                   value={opt.status}
                   checked={selected}
                   onChange={() => setStatus(opt.status)}
-                  className="mt-0.5 accent-accent"
+                  className="mt-0.5 size-4 shrink-0 cursor-pointer accent-ink"
                 />
                 <span className="min-w-0">
-                  <span className="block text-sm font-medium text-ink">{opt.label}</span>
-                  <span className="block text-xs text-ink-3">{opt.help}</span>
+                  <span className="block text-sm font-semibold text-ink">{opt.label}</span>
+                  <span className="mt-0.5 block text-xs text-ink-2">{opt.help}</span>
                 </span>
               </label>
             );
@@ -151,7 +151,7 @@ export function VerifyIssueButton({ issue }: { issue: StudentIssueView }) {
           id="verify-issue-note"
           label="Verification note"
           error={noteError ?? cmd.fieldError('note')}
-          help="Shared with the student on their Report Issue page (max 1000 characters)."
+          help="Visible only to the Central Manager (max 1000 characters)."
         >
           <Textarea
             {...describedBy('verify-issue-note', noteError ?? cmd.fieldError('note'), true)}

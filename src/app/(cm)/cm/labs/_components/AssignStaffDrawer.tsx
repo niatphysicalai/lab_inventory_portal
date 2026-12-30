@@ -114,6 +114,7 @@ export function AssignStaffDrawer({
               id="assign-la"
               label={labManagerLabel}
               help={`${labManagerLabel}s already looking after another lab can't be chosen.`}
+              className="rounded-2xl bg-[#f4f5f1] p-5"
             >
               <Combobox
                 id="assign-la"
@@ -136,7 +137,11 @@ export function AssignStaffDrawer({
                 ]}
               />
             </Field>
-            <Field id="assign-ins" label="Instructor" className="mb-0">
+            <Field
+              id="assign-ins"
+              label="Instructor"
+              className="mb-0! rounded-2xl bg-[#f4f5f1] p-5"
+            >
               <Combobox
                 id="assign-ins"
                 searchable

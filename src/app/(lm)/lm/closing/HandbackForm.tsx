@@ -6,6 +6,7 @@ import { useCommand } from '@/client/use-command';
 import { formatCount } from '@/client/format';
 import { shipHandback } from '@/data-access/lm-client/audits';
 import type { LmClosingStockLine } from '@/data-access/views-lm-audits';
+import { EMPTY_NOTE, FLUSH_TABLE } from '@/components/lm/parts';
 import { Button } from '@/components/ui/Button';
 import { ChangeSummary } from '@/components/ui/ChangeSummary';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -20,12 +21,7 @@ export function HandbackForm({ lines }: { lines: LmClosingStockLine[] }) {
   const [confirm, setConfirm] = useState(false);
   const cmd = useCommand(shipHandback);
 
-  if (!lines.length)
-    return (
-      <p className="rounded-md border border-line bg-surface px-4 py-3 text-sm text-ink-2">
-        Nothing is left in your lab to send back.
-      </p>
-    );
+  if (!lines.length) return <p className={EMPTY_NOTE}>Nothing is left in your lab to send back.</p>;
 
   const picked = lines.filter((l) => (qty[l.allocationId] ?? 0) > 0);
   const totalUnits = picked.reduce((n, l) => n + qty[l.allocationId]!, 0);
@@ -53,7 +49,7 @@ export function HandbackForm({ lines }: { lines: LmClosingStockLine[] }) {
 
   return (
     <>
-      <Table caption="In lab stock that can be sent back">
+      <Table caption="In lab stock that can be sent back" className={FLUSH_TABLE}>
         <thead>
           <tr>
             <Th>Item</Th>
@@ -64,8 +60,10 @@ export function HandbackForm({ lines }: { lines: LmClosingStockLine[] }) {
         <tbody>
           {lines.map((l) => (
             <Tr key={l.allocationId}>
-              <Td>{l.itemName}</Td>
-              <Td align="right">{formatCount(l.quantity)}</Td>
+              <Td className="font-medium">{l.itemName}</Td>
+              <Td align="right" className="text-base font-semibold">
+                {formatCount(l.quantity)}
+              </Td>
               <Td align="right">
                 <input
                   aria-label={`Quantity of ${l.itemName} to send back`}
@@ -75,14 +73,14 @@ export function HandbackForm({ lines }: { lines: LmClosingStockLine[] }) {
                   max={l.quantity}
                   value={qty[l.allocationId] ?? 0}
                   onChange={(e) => setQuantity(l, e.target.value)}
-                  className={`${inputClass} !w-20 text-right`}
+                  className={`${inputClass} tabular !w-[88px] text-right`}
                 />
               </Td>
             </Tr>
           ))}
         </tbody>
       </Table>
-      <div className="mt-3 flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2 border-t border-line p-5">
         <Button variant="primary" disabled={!picked.length} onClick={() => setConfirm(true)}>
           Send back
         </Button>
@@ -97,7 +95,7 @@ export function HandbackForm({ lines }: { lines: LmClosingStockLine[] }) {
           {allSelected ? 'Clear selection' : 'Select everything'}
         </Button>
         {picked.length ? (
-          <span className="text-sm text-ink-2">
+          <span className="tabular ml-2 text-sm text-ink-2">
             {formatCount(totalUnits)} units from {picked.length} item
             {picked.length === 1 ? '' : 's'}
           </span>

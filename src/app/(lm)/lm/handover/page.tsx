@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { HandHelping, Hourglass } from 'lucide-react';
 import { formatDateTime } from '@/client/format';
 import { LinkButton } from '@/components/ui/Button';
-import { Section } from '@/components/ui/Card';
+import { ACTION_TABLE, EMPTY_IN_PANEL, FLUSH_TABLE, Panel } from '@/components/lm/parts';
+import { cn } from '@/components/ui/cn';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Sub, Table, Td, Th, Tr } from '@/components/ui/Table';
@@ -24,17 +25,21 @@ export default async function HandoverQueuePage() {
         title="Hand over to students"
         description="Requests the Instructor approved. Open one, take four photos of the item and hand it over."
       />
-      <Section
+      <Panel
+        icon={HandHelping}
+        iconClassName="bg-apricot"
         title={`Ready to hand over (${ready.count})`}
         description="Oldest approval first."
         flush
       >
         {ready.count === 0 ? (
-          <EmptyState icon={HandHelping} title="Nothing to hand over">
-            Approved requests appear here.
-          </EmptyState>
+          <div className={EMPTY_IN_PANEL}>
+            <EmptyState icon={HandHelping} title="Nothing to hand over">
+              Approved requests appear here.
+            </EmptyState>
+          </div>
         ) : (
-          <Table caption="Requests ready to hand over">
+          <Table caption="Requests ready to hand over" className={cn(FLUSH_TABLE, ACTION_TABLE)}>
             <thead>
               <tr>
                 <Th>Student</Th>
@@ -50,13 +55,15 @@ export default async function HandoverQueuePage() {
             <tbody>
               {ready.items.map((r) => (
                 <Tr key={r.id}>
-                  <Td>{studentLabel(r)}</Td>
-                  <Td>
+                  <Td className="lg:min-w-[150px] font-semibold">{studentLabel(r)}</Td>
+                  <Td className="lg:min-w-[150px]">
                     {r.item.name}
                     {r.item.serialOrTag ? <Sub mono>{r.item.serialOrTag}</Sub> : null}
                   </Td>
-                  <Td align="right">{r.quantity}</Td>
-                  <Td>
+                  <Td align="right" className="text-base font-semibold">
+                    {r.quantity}
+                  </Td>
+                  <Td className="tabular lg:min-w-[130px]">
                     {r.approvedAt ? formatDateTime(r.approvedAt) : '—'}
                     {r.instructor ? <Sub>by {r.instructor.name}</Sub> : null}
                   </Td>
@@ -64,7 +71,7 @@ export default async function HandoverQueuePage() {
                     {r.reason}
                   </Td>
                   <Td align="right">
-                    <LinkButton size="sm" href={`/lm/handover/${r.id}`}>
+                    <LinkButton size="sm" variant="primary" href={`/lm/handover/${r.id}`}>
                       Open
                     </LinkButton>
                   </Td>
@@ -73,19 +80,26 @@ export default async function HandoverQueuePage() {
             </tbody>
           </Table>
         )}
-      </Section>
+      </Panel>
 
-      <Section
+      <Panel
+        icon={Hourglass}
+        iconClassName="bg-lilac"
         title={`Waiting for the student to accept (${waiting.count})`}
         description="Handed over. You stay responsible until the student accepts in the portal."
         flush
       >
         {waiting.count === 0 ? (
-          <EmptyState icon={Hourglass} title="Nothing is waiting for a student">
-            Items you hand over appear here until the student accepts them.
-          </EmptyState>
+          <div className={EMPTY_IN_PANEL}>
+            <EmptyState icon={Hourglass} title="Nothing is waiting for a student">
+              Items you hand over appear here until the student accepts them.
+            </EmptyState>
+          </div>
         ) : (
-          <Table caption="Items handed over and waiting for the student to accept">
+          <Table
+            caption="Items handed over and waiting for the student to accept"
+            className={cn(FLUSH_TABLE, ACTION_TABLE)}
+          >
             <thead>
               <tr>
                 <Th>Student</Th>
@@ -100,13 +114,17 @@ export default async function HandoverQueuePage() {
             <tbody>
               {waiting.items.map((r) => (
                 <Tr key={r.id}>
-                  <Td>{studentLabel(r)}</Td>
-                  <Td>
+                  <Td className="lg:min-w-[150px] font-semibold">{studentLabel(r)}</Td>
+                  <Td className="lg:min-w-[150px]">
                     {r.item.name}
                     {r.item.serialOrTag ? <Sub mono>{r.item.serialOrTag}</Sub> : null}
                   </Td>
-                  <Td align="right">{r.quantity}</Td>
-                  <Td>{r.handedOverAt ? formatDateTime(r.handedOverAt) : '—'}</Td>
+                  <Td align="right" className="text-base font-semibold">
+                    {r.quantity}
+                  </Td>
+                  <Td className="tabular lg:min-w-[130px] text-ink-2!">
+                    {r.handedOverAt ? formatDateTime(r.handedOverAt) : '—'}
+                  </Td>
                   <Td align="right">
                     <LinkButton size="sm" variant="ghost" href={`/lm/handover/${r.id}`}>
                       Details
@@ -117,7 +135,7 @@ export default async function HandoverQueuePage() {
             </tbody>
           </Table>
         )}
-      </Section>
+      </Panel>
     </>
   );
 }

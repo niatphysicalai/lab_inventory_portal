@@ -8,6 +8,7 @@ import type {
 } from '@/data-access/views-home';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClass } from '@/components/ui/Button';
+import { cn } from '@/components/ui/cn';
 import { formatCount } from '@/client/format';
 import { Card, CardEmpty, ageLabel } from './Card';
 
@@ -21,15 +22,21 @@ function Lines({
   showStock?: boolean;
 }) {
   return (
-    <ul className="mt-1.5 space-y-1 text-sm text-ink">
+    <ul className="mt-2.5 space-y-1.5 text-sm text-ink">
       {lines.map((l, i) => (
-        <li key={i} className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+        <li
+          key={i}
+          className={cn(
+            'flex min-w-0 items-baseline gap-x-1.5 gap-y-0.5',
+            showStock && 'flex-wrap',
+          )}
+        >
           <span className="tabular shrink-0 font-semibold text-brand-navy">
             {formatCount(l.quantity)} ×
           </span>
           <span className="min-w-0 break-words font-medium text-ink">{l.description}</span>
           {showStock && l.centralAvailable !== undefined && l.centralAvailable !== null ? (
-            <span className="tabular inline-flex shrink-0 items-center rounded-sm border border-line bg-brand-surface px-1.5 py-0.5 text-xs font-medium text-ink-2">
+            <span className="tabular inline-flex shrink-0 items-center rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-2">
               {formatCount(l.centralAvailable)} in Central Store
             </span>
           ) : null}
@@ -42,14 +49,14 @@ function Lines({
 /** Reason is cut to two lines on screen; the full text stays in the page and in the hover title. */
 function Reason({ text }: { text: string }) {
   return (
-    <p title={text} className="mt-1.5 line-clamp-2 text-sm text-ink-2">
+    <p title={text} className="mt-2.5 line-clamp-2 text-sm text-ink-2">
       {text}
     </p>
   );
 }
 
 const ROW =
-  'grid grid-cols-1 gap-3 px-4 py-3.5 transition-colors duration-150 hover:bg-brand-surface/50 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4';
+  'grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_1fr] items-start gap-x-4 gap-y-3 rounded-2xl bg-[#f4f5f1] p-4 transition-colors duration-150 hover:bg-subtle';
 
 /** Waiting requests the Central Store can cover in full. Same records as the Requests page. */
 export function StockRequestsCard({
@@ -68,27 +75,30 @@ export function StockRequestsCard({
       icon={Boxes}
       count={total}
       tone="info"
+      iconClassName="bg-sky"
       action={{ href: '/cm/requests?tab=waiting&source=central', label: 'View all' }}
       className={className}
     >
       {items.length ? (
-        <ul className="divide-y divide-line">
+        <ul className="space-y-3">
           {items.map((r) => (
             <li key={r.id} className={ROW}>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <p className="font-semibold text-ink">{r.lab.name}</p>
+                  <p className="text-base font-semibold tracking-[-0.01em] text-ink">
+                    {r.lab.name}
+                  </p>
                   <span className="text-xs text-ink-3">Requested by {r.requestedBy}</span>
                 </div>
                 <Lines lines={r.lines} showStock />
                 <Reason text={r.reason} />
               </div>
-              <div className="flex shrink-0 flex-row items-center justify-between gap-2 sm:flex-col sm:items-end sm:gap-2">
-                <span className="tabular inline-flex items-center gap-1 text-xs text-ink-3">
+              <div className="contents">
+                <span className="tabular inline-flex h-6 items-center gap-1 justify-self-end text-xs text-ink-3">
                   <Clock aria-hidden="true" size={12} strokeWidth={1.75} />
                   {ageLabel(r.ageDays)}
                 </span>
-                <div className="flex flex-wrap items-center justify-end gap-2">
+                <div className="col-span-2 flex flex-wrap items-center justify-end gap-2">
                   <Link
                     href={`/cm/requests/${r.id}`}
                     className={buttonClass('ghost', 'sm')}
@@ -112,7 +122,7 @@ export function StockRequestsCard({
         <CardEmpty>No requests are waiting for Central Store stock.</CardEmpty>
       )}
       {total > items.length ? (
-        <p className="tabular border-t border-line bg-brand-surface/40 px-4 py-2 text-xs text-ink-3">
+        <p className="tabular px-1 text-xs text-ink-3">
           Showing the oldest {formatCount(items.length)} of {formatCount(total)}.
         </p>
       ) : null}
@@ -137,37 +147,40 @@ export function TransferRequestsCard({
       icon={ArrowLeftRight}
       count={total}
       tone="warning"
+      iconClassName="bg-apricot"
       action={{ href: '/cm/requests?tab=waiting&source=transfer', label: 'View all' }}
       className={className}
     >
       {items.length ? (
-        <ul className="divide-y divide-line">
+        <ul className="space-y-3">
           {items.map((r) => (
             <li key={r.id} className={ROW}>
-              <div className="min-w-0">
+              <div className="row-span-2 min-w-0">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <p className="font-semibold text-ink">{r.lab.name}</p>
+                  <p className="text-base font-semibold tracking-[-0.01em] text-ink">
+                    {r.lab.name}
+                  </p>
                   <span className="text-xs text-ink-3">Requested by {r.requestedBy}</span>
                 </div>
                 <Lines lines={r.lines} />
                 <Reason text={r.reason} />
-                <p className="mt-1.5 text-xs text-ink-3">
+                <p className="mt-2.5 text-xs text-ink-3">
                   Supplying campus: <span className="font-medium text-ink-2">Not chosen yet</span>
                 </p>
               </div>
-              <div className="flex shrink-0 flex-row items-center justify-between gap-2 sm:flex-col sm:items-end sm:gap-2">
-                <div className="flex items-center gap-2">
-                  <Badge tone="warning" marker="●">
+              <div className="contents">
+                <div className="flex items-center gap-2 justify-self-end">
+                  <Badge tone="warning" icon={Clock}>
                     Waiting
                   </Badge>
-                  <span className="tabular inline-flex items-center gap-1 text-xs text-ink-3">
+                  <span className="tabular inline-flex h-6 items-center gap-1 justify-self-end text-xs text-ink-3">
                     <Clock aria-hidden="true" size={12} strokeWidth={1.75} />
                     {ageLabel(r.ageDays)}
                   </span>
                 </div>
                 <Link
                   href={`/cm/requests/${r.id}`}
-                  className={buttonClass('primary', 'sm')}
+                  className={buttonClass('primary', 'sm', 'self-end justify-self-end')}
                   aria-label={`Review transfer request from ${r.lab.name}`}
                 >
                   Review
@@ -180,7 +193,7 @@ export function TransferRequestsCard({
         <CardEmpty>No transfer requests are waiting.</CardEmpty>
       )}
       {total > items.length ? (
-        <p className="tabular border-t border-line bg-brand-surface/40 px-4 py-2 text-xs text-ink-3">
+        <p className="tabular px-1 text-xs text-ink-3">
           Showing the oldest {formatCount(items.length)} of {formatCount(total)}.
         </p>
       ) : null}
@@ -205,38 +218,41 @@ export function CampusRequestsCard({
       icon={Send}
       count={total}
       tone="info"
+      iconClassName="bg-lilac"
       action={{ href: '/cm/requests?tab=campus', label: 'View all' }}
       className={className}
     >
       {items.length ? (
-        <ul className="divide-y divide-line">
+        <ul className="space-y-3">
           {items.map((r) => (
             <li key={r.id} className={ROW}>
-              <div className="min-w-0">
+              <div className="row-span-2 min-w-0">
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <p className="font-semibold text-ink">{r.lab.name}</p>
+                  <p className="text-base font-semibold tracking-[-0.01em] text-ink">
+                    {r.lab.name}
+                  </p>
                   <span className="text-xs text-ink-3">
                     {r.responsible ? `Lab Manager: ${r.responsible}` : 'No Lab Manager assigned'}
                   </span>
                 </div>
                 <Lines lines={r.lines} />
-                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-2">
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-ink-2">
                   <span>{r.progress}</span>
                   {r.partlySent ? (
-                    <Badge tone="warning" marker="●">
+                    <Badge tone="warning" icon={Send}>
                       Partly sent
                     </Badge>
                   ) : null}
                 </div>
               </div>
-              <div className="flex shrink-0 flex-row items-center justify-between gap-2 sm:flex-col sm:items-end sm:gap-2">
-                <span className="tabular inline-flex items-center gap-1 text-xs text-ink-3">
+              <div className="contents">
+                <span className="tabular inline-flex h-6 items-center gap-1 justify-self-end text-xs text-ink-3">
                   <Clock aria-hidden="true" size={12} strokeWidth={1.75} />
                   {ageLabel(r.ageDays)}
                 </span>
                 <Link
                   href={`/cm/requests/campus/${r.id}`}
-                  className={buttonClass('secondary', 'sm')}
+                  className={buttonClass('secondary', 'sm', 'self-end justify-self-end')}
                   aria-label={`Inspect request to ${r.lab.name}`}
                 >
                   Inspect
@@ -246,7 +262,7 @@ export function CampusRequestsCard({
           ))}
         </ul>
       ) : (
-        <div className="flex min-w-0 flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#f4f5f1] p-4">
           <p className="text-sm text-ink-2">No open requests to campuses.</p>
           <Link href="/cm/requests/campus/new" className={buttonClass('secondary', 'sm')}>
             Ask a campus
@@ -254,7 +270,7 @@ export function CampusRequestsCard({
         </div>
       )}
       {total > items.length ? (
-        <p className="tabular border-t border-line bg-brand-surface/40 px-4 py-2 text-xs text-ink-3">
+        <p className="tabular px-1 text-xs text-ink-3">
           Showing the oldest {formatCount(items.length)} of {formatCount(total)}.
         </p>
       ) : null}

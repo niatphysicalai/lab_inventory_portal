@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'Ask for items' };
  * (never chosen on screen). Asking moves nothing; the Central Manager decides.
  */
 export default async function LmNewRequestPage() {
-  const { lab } = await requireLabManager();
+  const { user, lab } = await requireLabManager();
   const catalogue = await lmRequestCatalogue();
   return (
     <>
@@ -22,7 +22,12 @@ export default async function LmNewRequestPage() {
         description={`Ask the Central Manager for items for ${lab.name}. Choose items from the list, or describe them if they are not listed.`}
       />
       {lab.lifecycle === 'ACTIVE' ? (
-        <NewRequestForm labName={lab.name} catalogue={catalogue} />
+        <NewRequestForm
+          labName={lab.name}
+          catalogue={catalogue}
+          initialPhone={user.phone}
+          initialEmail={user.email}
+        />
       ) : (
         <Banner tone="warning" title={`${lab.name} is closing, so it can't ask for items.`}>
           Talk to the Central Manager if you need something.

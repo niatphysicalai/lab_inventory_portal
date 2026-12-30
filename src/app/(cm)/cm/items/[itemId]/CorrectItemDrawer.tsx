@@ -163,7 +163,7 @@ export function CorrectItemDrawer({
             <Banner
               tone="info"
               title="Only descriptive details can be corrected here"
-              className="mb-4"
+              className="mb-6"
             >
               You can correct the name, unit cost, and serial or tag number. Status, quantity, lab,
               and responsible person can&apos;t be changed here.

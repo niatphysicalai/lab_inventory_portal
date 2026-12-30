@@ -8,6 +8,8 @@ import { formatCount, formatMoney } from '@/client/format';
 import { ItemThumbnail } from '@/components/domain/ItemThumbnail';
 import { Responsible } from '@/components/domain/Responsible';
 import { StatusBadge } from '@/components/domain/StatusBadge';
+import { cn } from '@/components/ui/cn';
+import { TEXT_LINK } from '@/components/lm/parts';
 import { Sub, Table, Td, Th, Tr } from '@/components/ui/Table';
 
 function Movement({ a }: { a: LabStockAllocationView }) {
@@ -22,8 +24,11 @@ function Movement({ a }: { a: LabStockAllocationView }) {
 
 function Breakdown({ group, id }: { group: LabStockGroupView; id: string }) {
   return (
-    <div id={id} className="min-w-0 bg-canvas px-3 py-3 pl-10">
-      <Table caption={`Where ${group.name} is and who is responsible`}>
+    <div id={id} className="dot-board m-1 max-w-full min-w-0 rounded-[24px] p-3 xl:m-2 xl:p-4">
+      <Table
+        caption={`Where ${group.name} is and who is responsible`}
+        className="max-xl:[&_td]:px-3 max-xl:[&_th]:px-3"
+      >
         <thead>
           <tr>
             <Th align="right">Qty</Th>
@@ -40,8 +45,10 @@ function Breakdown({ group, id }: { group: LabStockGroupView; id: string }) {
         <tbody>
           {group.allocations.map((a) => (
             <Tr key={a.allocationId}>
-              <Td align="right">{formatCount(a.quantity)}</Td>
-              <Td>
+              <Td align="right" className="text-base font-semibold">
+                {formatCount(a.quantity)}
+              </Td>
+              <Td className="whitespace-nowrap">
                 <StatusBadge status={a.status} />
               </Td>
               <Td className="min-w-[120px]">
@@ -53,16 +60,15 @@ function Breakdown({ group, id }: { group: LabStockGroupView; id: string }) {
               <Td>{a.student ? a.student.name : <span className="text-ink-3">None</span>}</Td>
               <Td>
                 {a.serialOrTag ? (
-                  <span className="font-mono text-xs">{a.serialOrTag}</span>
+                  <span className="inline-block rounded-full bg-neutral-bg px-2.5 py-1 font-mono text-xs whitespace-nowrap text-ink">
+                    {a.serialOrTag}
+                  </span>
                 ) : (
                   <span className="text-ink-3">None</span>
                 )}
               </Td>
               <Td align="right" className="whitespace-nowrap">
-                <Link
-                  href={`/lm/items/${a.itemId}#history`}
-                  className="text-sm text-accent hover:underline"
-                >
+                <Link href={`/lm/items/${a.itemId}#history`} className={cn(TEXT_LINK, 'text-sm')}>
                   Details and history
                 </Link>
               </Td>
@@ -118,60 +124,82 @@ export function LabStockTable({
           const partial = filtered && g.matchingQuantity !== g.totalQuantity;
           return (
             <Fragment key={g.key}>
-              <Tr>
+              <Tr
+                className={cn(
+                  '[&>td]:py-4',
+                  expanded && '[&>td]:border-b-0! [&>td]:bg-brand-surface',
+                )}
+              >
                 <Td className="min-w-[240px]">
-                  <button
-                    type="button"
-                    aria-expanded={expanded}
-                    aria-controls={expanded ? panelId : undefined}
-                    onClick={() => toggle(g.key)}
-                    className="flex items-start gap-1.5 text-left font-medium hover:text-accent"
-                  >
-                    {expanded ? (
-                      <ChevronDown aria-hidden size={16} strokeWidth={1.5} className="mt-0.5" />
-                    ) : (
-                      <ChevronRight aria-hidden size={16} strokeWidth={1.5} className="mt-0.5" />
-                    )}
-                    <ItemThumbnail src={g.imageUrl} alt={g.name} size="sm" />
-                    <span>
-                      {g.name}
-                      <span className="sr-only">
-                        {expanded ? ', hide where it is' : ', show where it is'}
+                  <div className="flex min-w-0 items-center gap-3">
+                    <ItemThumbnail src={g.imageUrl} alt={g.name} size="md" />
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      aria-controls={expanded ? panelId : undefined}
+                      onClick={() => toggle(g.key)}
+                      className="group/toggle flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left transition-colors duration-150"
+                    >
+                      <span
+                        className={cn(
+                          'grid size-8 shrink-0 place-items-center rounded-full text-ink transition-colors duration-150',
+                          expanded ? 'bg-apricot' : 'bg-[#f4f5f1] group-hover/toggle:bg-sky-soft',
+                        )}
+                      >
+                        {expanded ? (
+                          <ChevronDown aria-hidden size={16} strokeWidth={1.75} />
+                        ) : (
+                          <ChevronRight aria-hidden size={16} strokeWidth={1.75} />
+                        )}
                       </span>
-                    </span>
-                  </button>
-                  <span className="block pl-[22px]">
-                    <Sub>
-                      {formatMoney(g.unitCostPaise)} each
-                      {g.serialized
-                        ? ` · ${formatCount(g.allocationCount)} serialized ${g.allocationCount === 1 ? 'unit' : 'units'}`
-                        : ''}
-                    </Sub>
-                  </span>
+                      <span className="min-w-0">
+                        <span className="block text-base font-semibold break-words text-ink transition-colors duration-150 group-hover/toggle:text-accent">
+                          {g.name}
+                          <span className="sr-only">
+                            {expanded ? ', hide where it is' : ', show where it is'}
+                          </span>
+                        </span>
+                        <span className="mt-0.5 block text-xs font-normal text-ink-2">
+                          <span className="tabular">{formatMoney(g.unitCostPaise)} each</span>
+                          {g.serialized
+                            ? ` · ${formatCount(g.allocationCount)} serialized ${g.allocationCount === 1 ? 'unit' : 'units'}`
+                            : ''}
+                        </span>
+                      </span>
+                    </button>
+                  </div>
                 </Td>
                 <Td align="right">
-                  {formatCount(g.totalQuantity)}
+                  <span className="text-lg font-semibold tracking-[-0.03em] text-ink">
+                    {formatCount(g.totalQuantity)}
+                  </span>
                   {partial ? (
                     <Sub>
                       matching {formatCount(g.matchingQuantity)} of {formatCount(g.totalQuantity)}
                     </Sub>
                   ) : null}
                 </Td>
-                <Td align="right">{formatCount(g.availableQuantity)}</Td>
+                <Td align="right">
+                  <span
+                    className={cn(
+                      'inline-block min-w-11 rounded-full px-3 py-1 text-center text-sm font-semibold',
+                      g.availableQuantity > 0 ? 'bg-sage/65 text-ink' : 'bg-neutral-bg text-ink-2',
+                    )}
+                  >
+                    {formatCount(g.availableQuantity)}
+                  </span>
+                </Td>
                 <Td align="right" className="whitespace-nowrap">
                   {g.itemId ? (
-                    <Link
-                      href={`/lm/items/${g.itemId}`}
-                      className="text-sm text-accent hover:underline"
-                    >
+                    <Link href={`/lm/items/${g.itemId}`} className={cn(TEXT_LINK, 'text-sm')}>
                       Item details
                     </Link>
                   ) : null}
                 </Td>
               </Tr>
               {expanded ? (
-                <tr>
-                  <td colSpan={4} className="border-b border-line p-0">
+                <tr className="last:[&>td]:border-b-0">
+                  <td colSpan={4} className="border-b border-line bg-brand-surface p-0 pb-1">
                     <Breakdown group={g} id={panelId} />
                   </td>
                 </tr>

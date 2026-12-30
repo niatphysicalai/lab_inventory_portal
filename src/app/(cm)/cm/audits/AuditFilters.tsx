@@ -72,7 +72,7 @@ export function AuditDateRange() {
     <div
       role="group"
       aria-label="Audit date range"
-      className="flex min-w-0 flex-wrap items-center gap-1.5"
+      className="flex h-10 min-w-0 items-center rounded-md border border-line-strong bg-surface px-1 transition-colors duration-150 focus-within:border-ink focus-within:ring-2 focus-within:ring-accent-bright/50 hover:border-ink/40"
     >
       <input
         type="date"
@@ -81,7 +81,7 @@ export function AuditDateRange() {
         max={to || undefined}
         value={from}
         onChange={(e) => update('from', e.target.value || null)}
-        className={cn(controlClass, 'tabular w-[144px] cursor-pointer px-2.5')}
+        className="tabular h-8 w-[138px] cursor-pointer rounded-sm bg-transparent px-2.5 text-sm text-ink hover:bg-brand-surface focus:outline-none"
       />
       <span aria-hidden className="px-0.5 text-xs font-medium text-ink-3 select-none">
         –
@@ -93,7 +93,7 @@ export function AuditDateRange() {
         min={from || undefined}
         value={to}
         onChange={(e) => update('to', e.target.value || null)}
-        className={cn(controlClass, 'tabular w-[144px] cursor-pointer px-2.5')}
+        className="tabular h-8 w-[138px] cursor-pointer rounded-sm bg-transparent px-2.5 text-sm text-ink hover:bg-brand-surface focus:outline-none"
       />
     </div>
   );
@@ -107,17 +107,17 @@ export function AuditMissingFilter() {
   return (
     <label
       className={cn(
-        'inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm whitespace-nowrap transition-colors duration-150 select-none',
+        'inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm whitespace-nowrap transition-colors duration-150 select-none',
         checked
-          ? 'border-accent-line bg-accent-subtle/80 font-medium text-brand-navy'
-          : 'border-line-strong bg-surface text-ink hover:border-brand-navy/45',
+          ? 'border-transparent bg-[#3c3c39] font-semibold text-white'
+          : 'border-line-strong bg-surface text-ink hover:border-ink/40',
       )}
     >
       <input
         type="checkbox"
         checked={checked}
         onChange={(e) => update('missing', e.target.checked ? '1' : null)}
-        className="size-4 cursor-pointer accent-accent"
+        className="size-4 cursor-pointer accent-sky"
       />
       <span>Missing items only</span>
     </label>
@@ -141,7 +141,7 @@ export function AuditResetFilters() {
     <button
       type="button"
       onClick={() => reset(['campus', 'labId', 'from', 'to', 'missing'])}
-      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-accent"
+      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-ink"
     >
       <RotateCcw aria-hidden size={13} strokeWidth={1.75} />
       Reset

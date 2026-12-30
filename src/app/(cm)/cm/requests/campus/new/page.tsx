@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getDataSource } from '@/data-access/server';
+import { getDataSource, requireCentralManager } from '@/data-access/server';
 import { first, type RawSearchParams } from '@/client/search-params';
 import { CampusRequestForm } from '@/app/(cm)/cm/requests/campus/new/CampusRequestForm';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -16,7 +16,7 @@ export default async function NewCampusRequestPage({
   searchParams: Promise<RawSearchParams>;
 }) {
   const sp = await searchParams;
-  const data = getDataSource();
+  const [user, data] = [await requireCentralManager(), getDataSource()];
   const labs = (await data.listLabOptions()).filter((l) => l.lifecycle === 'ACTIVE');
   const chosen = labs.find((l) => l.id === first(sp.lab)) ?? null;
   const stock = chosen && chosen.labAssociate ? await data.listLabInLabStock(chosen.id) : [];
@@ -45,6 +45,8 @@ export default async function NewCampusRequestPage({
             : null
         }
         stock={stock}
+        initialPhone={user.phone}
+        initialEmail={user.email}
       />
     </>
   );

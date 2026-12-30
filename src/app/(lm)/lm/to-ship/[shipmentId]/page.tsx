@@ -1,3 +1,4 @@
+import { FileText, Package } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requireLabManager } from '@/data-access/lm-server';
@@ -6,7 +7,7 @@ import { CENTRAL_STORE } from '@/data-access/views-lm-movement';
 import { formatCount, formatDateTime } from '@/client/format';
 import { ShipPanel } from '@/app/(lm)/lm/to-ship/[shipmentId]/ShipPanel';
 import { StatusBadge } from '@/components/domain/StatusBadge';
-import { Section } from '@/components/ui/Card';
+import { FLUSH_TABLE, Panel } from '@/components/lm/parts';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Sub, Table, Td, Th, Tr } from '@/components/ui/Table';
 
@@ -42,12 +43,19 @@ export default async function LmShipPage({ params }: { params: Promise<{ shipmen
         }
       />
       {shipment.note ? (
-        <p className="mb-4 max-w-[720px] rounded-md border border-line bg-surface px-4 py-3 text-sm break-words">
-          <span className="font-medium">Note from the Central Manager:</span> {shipment.note}
+        <p className="relative mb-6 rounded-lg border border-line bg-surface py-4 pr-5 pl-13 text-sm break-words text-ink-2 shadow-card">
+          <FileText
+            aria-hidden
+            size={17}
+            strokeWidth={1.75}
+            className="absolute top-[17px] left-5 text-ink-3"
+          />
+          <span className="font-semibold text-ink">Note from the Central Manager:</span>{' '}
+          {shipment.note}
         </p>
       ) : null}
-      <Section title="Items" flush>
-        <Table caption={`Items going to ${to}`}>
+      <Panel icon={Package} iconClassName="bg-sky" title="Items" flush>
+        <Table caption={`Items going to ${to}`} className={FLUSH_TABLE}>
           <thead>
             <tr>
               <Th>Item</Th>
@@ -58,11 +66,13 @@ export default async function LmShipPage({ params }: { params: Promise<{ shipmen
           <tbody>
             {shipment.lines.map((l) => (
               <Tr key={l.id}>
-                <Td>
+                <Td className="font-semibold">
                   {l.itemName}
                   {l.serialOrTag ? <Sub mono>{l.serialOrTag}</Sub> : null}
                 </Td>
-                <Td align="right">{formatCount(l.quantitySent)}</Td>
+                <Td align="right" className="text-base font-semibold">
+                  {formatCount(l.quantitySent)}
+                </Td>
                 <Td>
                   <StatusBadge
                     status={shipment.state === 'RESERVED' ? 'RESERVED_FOR_TRANSFER' : 'IN_TRANSIT'}
@@ -72,7 +82,7 @@ export default async function LmShipPage({ params }: { params: Promise<{ shipmen
             ))}
           </tbody>
         </Table>
-      </Section>
+      </Panel>
       <ShipPanel
         shipment={{
           id: shipment.id,

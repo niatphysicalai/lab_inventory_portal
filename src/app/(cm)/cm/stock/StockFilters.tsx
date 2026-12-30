@@ -80,11 +80,11 @@ export function StockFilters({
         key={resetKey}
         label="Search stock"
         placeholder="Search item name, serial or tag"
-        className="w-full max-w-[280px] min-w-[200px] sm:w-[250px]"
+        className="w-auto! max-w-none! flex-1"
       />
       <Combobox
         ariaLabel="Location"
-        className="w-[195px] max-w-full sm:w-[210px]"
+        className="w-[170px] max-w-full xl:w-[220px]"
         searchable
         searchPlaceholder="Search locations"
         options={[{ value: ALL, label: 'All locations' }, ...locations]}
@@ -93,7 +93,7 @@ export function StockFilters({
       />
       <Combobox
         ariaLabel="Status"
-        className="w-[185px] max-w-full sm:w-[200px]"
+        className="w-[165px] max-w-full xl:w-[210px]"
         options={[{ value: ALL, label: 'All statuses' }, ...statuses]}
         value={currentStatus}
         onChange={(v) => update('status', v)}
@@ -102,9 +102,9 @@ export function StockFilters({
         <button
           type="button"
           onClick={resetAll}
-          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy"
+          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy"
         >
-          <RotateCcw aria-hidden size={13} strokeWidth={1.75} />
+          <RotateCcw aria-hidden size={14} strokeWidth={1.75} />
           Reset filters
         </button>
       ) : null}

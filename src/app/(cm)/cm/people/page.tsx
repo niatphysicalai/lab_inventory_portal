@@ -1,4 +1,4 @@
-import { RotateCcw, Users } from 'lucide-react';
+import { GraduationCap, RotateCcw, UserCog, UserRound, Users } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { StaffListQuery } from '@/contracts';
@@ -25,6 +25,26 @@ import { Tabs } from '@/components/ui/Tabs';
 import { Tooltip } from '@/components/ui/Tooltip';
 
 export const metadata: Metadata = { title: 'People' };
+
+const tile = 'hidden size-10 shrink-0 place-items-center rounded-2xl text-ink xl:grid';
+
+/** Decorative icon tile in front of a staff name. */
+const STAFF_TILE = {
+  CENTRAL_MANAGER: null,
+  LAB_ASSOCIATE: (
+    <span aria-hidden className={`${tile} bg-sky-soft`}>
+      <UserCog size={18} strokeWidth={1.75} />
+    </span>
+  ),
+  INSTRUCTOR: (
+    <span aria-hidden className={`${tile} bg-sage/65`}>
+      <GraduationCap size={18} strokeWidth={1.75} />
+    </span>
+  ),
+};
+
+const resetLink =
+  'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-ink';
 
 function LabsCell({
   labs,
@@ -54,7 +74,7 @@ function LabsCell({
         <button
           type="button"
           aria-label={`All ${labs.length} assigned labs: ${all.join(', ')}`}
-          className="tabular inline-flex h-5 shrink-0 cursor-pointer items-center rounded-md border border-accent-line bg-accent-subtle px-1.5 text-xs font-medium text-accent transition-colors duration-150 hover:border-accent hover:bg-selected"
+          className="tabular inline-flex h-6 shrink-0 cursor-pointer items-center rounded-full bg-neutral-bg px-2 text-xs font-semibold text-ink transition-colors duration-150 hover:bg-sky-soft"
         >
           +{moreCount}
         </button>
@@ -126,10 +146,7 @@ export default async function PeoplePage({
             ]}
           />
           {hasFilters ? (
-            <Link
-              href="/cm/people?tab=students"
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy"
-            >
+            <Link href="/cm/people?tab=students" className={resetLink}>
               <RotateCcw aria-hidden size={13} strokeWidth={1.75} />
               Reset filters
             </Link>
@@ -137,14 +154,14 @@ export default async function PeoplePage({
         </Toolbar>
 
         {students.data.length ? (
-          <Table caption="Students" fixed>
+          <Table caption="Students" fixed className="[&>table]:min-w-[860px]">
             <thead>
               <tr>
-                <Th className="w-[24%]">Name</Th>
-                <Th className="w-[20%]">NIAT ID</Th>
-                <Th className="w-[24%]">Campus</Th>
-                <Th className="w-[110px]">Account</Th>
-                <Th className="w-[180px]">
+                <Th className="pl-5!">Name</Th>
+                <Th className="w-[126px] xl:w-[160px]">NIAT ID</Th>
+                <Th className="w-[18%] xl:w-[24%]">Campus</Th>
+                <Th className="w-[132px] xl:w-[140px]">Account</Th>
+                <Th className="w-[262px]">
                   <span className="sr-only">Actions</span>
                 </Th>
               </tr>
@@ -152,16 +169,21 @@ export default async function PeoplePage({
             <tbody>
               {students.data.map((s) => (
                 <Tr key={s.id}>
-                  <Td truncate>
-                    <Link
-                      href={`/cm/students/${s.id}`}
-                      title={s.name}
-                      className="block cursor-pointer truncate font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
-                    >
-                      {s.name}
-                    </Link>
+                  <Td truncate className="pl-5!">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span aria-hidden className={`${tile} bg-lilac`}>
+                        <UserRound size={18} strokeWidth={1.75} />
+                      </span>
+                      <Link
+                        href={`/cm/students/${s.id}`}
+                        title={s.name}
+                        className="min-w-0 cursor-pointer truncate font-semibold text-ink transition-colors duration-150 hover:text-accent hover:underline"
+                      >
+                        {s.name}
+                      </Link>
+                    </div>
                   </Td>
-                  <Td truncate className="font-mono text-ink-2">
+                  <Td truncate className="font-mono text-[13px]! text-ink-2">
                     <span title={s.niatId}>{s.niatId || '—'}</span>
                   </Td>
                   <Td truncate className="text-ink-2">
@@ -174,17 +196,19 @@ export default async function PeoplePage({
                   <Td className="whitespace-nowrap">
                     <AccountBadge status={s.status} />
                   </Td>
-                  <Td className="text-right whitespace-nowrap">
-                    {s.status === 'ACTIVE' ? (
-                      <StudentRowActions
-                        student={{
-                          id: s.id,
-                          name: s.name,
-                          niatId: s.niatId,
-                          version: s.version,
-                        }}
-                      />
-                    ) : null}
+                  <Td className="pr-5!">
+                    <div className="flex justify-end">
+                      {s.status === 'ACTIVE' ? (
+                        <StudentRowActions
+                          student={{
+                            id: s.id,
+                            name: s.name,
+                            niatId: s.niatId,
+                            version: s.version,
+                          }}
+                        />
+                      ) : null}
+                    </div>
                   </Td>
                 </Tr>
               ))}
@@ -257,10 +281,7 @@ export default async function PeoplePage({
           ]}
         />
         {hasFilters ? (
-          <Link
-            href="/cm/people"
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy"
-          >
+          <Link href="/cm/people" className={resetLink}>
             <RotateCcw aria-hidden size={13} strokeWidth={1.75} />
             Reset filters
           </Link>
@@ -268,15 +289,15 @@ export default async function PeoplePage({
       </Toolbar>
 
       {people.data.length ? (
-        <Table caption="People" fixed>
+        <Table caption="People" fixed className="[&>table]:min-w-[880px]">
           <thead>
             <tr>
-              <Th className="w-[20%]">Name</Th>
-              <Th className="w-[26%]">NIAT ID</Th>
-              <Th className="w-[126px]">Role</Th>
-              <Th className="w-[22%]">Labs</Th>
-              <Th className="w-[112px]">Account</Th>
-              <Th className="w-[104px]">
+              <Th className="pl-5!">Name</Th>
+              <Th className="w-[126px] xl:w-[150px]">NIAT ID</Th>
+              <Th className="w-[130px] xl:w-[136px]">Role</Th>
+              <Th className="w-[20%] xl:w-[22%]">Labs</Th>
+              <Th className="w-[134px]">Account</Th>
+              <Th className="w-[148px]">
                 <span className="sr-only">Actions</span>
               </Th>
             </tr>
@@ -284,16 +305,19 @@ export default async function PeoplePage({
           <tbody>
             {people.data.map((p, index) => (
               <Tr key={p.id}>
-                <Td truncate>
-                  <Link
-                    href={`/cm/people/${p.id}`}
-                    title={p.name}
-                    className="block cursor-pointer truncate font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
-                  >
-                    {p.name}
-                  </Link>
+                <Td truncate className="pl-5!">
+                  <div className="flex min-w-0 items-center gap-3">
+                    {STAFF_TILE[p.role]}
+                    <Link
+                      href={`/cm/people/${p.id}`}
+                      title={p.name}
+                      className="min-w-0 cursor-pointer truncate font-semibold text-ink transition-colors duration-150 hover:text-accent hover:underline"
+                    >
+                      {p.name}
+                    </Link>
+                  </div>
                 </Td>
-                <Td truncate className="font-mono text-ink-2">
+                <Td truncate className="font-mono text-[13px]! text-ink-2">
                   <span title={p.niatId}>{p.niatId || '—'}</span>
                 </Td>
                 <Td className="whitespace-nowrap">
@@ -310,23 +334,25 @@ export default async function PeoplePage({
                 <Td className="whitespace-nowrap">
                   <AccountBadge status={p.status} />
                 </Td>
-                <Td className="text-right whitespace-nowrap">
-                  {p.status === 'ACTIVE' ? (
-                    <DeactivatePersonButton
-                      size="sm"
-                      person={{
-                        id: p.id,
-                        name: p.name,
-                        version: p.version,
-                        labs: p.labs.map((l) => l.name),
-                      }}
-                      handOverHref={
-                        p.role === 'LAB_ASSOCIATE' && p.labs.length
-                          ? `/cm/people/${p.id}/replace`
-                          : undefined
-                      }
-                    />
-                  ) : null}
+                <Td className="pr-5!">
+                  <div className="flex justify-end">
+                    {p.status === 'ACTIVE' ? (
+                      <DeactivatePersonButton
+                        size="sm"
+                        person={{
+                          id: p.id,
+                          name: p.name,
+                          version: p.version,
+                          labs: p.labs.map((l) => l.name),
+                        }}
+                        handOverHref={
+                          p.role === 'LAB_ASSOCIATE' && p.labs.length
+                            ? `/cm/people/${p.id}/replace`
+                            : undefined
+                        }
+                      />
+                    ) : null}
+                  </div>
                 </Td>
               </Tr>
             ))}

@@ -54,90 +54,97 @@ export default async function CampusRequestPage({
           ) : undefined
         }
       />
-      <div className="mb-5 max-w-[720px]">
+      <div className="mb-6 w-fit max-w-full rounded-[24px] border border-line bg-surface px-5 py-4 shadow-card [&>ol]:mb-0">
         <Stepper steps={CAMPUS_REQUEST_STEPS} current={stageIndex(r.stage)} />
       </div>
 
       {r.partlySent ? (
-        <Banner tone="info" title="Partly sent" className="mb-4 max-w-[720px]">
+        <Banner tone="info" title="Partly sent" className="mb-6">
           {r.actionedBy?.name ?? 'The Lab Manager'} prepared fewer items than you asked for:{' '}
           <span className="break-words">“{r.shortfallNote}”</span> You can send a new request for
           the rest.
         </Banner>
       ) : null}
 
-      <Section title="Items" flush>
-        <Table caption="Items asked for and sent">
-          <thead>
-            <tr>
-              <Th>Item</Th>
-              <Th align="right">Asked for</Th>
-              <Th align="right">Prepared</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {r.lines.map((l) => (
-              <Tr key={l.itemId}>
-                <Td>
-                  {l.itemName}
-                  {l.serialOrTag ? <Sub mono>{l.serialOrTag}</Sub> : null}
-                </Td>
-                <Td align="right">{formatCount(l.quantity)}</Td>
-                <Td align="right">
-                  {r.state === 'WAITING' ? (
-                    <span className="text-ink-3">Not yet</span>
-                  ) : (
-                    formatCount(sentByItem.get(l.itemId) ?? 0)
-                  )}
-                </Td>
-              </Tr>
-            ))}
-          </tbody>
-        </Table>
-      </Section>
+      <div className="grid min-w-0 grid-cols-1 items-start gap-x-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
+        <Section title="Items" flush>
+          <Table
+            caption="Items asked for and sent"
+            className="rounded-none! border-0! shadow-none!"
+          >
+            <thead>
+              <tr>
+                <Th>Item</Th>
+                <Th align="right">Asked for</Th>
+                <Th align="right">Prepared</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.lines.map((l) => (
+                <Tr key={l.itemId}>
+                  <Td className="font-medium">
+                    {l.itemName}
+                    {l.serialOrTag ? <Sub mono>{l.serialOrTag}</Sub> : null}
+                  </Td>
+                  <Td align="right" className="text-base font-semibold">
+                    {formatCount(l.quantity)}
+                  </Td>
+                  <Td align="right" className="text-base font-semibold">
+                    {r.state === 'WAITING' ? (
+                      <span className="text-sm font-normal text-ink-3">Not yet</span>
+                    ) : (
+                      formatCount(sentByItem.get(l.itemId) ?? 0)
+                    )}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        </Section>
 
-      <Section title="Details">
-        <dl className="grid max-w-[720px] grid-cols-[160px_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-ink-2">Campus</dt>
-          <dd>{r.lab.name}</dd>
-          <dt className="text-ink-2">Lab Manager</dt>
-          <dd>{r.labManager?.name ?? 'No Lab Manager assigned'}</dd>
-          <dt className="text-ink-2">Reason</dt>
-          <dd className="break-words">{r.reason}</dd>
-          <dt className="text-ink-2">Instructions</dt>
-          <dd className="break-words">{r.instructions ?? '—'}</dd>
-          <dt className="text-ink-2">Where it is</dt>
-          <dd>
-            <CampusRequestProgress r={r} />
-          </dd>
-          {r.actionedAt ? (
-            <>
-              <dt className="text-ink-2">Prepared</dt>
-              <dd>
-                {formatDateTime(r.actionedAt)} IST by {r.actionedBy?.name ?? 'the Lab Manager'}
-              </dd>
-            </>
-          ) : null}
-          {r.shipment?.shippedAt ? (
-            <>
-              <dt className="text-ink-2">Shipped</dt>
-              <dd>{formatDateTime(r.shipment.shippedAt)} IST</dd>
-            </>
-          ) : null}
-          {r.shipment?.completedAt ? (
-            <>
-              <dt className="text-ink-2">Received</dt>
-              <dd>{formatDateTime(r.shipment.completedAt)} IST</dd>
-            </>
-          ) : null}
-          <dt className="text-ink-2">Responsible</dt>
-          <dd>
-            {r.stage === 'RECEIVED'
-              ? 'You, for accepted items. Flagged items stay with the Lab Manager and appear in Problems.'
-              : `${r.labManager?.name ?? 'The campus Lab Manager'}, until you accept the items.`}
-          </dd>
-        </dl>
-      </Section>
+        <Section title="Details">
+          <dl className="grid grid-cols-[104px_minmax(0,1fr)] gap-x-4 gap-y-4 text-sm [&>dd]:font-medium">
+            <dt className="text-ink-2">Campus</dt>
+            <dd>{r.lab.name}</dd>
+            <dt className="text-ink-2">Lab Manager</dt>
+            <dd>{r.labManager?.name ?? 'No Lab Manager assigned'}</dd>
+            <dt className="text-ink-2">Reason</dt>
+            <dd className="break-words">{r.reason}</dd>
+            <dt className="text-ink-2">Instructions</dt>
+            <dd className="break-words">{r.instructions ?? '—'}</dd>
+            <dt className="text-ink-2">Where it is</dt>
+            <dd>
+              <CampusRequestProgress r={r} />
+            </dd>
+            {r.actionedAt ? (
+              <>
+                <dt className="text-ink-2">Prepared</dt>
+                <dd>
+                  {formatDateTime(r.actionedAt)} IST by {r.actionedBy?.name ?? 'the Lab Manager'}
+                </dd>
+              </>
+            ) : null}
+            {r.shipment?.shippedAt ? (
+              <>
+                <dt className="text-ink-2">Shipped</dt>
+                <dd>{formatDateTime(r.shipment.shippedAt)} IST</dd>
+              </>
+            ) : null}
+            {r.shipment?.completedAt ? (
+              <>
+                <dt className="text-ink-2">Received</dt>
+                <dd>{formatDateTime(r.shipment.completedAt)} IST</dd>
+              </>
+            ) : null}
+            <dt className="text-ink-2">Responsible</dt>
+            <dd>
+              {r.stage === 'RECEIVED'
+                ? 'You, for accepted items. Flagged items stay with the Lab Manager and appear in Problems.'
+                : `${r.labManager?.name ?? 'The campus Lab Manager'}, until you accept the items.`}
+            </dd>
+          </dl>
+        </Section>
+      </div>
     </>
   );
 }

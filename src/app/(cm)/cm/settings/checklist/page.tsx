@@ -1,8 +1,9 @@
-import { CalendarClock, Lock } from 'lucide-react';
+import { CalendarCheck2, CalendarClock, CheckCircle2, ListChecks, Lock } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getDataSource } from '@/data-access/server';
 import { addDays, formatDate } from '@/client/format';
 import { ChecklistEditor } from '@/app/(cm)/cm/settings/checklist/ChecklistEditor';
+import { Badge } from '@/components/ui/Badge';
 import { Banner } from '@/components/ui/Banner';
 import { PageHeader } from '@/components/ui/PageHeader';
 
@@ -33,47 +34,46 @@ export default async function ChecklistSettingsPage() {
             Changes apply from tomorrow, <span className="tabular">{formatDate(tomorrow)}</span>.
           </>
         }
-        className="mb-5"
+        className="mb-6"
       >
         Today&apos;s checklist and historical closed day-end records are never altered.
       </Banner>
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:gap-6">
         <section
           aria-labelledby="next"
-          className="min-w-0 rounded-lg border border-line bg-surface shadow-card"
+          className="min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card xl:p-6"
         >
-          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 py-3">
-            <div className="min-w-0">
-              <h2 id="next" className="text-base font-semibold tracking-[-0.01em] text-ink">
+          <div className="flex items-start gap-3.5">
+            <span
+              aria-hidden
+              className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sky text-ink"
+            >
+              <ListChecks size={20} strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 id="next" className="text-lg font-semibold text-ink">
                 Scheduled from tomorrow
               </h2>
-              <p className="mt-0.5 text-xs text-ink-3">
+              <p className="mt-0.5 text-sm text-ink-2">
                 Applies to all labs starting{' '}
-                <span className="tabular font-medium text-ink-2">{formatDate(tomorrow)}</span>
+                <span className="tabular font-medium text-ink">{formatDate(tomorrow)}</span>
               </p>
             </div>
             {hasQueuedUpdate ? (
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-info-line bg-info-bg px-2 py-0.5 text-xs font-medium text-info-fg">
-                <span aria-hidden>◆</span>
+              <Badge tone="reserved" icon={CalendarClock} className="shrink-0">
                 Queued update
-              </span>
+              </Badge>
             ) : (
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-accent-line bg-accent-subtle px-2 py-0.5 text-xs font-medium text-accent">
-                <CalendarClock aria-hidden size={13} strokeWidth={1.75} />
+              <Badge tone="info" icon={CalendarClock} className="shrink-0">
                 Editable
-              </span>
+              </Badge>
             )}
           </div>
 
           {hasQueuedUpdate ? (
-            <div className="flex items-start gap-2 border-b border-info-line/70 bg-brand-surface px-4 py-2.5 text-xs text-ink-2">
-              <CalendarClock
-                aria-hidden
-                size={14}
-                strokeWidth={1.75}
-                className="mt-0.5 shrink-0 text-info-fg"
-              />
+            <div className="mt-5 flex items-start gap-2.5 rounded-2xl bg-reserved-bg px-4 py-3 text-sm text-ink">
+              <CalendarClock aria-hidden size={16} strokeWidth={1.75} className="mt-0.5 shrink-0" />
               <span>
                 A change saved earlier already applies from tomorrow. You are editing that scheduled
                 version.
@@ -84,61 +84,73 @@ export default async function ChecklistSettingsPage() {
           {base ? (
             <ChecklistEditor key={base.id} base={base} tomorrow={tomorrow} />
           ) : (
-            <p className="px-4 py-6 text-sm text-ink-2">No checklist exists yet.</p>
+            <p className="mt-5 rounded-2xl bg-[#f4f5f1] px-4 py-8 text-center text-sm text-ink-2">
+              No checklist exists yet.
+            </p>
           )}
         </section>
 
         <section
           aria-labelledby="today"
-          className="min-w-0 rounded-lg border border-line bg-subtle/60"
+          className="min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card xl:p-6"
         >
-          <div className="flex flex-wrap items-start justify-between gap-2 rounded-t-lg border-b border-line bg-subtle/90 px-4 py-3">
-            <div className="min-w-0">
-              <h2 id="today" className="text-base font-semibold tracking-[-0.01em] text-ink">
+          <div className="flex items-start gap-3.5">
+            <span
+              aria-hidden
+              className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sage text-ink"
+            >
+              <CalendarCheck2 size={20} strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 id="today" className="text-lg font-semibold text-ink">
                 Active today
               </h2>
               {current ? (
-                <p className="mt-0.5 text-xs text-ink-3">
+                <p className="mt-0.5 text-sm text-ink-2">
                   Effective since{' '}
-                  <span className="tabular font-medium text-ink-2">
+                  <span className="tabular font-medium text-ink">
                     {formatDate(current.effectiveFrom)}
                   </span>
                 </p>
               ) : null}
             </div>
             {current ? (
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-success-line bg-success-bg px-2 py-0.5 text-xs font-medium text-success-fg">
-                <span aria-hidden>●</span>
+              <Badge tone="success" icon={CheckCircle2} className="shrink-0">
                 Active
-              </span>
+              </Badge>
             ) : null}
           </div>
 
           {current?.items.length ? (
-            <ol aria-label="Checklist active today" className="divide-y divide-line">
+            <ol
+              aria-label="Checklist active today"
+              className="mt-5 divide-y divide-line rounded-2xl bg-[#f4f5f1] px-4"
+            >
               {current.items.map((i) => (
                 <li
                   key={i.id}
-                  className="grid grid-cols-[28px_minmax(0,1fr)] items-start gap-3 px-4 py-2.5 text-sm"
+                  className="grid grid-cols-[28px_minmax(0,1fr)] items-start gap-3 py-3 text-sm"
                 >
-                  <span className="tabular mt-0.5 inline-flex h-5 min-w-6 items-center justify-center rounded-md border border-line bg-surface/80 px-1.5 text-xs font-medium text-ink-3">
+                  <span className="tabular inline-flex size-7 items-center justify-center rounded-full bg-surface text-xs font-semibold text-ink">
                     {i.position}
                   </span>
-                  <span className="min-w-0 break-words leading-5 text-ink-2">{i.label}</span>
+                  <span className="min-w-0 break-words pt-1 leading-5 text-ink">{i.label}</span>
                 </li>
               ))}
             </ol>
           ) : (
-            <p className="px-4 py-6 text-sm text-ink-3">No checklist is active today.</p>
+            <p className="mt-5 rounded-2xl bg-[#f4f5f1] px-4 py-8 text-center text-sm text-ink-2">
+              No checklist is active today.
+            </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-lg border-t border-line bg-subtle/90 px-4 py-2.5 text-xs text-ink-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2">
             <span className="inline-flex items-center gap-1.5">
               <Lock aria-hidden size={13} strokeWidth={1.75} className="shrink-0 text-ink-3" />
               Read-only — in use for today&apos;s day-end close
             </span>
             {current ? (
-              <span className="tabular font-medium text-ink-2">
+              <span className="tabular rounded-full bg-neutral-bg px-2.5 py-1 font-semibold text-ink">
                 {current.items.length} {current.items.length === 1 ? 'item' : 'items'}
               </span>
             ) : null}

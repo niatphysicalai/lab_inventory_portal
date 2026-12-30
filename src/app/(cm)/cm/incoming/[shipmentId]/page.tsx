@@ -1,4 +1,4 @@
-import { Building2, Calendar, FileText, Package, UserRound } from 'lucide-react';
+import { Building2, Calendar, CheckCircle2, FileText, Package, UserRound } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getDataSource } from '@/data-access/server';
@@ -40,7 +40,7 @@ export default async function ReceivePage({ params }: { params: Promise<{ shipme
           hasPending ? (
             <StatusBadge status="IN_TRANSIT" />
           ) : (
-            <Badge tone="success" marker="●">
+            <Badge tone="success" icon={CheckCircle2}>
               Received
             </Badge>
           )
@@ -50,45 +50,65 @@ export default async function ReceivePage({ params }: { params: Promise<{ shipme
 
       <section
         aria-label="Shipment summary"
-        className="mb-5 min-w-0 rounded-lg border border-line bg-surface p-4 shadow-card"
+        className="mb-5 min-w-0 rounded-lg border border-line bg-surface p-6 shadow-card"
       >
-        <dl className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="min-w-0">
-            <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
-              <Building2 aria-hidden size={14} strokeWidth={1.75} className="shrink-0" />
+        <dl className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="relative min-h-11 min-w-0 pl-14">
+            <dt className="text-xs font-medium text-ink-2">
+              <span
+                aria-hidden
+                className="absolute top-0 left-0 grid size-11 place-items-center rounded-2xl bg-sky-soft text-ink"
+              >
+                <Building2 size={18} strokeWidth={1.75} />
+              </span>
               Source campus
             </dt>
-            <dd className="mt-1 truncate text-sm font-medium text-ink">
+            <dd className="mt-1 text-sm font-semibold break-words text-ink">
               {shipment.fromLab?.name ?? (requested ? 'Campus' : 'Closing lab')}
             </dd>
           </div>
 
-          <div className="min-w-0">
-            <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
-              <UserRound aria-hidden size={14} strokeWidth={1.75} className="shrink-0" />
+          <div className="relative min-h-11 min-w-0 pl-14">
+            <dt className="text-xs font-medium text-ink-2">
+              <span
+                aria-hidden
+                className="absolute top-0 left-0 grid size-11 place-items-center rounded-2xl bg-lilac text-ink"
+              >
+                <UserRound size={18} strokeWidth={1.75} />
+              </span>
               Responsible sender
             </dt>
-            <dd className="mt-1 min-w-0 text-sm">
-              <span className="font-medium text-ink">{shipment.sender.name}</span>
+            <dd className="mt-1 min-w-0 text-sm break-words">
+              <span className="font-semibold text-ink">{shipment.sender.name}</span>
               <span className="ml-1.5 text-xs text-ink-3">{senderRoleLabel}</span>
             </dd>
           </div>
 
-          <div className="min-w-0">
-            <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
-              <Calendar aria-hidden size={14} strokeWidth={1.75} className="shrink-0" />
+          <div className="relative min-h-11 min-w-0 pl-14">
+            <dt className="text-xs font-medium text-ink-2">
+              <span
+                aria-hidden
+                className="absolute top-0 left-0 grid size-11 place-items-center rounded-2xl bg-apricot text-ink"
+              >
+                <Calendar size={18} strokeWidth={1.75} />
+              </span>
               Shipped
             </dt>
-            <dd className="tabular mt-1 text-sm font-medium text-ink">{shippedAt} IST</dd>
+            <dd className="tabular mt-1 text-sm font-semibold text-ink">{shippedAt} IST</dd>
           </div>
 
-          <div className="min-w-0">
-            <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
-              <Package aria-hidden size={14} strokeWidth={1.75} className="shrink-0" />
+          <div className="relative min-h-11 min-w-0 pl-14">
+            <dt className="text-xs font-medium text-ink-2">
+              <span
+                aria-hidden
+                className="absolute top-0 left-0 grid size-11 place-items-center rounded-2xl bg-sage text-ink"
+              >
+                <Package size={18} strokeWidth={1.75} />
+              </span>
               Expected shipment
             </dt>
             <dd className="tabular mt-1 text-sm">
-              <span className="font-medium text-ink">
+              <span className="font-semibold text-ink">
                 {formatCount(totalExpected)} {totalExpected === 1 ? 'unit' : 'units'}
               </span>
               <span className="ml-1.5 text-xs text-ink-3">
@@ -99,7 +119,7 @@ export default async function ReceivePage({ params }: { params: Promise<{ shipme
         </dl>
 
         {shipment.note ? (
-          <div className="mt-3.5 flex min-w-0 items-start gap-2.5 border-t border-line pt-3 text-sm">
+          <div className="mt-6 flex min-w-0 items-start gap-3 rounded-2xl bg-[#f4f5f1] px-4 py-3.5 text-sm">
             <FileText
               aria-hidden
               size={15}

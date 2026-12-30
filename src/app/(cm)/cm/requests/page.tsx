@@ -1,4 +1,14 @@
-import { ArrowLeftRight, Building2, Info, Plus, Send, Truck } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  Ban,
+  Building2,
+  CheckCircle2,
+  Clock,
+  Info,
+  Plus,
+  Send,
+  Truck,
+} from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getDataSource } from '@/data-access/server';
@@ -105,24 +115,34 @@ export default async function RequestsPage({
               <tbody>
                 {shown.map(({ r, option, lines }) => (
                   <Tr key={r.id}>
-                    <Td className="align-top">
-                      <Link
-                        href={`/cm/requests/${r.id}`}
-                        className="cursor-pointer font-semibold text-brand-navy transition-colors duration-150 hover:text-accent hover:underline"
-                      >
-                        {r.lab.name}
-                      </Link>
-                      <Sub>
-                        {r.requestedBy.name} · {labManagerRole}
-                      </Sub>
-                      <Sub>
-                        <span className="tabular">{formatDate(r.createdAt)}</span> (IST)
-                      </Sub>
+                    <Td className="py-4! align-top">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span
+                          aria-hidden
+                          className="hidden size-10 shrink-0 place-items-center xl:grid rounded-2xl bg-apricot text-ink"
+                        >
+                          <Building2 size={18} strokeWidth={1.75} />
+                        </span>
+                        <div className="min-w-0">
+                          <Link
+                            href={`/cm/requests/${r.id}`}
+                            className="cursor-pointer text-base font-semibold tracking-[-0.01em] text-ink transition-colors duration-150 hover:text-accent hover:underline"
+                          >
+                            {r.lab.name}
+                          </Link>
+                          <Sub>
+                            {r.requestedBy.name} · {labManagerRole}
+                          </Sub>
+                          <Sub>
+                            <span className="tabular">{formatDate(r.createdAt)}</span> (IST)
+                          </Sub>
+                        </div>
+                      </div>
                     </Td>
-                    <Td className="max-w-[320px] align-top">
-                      <ul className="space-y-1.5">
+                    <Td className="max-w-[320px] py-4! align-top">
+                      <ul className="space-y-2">
                         {lines.map((l, i) => (
-                          <li key={i} className="leading-snug">
+                          <li key={i} className="rounded-2xl bg-[#f4f5f1] px-3.5 py-2 leading-snug">
                             <span className="font-medium text-ink">{l.description}</span>{' '}
                             <span className="tabular font-medium text-ink-2">
                               × {formatCount(l.quantity)}
@@ -144,20 +164,22 @@ export default async function RequestsPage({
                         ))}
                       </ul>
                     </Td>
-                    <Td className="max-w-[230px] align-top break-words text-ink-2">{r.reason}</Td>
-                    <Td className="align-top">
+                    <Td className="max-w-[230px] py-4! align-top break-words text-ink-2">
+                      {r.reason}
+                    </Td>
+                    <Td className="py-4! align-top">
                       {option === 'CENTRAL_STORE' ? (
-                        <Badge tone="success" marker="●">
+                        <Badge tone="success" icon={CheckCircle2}>
                           Central Store can fulfil
                         </Badge>
                       ) : (
-                        <Badge tone="warning" marker="◆">
+                        <Badge tone="warning" icon={ArrowLeftRight}>
                           Needs a supplying campus
                         </Badge>
                       )}
                       <Sub>Awaiting decision</Sub>
                     </Td>
-                    <Td align="right" className="align-top whitespace-nowrap">
+                    <Td align="right" className="py-4! align-top whitespace-nowrap">
                       <LinkButton size="sm" variant="primary" href={`/cm/requests/${r.id}`}>
                         Review
                       </LinkButton>
@@ -166,7 +188,7 @@ export default async function RequestsPage({
                 ))}
               </tbody>
             </Table>
-            <p className="mt-3 flex items-start gap-2 rounded-md border border-line bg-brand-surface px-3.5 py-2.5 text-xs text-ink-2">
+            <p className="mt-4 flex w-fit max-w-full items-start gap-2.5 rounded-2xl bg-subtle px-4 py-3 text-xs text-ink-2">
               <Info
                 aria-hidden
                 size={15}
@@ -234,38 +256,50 @@ export default async function RequestsPage({
               <tbody>
                 {shown.map(({ r, movement }) => (
                   <Tr key={r.id}>
-                    <Td className="align-top">
-                      <Link
-                        href={`/cm/requests/${r.id}`}
-                        className="cursor-pointer font-semibold text-brand-navy transition-colors duration-150 hover:text-accent hover:underline"
-                      >
-                        {r.lab.name}
-                      </Link>
-                      <Sub>
-                        {r.requestedBy.name} · {labManagerRole}
-                      </Sub>
-                      <Sub>
-                        Asked <span className="tabular">{formatDate(r.createdAt)}</span>
-                      </Sub>
+                    <Td className="py-4! align-top">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span
+                          aria-hidden
+                          className="hidden size-10 shrink-0 place-items-center xl:grid rounded-2xl bg-sage text-ink"
+                        >
+                          <Building2 size={18} strokeWidth={1.75} />
+                        </span>
+                        <div className="min-w-0">
+                          <Link
+                            href={`/cm/requests/${r.id}`}
+                            className="cursor-pointer text-base font-semibold tracking-[-0.01em] text-ink transition-colors duration-150 hover:text-accent hover:underline"
+                          >
+                            {r.lab.name}
+                          </Link>
+                          <Sub>
+                            {r.requestedBy.name} · {labManagerRole}
+                          </Sub>
+                          <Sub>
+                            Asked <span className="tabular">{formatDate(r.createdAt)}</span>
+                          </Sub>
+                        </div>
+                      </div>
                     </Td>
-                    <Td className="max-w-[270px] align-top">
+                    <Td className="max-w-[270px] py-4! align-top">
                       <ul className="space-y-1">
                         {r.lines.map((l, i) => (
-                          <li key={i} className="leading-snug">
+                          <li key={i} className="rounded-2xl bg-[#f4f5f1] px-3.5 py-2 leading-snug">
                             <span className="font-medium text-ink">{l.description}</span>{' '}
                             <span className="tabular text-ink-2">× {formatCount(l.quantity)}</span>
                           </li>
                         ))}
                       </ul>
                     </Td>
-                    <Td className="max-w-[340px] align-top">
+                    <Td className="max-w-[340px] py-4! align-top">
                       {r.state === 'DECLINED' ? (
                         <div className="min-w-0 space-y-1">
-                          <Badge tone="neutral" marker="■">
+                          <Badge tone="neutral" icon={Ban}>
                             Declined
                           </Badge>
                           {r.decisionNote ? (
-                            <p className="text-xs break-words text-ink-2">“{r.decisionNote}”</p>
+                            <p className="pt-0.5 text-sm break-words text-ink-2">
+                              “{r.decisionNote}”
+                            </p>
                           ) : null}
                         </div>
                       ) : movement ? (
@@ -273,11 +307,11 @@ export default async function RequestsPage({
                           <div className="flex flex-wrap items-center gap-1.5">
                             <MovementTypeBadge kind={movement.kind} />
                             {movement.state === 'COMPLETED' ? (
-                              <Badge tone="success" marker="●">
+                              <Badge tone="success" icon={CheckCircle2}>
                                 Received
                               </Badge>
                             ) : (
-                              <Badge tone="warning" marker="→">
+                              <Badge tone="warning" icon={Clock}>
                                 In progress
                               </Badge>
                             )}
@@ -287,12 +321,12 @@ export default async function RequestsPage({
                           </div>
                         </div>
                       ) : (
-                        <Badge tone="success" marker="●">
+                        <Badge tone="success" icon={CheckCircle2}>
                           Went ahead
                         </Badge>
                       )}
                     </Td>
-                    <Td className="align-top whitespace-nowrap">
+                    <Td className="py-4! align-top whitespace-nowrap">
                       <span className="tabular font-medium text-ink">
                         {r.decidedAt ? formatDate(r.decidedAt) : '—'}
                       </span>
@@ -303,7 +337,7 @@ export default async function RequestsPage({
               </tbody>
             </Table>
             {kind !== 'all' ? (
-              <p className="mt-3 flex items-start gap-2 rounded-md border border-line bg-brand-surface px-3.5 py-2.5 text-xs text-ink-2">
+              <p className="mt-4 flex w-fit max-w-full items-start gap-2.5 rounded-2xl bg-subtle px-4 py-3 text-xs text-ink-2">
                 <Info
                   aria-hidden
                   size={15}
@@ -353,23 +387,33 @@ export default async function RequestsPage({
               <tbody>
                 {campusRequests.map((r) => (
                   <Tr key={r.id}>
-                    <Td className="align-top">
-                      <Link
-                        href={`/cm/requests/campus/${r.id}`}
-                        className="cursor-pointer font-semibold text-brand-navy transition-colors duration-150 hover:text-accent hover:underline"
-                      >
-                        {r.lab.name}
-                      </Link>
-                      <Sub>
-                        {r.labManager?.name
-                          ? `${r.labManager.name} · ${labManagerRole}`
-                          : `No ${labManagerRole} assigned`}
-                      </Sub>
-                      <Sub>
-                        Asked <span className="tabular">{formatDate(r.createdAt)}</span>
-                      </Sub>
+                    <Td className="py-4! align-top">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span
+                          aria-hidden
+                          className="hidden size-10 shrink-0 place-items-center xl:grid rounded-2xl bg-lilac text-ink"
+                        >
+                          <Building2 size={18} strokeWidth={1.75} />
+                        </span>
+                        <div className="min-w-0">
+                          <Link
+                            href={`/cm/requests/campus/${r.id}`}
+                            className="cursor-pointer text-base font-semibold tracking-[-0.01em] text-ink transition-colors duration-150 hover:text-accent hover:underline"
+                          >
+                            {r.lab.name}
+                          </Link>
+                          <Sub>
+                            {r.labManager?.name
+                              ? `${r.labManager.name} · ${labManagerRole}`
+                              : `No ${labManagerRole} assigned`}
+                          </Sub>
+                          <Sub>
+                            Asked <span className="tabular">{formatDate(r.createdAt)}</span>
+                          </Sub>
+                        </div>
+                      </div>
                     </Td>
-                    <Td className="max-w-[260px] align-top">
+                    <Td className="max-w-[260px] py-4! align-top">
                       <span className="font-medium text-ink">{requestItemsText(r)}</span>
                       {r.shipment && r.shipment.units !== r.requestedUnits ? (
                         <Sub>
@@ -380,11 +424,13 @@ export default async function RequestsPage({
                         </Sub>
                       ) : null}
                     </Td>
-                    <Td className="max-w-[220px] align-top break-words text-ink-2">{r.reason}</Td>
-                    <Td className="max-w-[300px] align-top">
+                    <Td className="max-w-[220px] py-4! align-top break-words text-ink-2">
+                      {r.reason}
+                    </Td>
+                    <Td className="max-w-[300px] py-4! align-top">
                       <CampusRequestProgress r={r} />
                     </Td>
-                    <Td align="right" className="align-top whitespace-nowrap">
+                    <Td align="right" className="py-4! align-top whitespace-nowrap">
                       <LinkButton
                         size="sm"
                         variant="secondary"
@@ -397,7 +443,7 @@ export default async function RequestsPage({
                 ))}
               </tbody>
             </Table>
-            <p className="mt-3 flex items-start gap-2 rounded-md border border-line bg-brand-surface px-3.5 py-2.5 text-xs text-ink-2">
+            <p className="mt-4 flex w-fit max-w-full items-start gap-2.5 rounded-2xl bg-subtle px-4 py-3 text-xs text-ink-2">
               <Info
                 aria-hidden
                 size={15}
@@ -449,48 +495,58 @@ export default async function RequestsPage({
               <tbody>
                 {shown.map((m) => (
                   <Tr key={m.id}>
-                    <Td className="align-top">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <MovementTypeBadge kind={m.kind} />
-                        {m.transferRequestId ? (
-                          <Link
-                            href={`/cm/requests/${m.transferRequestId}`}
-                            className="cursor-pointer rounded-md border border-accent-line bg-accent-subtle px-2 py-0.5 text-xs font-medium text-accent transition-colors duration-150 hover:border-accent hover:bg-accent hover:text-white"
-                          >
-                            For a request
-                          </Link>
-                        ) : null}
+                    <Td className="py-4! align-top">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span
+                          aria-hidden
+                          className="hidden size-10 shrink-0 place-items-center xl:grid rounded-2xl bg-sky-soft text-ink"
+                        >
+                          <Truck size={18} strokeWidth={1.75} />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <MovementTypeBadge kind={m.kind} />
+                            {m.transferRequestId ? (
+                              <Link
+                                href={`/cm/requests/${m.transferRequestId}`}
+                                className="inline-flex h-6 cursor-pointer items-center rounded-full border border-line bg-surface px-2.5 text-xs font-semibold text-accent transition-colors duration-150 hover:border-ink/40 hover:text-accent-hover"
+                              >
+                                For a request
+                              </Link>
+                            ) : null}
+                          </div>
+                          <div className="mt-1.5">
+                            <MovementRoute m={m} />
+                          </div>
+                          <Sub>
+                            Started <span className="tabular">{formatDate(m.createdAt)}</span>
+                          </Sub>
+                        </div>
                       </div>
-                      <div className="mt-1.5">
-                        <MovementRoute m={m} />
-                      </div>
-                      <Sub>
-                        Started <span className="tabular">{formatDate(m.createdAt)}</span>
-                      </Sub>
                     </Td>
-                    <Td className="max-w-[280px] align-top">
+                    <Td className="max-w-[280px] py-4! align-top">
                       <span className="font-medium text-ink">{m.itemsSummary}</span>
                       <Sub>
                         <span className="tabular">{formatCount(m.units)}</span>{' '}
                         {m.units === 1 ? 'unit' : 'units'} in total
                       </Sub>
                       {m.note ? (
-                        <span className="mt-1.5 block rounded-sm border border-line bg-subtle px-2 py-1 text-xs break-words text-ink-2">
+                        <span className="mt-2 block rounded-2xl bg-[#f4f5f1] px-3.5 py-2 text-xs break-words text-ink-2">
                           <span className="font-medium text-ink">Note:</span> {m.note}
                         </span>
                       ) : null}
                     </Td>
-                    <Td className="max-w-[260px] align-top">
+                    <Td className="max-w-[260px] py-4! align-top">
                       <MovementProgress m={m} />
                     </Td>
-                    <Td className="align-top">
+                    <Td className="py-4! align-top">
                       <MovementResponsible m={m} />
                     </Td>
                   </Tr>
                 ))}
               </tbody>
             </Table>
-            <p className="mt-3 flex items-start gap-2 rounded-md border border-line bg-brand-surface px-3.5 py-2.5 text-xs text-ink-2">
+            <p className="mt-4 flex w-fit max-w-full items-start gap-2.5 rounded-2xl bg-subtle px-4 py-3 text-xs text-ink-2">
               <Info
                 aria-hidden
                 size={15}
@@ -550,9 +606,11 @@ export default async function RequestsPage({
             label: (
               <>
                 Waiting{' '}
-                <Badge tone={waiting.page.total > 0 ? 'warning' : 'neutral'} className="tabular">
-                  {formatCount(waiting.page.total)}
-                </Badge>
+                <span className="inline-flex rounded-full bg-white">
+                  <Badge tone={waiting.page.total > 0 ? 'warning' : 'neutral'} className="tabular">
+                    {formatCount(waiting.page.total)}
+                  </Badge>
+                </span>
               </>
             ),
             href: '/cm/requests',
@@ -563,9 +621,11 @@ export default async function RequestsPage({
             label: (
               <>
                 Movements in progress{' '}
-                <Badge tone={open.length > 0 ? 'info' : 'neutral'} className="tabular">
-                  {formatCount(open.length)}
-                </Badge>
+                <span className="inline-flex rounded-full bg-white">
+                  <Badge tone={open.length > 0 ? 'info' : 'neutral'} className="tabular">
+                    {formatCount(open.length)}
+                  </Badge>
+                </span>
               </>
             ),
             href: '/cm/requests?tab=movements',
@@ -575,9 +635,11 @@ export default async function RequestsPage({
             label: (
               <>
                 Requests to campuses{' '}
-                <Badge tone={campusOpen > 0 ? 'info' : 'neutral'} className="tabular">
-                  {formatCount(campusOpen)}
-                </Badge>
+                <span className="inline-flex rounded-full bg-white">
+                  <Badge tone={campusOpen > 0 ? 'info' : 'neutral'} className="tabular">
+                    {formatCount(campusOpen)}
+                  </Badge>
+                </span>
               </>
             ),
             href: '/cm/requests?tab=campus',

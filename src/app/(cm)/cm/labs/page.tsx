@@ -1,4 +1,4 @@
-import { Building2, RotateCcw } from 'lucide-react';
+import { Building2, CheckCircle2, Clock, RotateCcw } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LAB_LIFECYCLES, LAB_LIFECYCLE_LABEL, LabListQuery } from '@/contracts';
@@ -14,7 +14,6 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { FilterSelect, SearchField, Toolbar } from '@/components/ui/ListToolbar';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
-import { Table, Td, Th, Tr } from '@/components/ui/Table';
 
 export const metadata: Metadata = { title: 'Labs' };
 
@@ -59,7 +58,7 @@ export default async function LabsPage({
         {filtered ? (
           <Link
             href="/cm/labs"
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-accent transition-colors duration-150 hover:bg-accent-subtle hover:text-accent-hover"
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-medium text-accent transition-colors duration-150 hover:bg-accent-subtle hover:text-accent-hover"
           >
             <RotateCcw aria-hidden size={13} strokeWidth={1.75} />
             Reset filters
@@ -67,86 +66,100 @@ export default async function LabsPage({
         ) : null}
       </Toolbar>
       {labs.data.length ? (
-        <Table
-          caption={`Labs${filtered ? ', filtered' : ''}`}
-          fixed
-          className="[&>table]:min-w-[920px]"
+        <ul
+          aria-label={`Labs${filtered ? ', filtered' : ''}`}
+          className="grid grid-cols-2 gap-5 min-[1280px]:grid-cols-3 min-[1760px]:grid-cols-4"
         >
-          <thead>
-            <tr>
-              <Th className="w-[30%]">Lab</Th>
-              <Th className="w-[128px]">Status</Th>
-              <Th className="w-[15%]">{labManagerLabel}</Th>
-              <Th className="w-[15%]">Instructor</Th>
-              <Th align="right" className="w-[76px]">
-                Items
-              </Th>
-              <Th className="w-[118px]">Latest audit</Th>
-              <Th className="w-[124px]">Day-end today</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {labs.data.map((l) => (
-              <Tr key={l.id}>
-                <Td truncate>
+          {labs.data.map((l) => (
+            <li
+              key={l.id}
+              className="flex min-w-0 flex-col rounded-lg border border-line bg-surface p-5 shadow-card transition-colors duration-150 hover:border-line-strong"
+            >
+              <div className="flex items-start gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sky text-ink">
+                  <Building2 aria-hidden size={20} strokeWidth={1.75} />
+                </span>
+                <div className="min-w-0 flex-1">
                   <Link
                     href={`/cm/labs/${l.id}`}
                     title={l.name}
-                    className="block cursor-pointer truncate font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+                    className="block cursor-pointer truncate text-lg font-semibold tracking-[-0.02em] text-ink transition-colors duration-150 hover:text-accent hover:underline"
                   >
                     {l.name}
                   </Link>
                   <span
                     title={`${l.collegeName} · ${l.location}`}
-                    className="mt-0.5 block truncate text-xs text-ink-3"
+                    className="mt-0.5 line-clamp-2 min-[1280px]:min-h-8 text-xs text-ink-2"
                   >
                     {l.collegeName} · {l.location}
                   </span>
-                </Td>
-                <Td className="whitespace-nowrap">
-                  <LabStatusBadge lifecycle={l.lifecycle} />
-                </Td>
-                <Td truncate>
-                  {l.labAssociate ? (
-                    <span title={l.labAssociate.name}>{l.labAssociate.name}</span>
-                  ) : (
-                    <span className="text-warning-fg">Not assigned</span>
-                  )}
-                </Td>
-                <Td truncate>
-                  {l.instructor ? (
-                    <span title={l.instructor.name}>{l.instructor.name}</span>
-                  ) : (
-                    <span className="text-warning-fg">Not assigned</span>
-                  )}
-                </Td>
-                <Td align="right" className="font-medium">
-                  {formatCount(l.itemCount)}
-                </Td>
-                <Td className="tabular whitespace-nowrap">
-                  {l.latestAuditDate ? (
-                    formatDate(l.latestAuditDate)
-                  ) : (
-                    <span className="text-ink-3">No audit yet</span>
-                  )}
-                </Td>
-                <Td className="whitespace-nowrap">
-                  {l.lifecycle !== 'ACTIVE' ? (
-                    <span className="text-ink-3">—</span>
-                  ) : l.dayClosedToday ? (
-                    <Badge tone="success" marker="●">
-                      Closed
-                    </Badge>
-                  ) : (
-                    <Badge tone="warning" marker="●">
-                      Not closed
-                    </Badge>
-                  )}
-                </Td>
-              </Tr>
-            ))}
-          </tbody>
-        </Table>
+                </div>
+              </div>
+              <dl className="mt-4 flex flex-1 flex-col text-sm">
+                <div className="flex items-center justify-between gap-3 py-1.5">
+                  <dt className="shrink-0 text-ink-2">Status</dt>
+                  <dd>
+                    <LabStatusBadge lifecycle={l.lifecycle} />
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-1.5">
+                  <dt className="shrink-0 text-ink-2">{labManagerLabel}</dt>
+                  <dd className="min-w-0 truncate font-medium text-ink">
+                    {l.labAssociate ? (
+                      <span title={l.labAssociate.name}>{l.labAssociate.name}</span>
+                    ) : (
+                      <span className="text-warning-fg">Not assigned</span>
+                    )}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-1.5">
+                  <dt className="shrink-0 text-ink-2">Instructor</dt>
+                  <dd className="min-w-0 truncate font-medium text-ink">
+                    {l.instructor ? (
+                      <span title={l.instructor.name}>{l.instructor.name}</span>
+                    ) : (
+                      <span className="text-warning-fg">Not assigned</span>
+                    )}
+                  </dd>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3">
+                    <dt className="text-xs text-ink-2">Items</dt>
+                    <dd className="tabular mt-1 text-2xl font-semibold tracking-[-0.03em] text-ink">
+                      {formatCount(l.itemCount)}
+                    </dd>
+                  </div>
+                  <div className="flex min-w-0 flex-col rounded-2xl bg-[#f4f5f1] px-4 py-3">
+                    <dt className="text-xs text-ink-2">Latest audit</dt>
+                    <dd className="tabular mt-1 flex flex-1 items-center text-base font-semibold text-ink">
+                      {l.latestAuditDate ? (
+                        formatDate(l.latestAuditDate)
+                      ) : (
+                        <span className="text-sm font-normal text-ink-2">No audit yet</span>
+                      )}
+                    </dd>
+                  </div>
+                </div>
+                <div className="mt-4 flex min-h-6 items-center justify-between gap-3">
+                  <dt className="text-ink-2">Day-end today</dt>
+                  <dd>
+                    {l.lifecycle !== 'ACTIVE' ? (
+                      <span className="text-ink-3">—</span>
+                    ) : l.dayClosedToday ? (
+                      <Badge tone="success" icon={CheckCircle2}>
+                        Closed
+                      </Badge>
+                    ) : (
+                      <Badge tone="warning" icon={Clock}>
+                        Not closed
+                      </Badge>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ul>
       ) : (
         <EmptyState
           icon={Building2}

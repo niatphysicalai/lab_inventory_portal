@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: 'Home' };
  * to the page where the work is done. Counts recalculate when the page loads.
  */
 export default async function LabManagerHomePage() {
-  const { user, lab } = await requireLabManager();
+  const { lab } = await requireLabManager();
   const s = await getLmHomeSummary();
   const overview =
     s.tasksWaiting === 0
@@ -30,15 +30,12 @@ export default async function LabManagerHomePage() {
       : `${plural(s.tasksWaiting, 'task')} waiting for you.`;
   return (
     <>
-      <PageHeader
-        title={lab.name}
-        description={`${formatDate(s.today)} · IST · ${user.name} · ${overview}`}
-      />
+      <PageHeader title={lab.name} description={`${formatDate(s.today)} · IST · ${overview}`} />
       {s.lab.lifecycle === 'CLOSING' ? (
         <Banner
           tone="warning"
           title="This lab is closing"
-          className="mb-4"
+          className="mb-6"
           actions={
             <Link href="/lm/closing" className={buttonClass('secondary', 'sm')}>
               Close the lab
@@ -49,13 +46,13 @@ export default async function LabManagerHomePage() {
           closing.
         </Banner>
       ) : null}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="dot-board grid grid-cols-1 items-start gap-5 rounded-[24px] border border-line p-4 lg:grid-cols-2 xl:gap-6 xl:p-6">
+        <div className="flex min-w-0 flex-col gap-5 xl:gap-6">
           <HandoverCard data={s.handover} />
           <IncomingCard data={s.incoming} />
           <RequestsCard data={s.requests} />
         </div>
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-5 xl:gap-6">
           <ToShipCard data={s.toShip} />
           <ReturnsCard data={s.returns} />
           <DayEndCard data={s.dayEnd} />

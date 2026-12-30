@@ -26,7 +26,7 @@ export function NewAuditForm({ today }: { today: string }) {
   };
 
   return (
-    <Card className="max-w-md p-5">
+    <Card className="max-w-md p-6">
       <CommandErrorBanner error={cmd.error} className="mb-4" />
       <Field id="audit-date" label="Audit date" error={error ?? cmd.fieldError('auditDate')}>
         <TextInput

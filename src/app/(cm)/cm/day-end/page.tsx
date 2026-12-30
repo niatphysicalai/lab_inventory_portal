@@ -1,8 +1,11 @@
 import {
+  Building2,
   Calendar,
   Check,
+  CheckCircle2,
   ChevronRight,
   ClipboardList,
+  Clock,
   History,
   Lock,
   SlidersHorizontal,
@@ -32,6 +35,15 @@ const STATUS_LINKS = [
   { key: 'completed', label: 'Completed' },
   { key: 'open', label: 'Not completed' },
 ] as const;
+
+/** Count tile: the number is first in the DOM (so it reads "3 completed") and drawn under its label. */
+const COUNT_TILE =
+  'flex min-w-0 flex-col-reverse justify-between gap-2 rounded-lg border border-line p-4 text-sm font-medium text-ink shadow-card xl:p-5';
+const COUNT_LABEL = 'block first-letter:uppercase';
+const COUNT_NUMBER = 'tabular text-2xl font-semibold tracking-[-0.03em]';
+
+/** Keeps the first line of every cell level when a row's answers are open. */
+const CELL_LINE = 'flex min-h-9 items-center';
 
 /**
  * Day-End Checklist (FR-17, D-029): which campuses completed the checklist on a given IST day. A day counts
@@ -103,7 +115,7 @@ export default async function DayEndPage({
         />
         <nav
           aria-label="Completion status"
-          className="inline-flex h-9 max-w-full items-center gap-0.5 rounded-md border border-line bg-surface p-0.5 shadow-xs"
+          className="ml-auto inline-flex h-10 max-w-full items-center gap-1 rounded-full border border-line bg-neutral-bg p-1"
         >
           {STATUS_LINKS.map((s) => {
             const active = status === s.key;
@@ -113,10 +125,10 @@ export default async function DayEndPage({
                 href={statusHref(s.key)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'inline-flex h-full cursor-pointer items-center rounded-sm px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-150',
+                  'inline-flex h-full cursor-pointer items-center rounded-full px-3.5 text-sm font-medium whitespace-nowrap transition-colors duration-150',
                   active
-                    ? 'bg-accent text-white shadow-xs'
-                    : 'text-ink-2 hover:bg-subtle hover:text-brand-navy',
+                    ? 'bg-[#3c3c39] font-semibold text-white'
+                    : 'text-ink-2 hover:bg-surface hover:text-ink',
                 )}
               >
                 {s.label}
@@ -128,64 +140,55 @@ export default async function DayEndPage({
 
       <div
         aria-live="polite"
-        className={cn(
-          'mb-3.5 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border px-3.5 py-2.5 text-sm',
-          isToday ? 'border-line bg-surface shadow-card' : 'border-neutral-line bg-neutral-bg/80',
-        )}
+        className="dot-board mb-5 grid min-w-0 grid-cols-[minmax(0,1.7fr)_repeat(3,minmax(0,1fr))] gap-3 rounded-[24px] border border-line p-3 xl:gap-4 xl:p-4"
       >
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {isToday ? (
-            <Calendar aria-hidden size={15} strokeWidth={1.75} className="shrink-0 text-accent" />
-          ) : (
-            <History
-              aria-hidden
-              size={15}
-              strokeWidth={1.75}
-              className="shrink-0 text-neutral-fg"
-            />
-          )}
-          <span className="tabular font-semibold text-brand-navy">{formatDate(day)}</span>
-          {isToday ? (
-            <Badge tone="info" marker="●">
-              Today
-            </Badge>
-          ) : (
-            <>
-              <Badge tone="neutral" marker="◆">
-                Historical record
+        <div className="flex min-w-0 items-center gap-3.5 rounded-lg border border-line bg-surface p-4 shadow-card xl:p-5">
+          <span
+            className={cn(
+              'grid size-11 shrink-0 place-items-center rounded-2xl text-ink',
+              isToday ? 'bg-sky' : 'bg-lilac',
+            )}
+          >
+            {isToday ? (
+              <Calendar aria-hidden size={20} strokeWidth={1.75} />
+            ) : (
+              <History aria-hidden size={20} strokeWidth={1.75} />
+            )}
+          </span>
+          <div className="flex min-w-0 flex-col items-start gap-1.5">
+            <span className="tabular text-xl font-semibold tracking-[-0.03em] whitespace-nowrap text-ink">
+              {formatDate(day)}
+            </span>
+            {isToday ? (
+              <Badge tone="info" icon={Calendar}>
+                Today
               </Badge>
-              <Link
-                href={todayHref}
-                className="cursor-pointer text-xs font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
-              >
-                Back to today
-              </Link>
-            </>
-          )}
+            ) : (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <Badge tone="neutral" icon={History}>
+                  Historical record
+                </Badge>
+                <Link
+                  href={todayHref}
+                  className="cursor-pointer text-xs font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+                >
+                  Back to today
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
-        <div className="tabular flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-2">
-          <span>
-            <strong className="font-semibold text-success-fg">{formatCount(completed)}</strong>{' '}
-            completed
-          </span>
-          <span aria-hidden className="text-line-strong">
-            ·
-          </span>
-          <span>
-            <strong
-              className={cn('font-semibold', notCompleted > 0 ? 'text-warning-fg' : 'text-ink')}
-            >
-              {formatCount(notCompleted)}
-            </strong>{' '}
-            not completed
-          </span>
-          <span aria-hidden className="text-line-strong">
-            ·
-          </span>
-          <span>
-            <strong className="font-semibold text-ink">{formatCount(activeTotal)}</strong> active{' '}
-            {activeTotal === 1 ? 'campus' : 'campuses'}
-          </span>
+        <div className={cn(COUNT_TILE, 'bg-sage')}>
+          <strong className={COUNT_NUMBER}>{formatCount(completed)}</strong>{' '}
+          <span className={COUNT_LABEL}>completed</span>
+        </div>
+        <div className={cn(COUNT_TILE, notCompleted > 0 ? 'bg-apricot' : 'bg-surface')}>
+          <strong className={COUNT_NUMBER}>{formatCount(notCompleted)}</strong>{' '}
+          <span className={COUNT_LABEL}>not completed</span>
+        </div>
+        <div className={cn(COUNT_TILE, 'bg-surface')}>
+          <strong className={COUNT_NUMBER}>{formatCount(activeTotal)}</strong>{' '}
+          <span className={COUNT_LABEL}>active {activeTotal === 1 ? 'campus' : 'campuses'}</span>
         </div>
       </div>
 
@@ -205,48 +208,62 @@ export default async function DayEndPage({
               const tickedCount = r.answers.filter((a) => a.ticked).length;
               return (
                 <Tr key={r.lab.id}>
-                  <Td className="min-w-[160px] py-3 [vertical-align:top]">
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <Link
-                        href={`/cm/labs/${r.lab.id}`}
-                        className="cursor-pointer font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+                  <Td className="min-w-[190px] py-3 align-top!">
+                    <div className="flex min-h-9 min-w-0 items-center gap-3">
+                      <span
+                        aria-hidden
+                        className="grid size-9 shrink-0 place-items-center rounded-2xl bg-sky-soft text-ink"
                       >
-                        {r.lab.name}
-                      </Link>
-                      {r.lab.lifecycle === 'CLOSING' ? (
-                        <LabStatusBadge lifecycle="CLOSING" />
-                      ) : null}
+                        <Building2 size={16} strokeWidth={1.75} />
+                      </span>
+                      <span className="flex min-w-0 flex-wrap items-center gap-2">
+                        <Link
+                          href={`/cm/labs/${r.lab.id}`}
+                          className="min-w-0 cursor-pointer font-semibold break-words text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+                        >
+                          {r.lab.name}
+                        </Link>
+                        {r.lab.lifecycle === 'CLOSING' ? (
+                          <LabStatusBadge lifecycle="CLOSING" />
+                        ) : null}
+                      </span>
                     </div>
                   </Td>
-                  <Td className="py-3 whitespace-nowrap [vertical-align:top]">
-                    {r.closed ? (
-                      <Badge tone="success" marker="●">
-                        Completed
-                      </Badge>
-                    ) : (
-                      <Badge tone="warning" marker="●">
-                        Not completed
-                      </Badge>
-                    )}
+                  <Td className="py-3 whitespace-nowrap align-top!">
+                    <div className={CELL_LINE}>
+                      {r.closed ? (
+                        <Badge tone="success" icon={CheckCircle2}>
+                          Completed
+                        </Badge>
+                      ) : (
+                        <Badge tone="warning" icon={Clock}>
+                          Not completed
+                        </Badge>
+                      )}
+                    </div>
                   </Td>
-                  <Td className="py-3 whitespace-nowrap [vertical-align:top]">
-                    {r.record?.closedByName ? (
-                      <span className="text-ink">{r.record.closedByName}</span>
-                    ) : (
-                      <span className="text-ink-3">—</span>
-                    )}
+                  <Td className="py-3 whitespace-nowrap align-top!">
+                    <div className={CELL_LINE}>
+                      {r.record?.closedByName ? (
+                        <span className="text-ink">{r.record.closedByName}</span>
+                      ) : (
+                        <span className="text-ink-3">—</span>
+                      )}
+                    </div>
                   </Td>
-                  <Td className="tabular py-3 whitespace-nowrap [vertical-align:top]">
-                    {r.record ? (
-                      <span className="text-ink-2">{formatDateTime(r.record.closedAt)}</span>
-                    ) : (
-                      <span className="text-ink-3">—</span>
-                    )}
+                  <Td className="tabular py-3 whitespace-nowrap align-top!">
+                    <div className={CELL_LINE}>
+                      {r.record ? (
+                        <span className="text-ink-2">{formatDateTime(r.record.closedAt)}</span>
+                      ) : (
+                        <span className="text-ink-3">—</span>
+                      )}
+                    </div>
                   </Td>
-                  <Td className="min-w-[220px] py-3 [vertical-align:top]">
+                  <Td className="w-[34%] min-w-[240px] py-3 align-top!">
                     {r.record ? (
                       <details className="group/details min-w-0">
-                        <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-accent transition-colors duration-150 select-none hover:border-accent-line hover:bg-accent-subtle hover:text-accent-hover [&::-webkit-details-marker]:hidden">
+                        <summary className="inline-flex cursor-pointer list-none items-center my-0.5 h-8 gap-1.5 rounded-full border border-line bg-surface pr-3.5 pl-2.5 text-xs font-semibold text-ink transition-colors duration-150 select-none group-open/details:bg-sky-soft hover:bg-sky-soft [&::-webkit-details-marker]:hidden">
                           <ChevronRight
                             aria-hidden
                             size={14}
@@ -255,41 +272,38 @@ export default async function DayEndPage({
                           />
                           <span>View answers</span>
                           {r.answers.length > 0 ? (
-                            <span className="tabular text-ink-3">
+                            <span className="tabular font-medium text-ink-2">
                               ({formatCount(tickedCount)}/{formatCount(r.answers.length)})
                             </span>
                           ) : null}
                         </summary>
-                        <div className="mt-2.5 min-w-0 rounded-md border border-line bg-brand-surface p-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 text-xs text-ink-3">
+                        <div className="mt-2 mb-1 min-w-0 rounded-2xl bg-[#f4f5f1] p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2">
                             <span className="tabular">
                               Checklist version from {formatDate(r.record.checklistEffectiveFrom)}
                             </span>
-                            <span className="inline-flex items-center gap-1 font-medium text-ink-2">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 font-medium text-ink-2">
                               <Lock aria-hidden size={12} strokeWidth={1.75} />
                               Read-only
                             </span>
                           </div>
                           <ul
-                            className="mt-2 space-y-1.5"
+                            className="mt-3 space-y-2.5"
                             aria-label={`Checklist answers for ${r.lab.name}`}
                           >
                             {r.answers.map((a) => (
-                              <li
-                                key={a.id}
-                                className="flex items-start gap-2 text-xs leading-[18px]"
-                              >
+                              <li key={a.id} className="flex items-start gap-2.5 text-sm">
                                 {a.ticked ? (
                                   <span
                                     aria-hidden
-                                    className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-sm border border-success-line bg-success-bg text-success-fg"
+                                    className="grid size-5 shrink-0 place-items-center rounded-full bg-sage text-ink"
                                   >
                                     <Check size={11} strokeWidth={2.5} />
                                   </span>
                                 ) : (
                                   <span
                                     aria-hidden
-                                    className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-sm border border-danger-line bg-danger-bg text-danger-fg"
+                                    className="grid size-5 shrink-0 place-items-center rounded-full bg-coral text-ink"
                                   >
                                     <X size={11} strokeWidth={2.5} />
                                   </span>
@@ -311,7 +325,7 @@ export default async function DayEndPage({
                         </div>
                       </details>
                     ) : (
-                      <span className="text-ink-3">—</span>
+                      <div className={cn(CELL_LINE, 'text-ink-3')}>—</div>
                     )}
                   </Td>
                 </Tr>
@@ -335,7 +349,7 @@ export default async function DayEndPage({
         </EmptyState>
       )}
 
-      <p className="mt-3 text-xs text-ink-3">
+      <p className="mt-4 px-1 text-xs text-ink-3">
         The counts cover Active campuses. Whether a closing campus must complete its day is awaiting
         a product decision.
       </p>

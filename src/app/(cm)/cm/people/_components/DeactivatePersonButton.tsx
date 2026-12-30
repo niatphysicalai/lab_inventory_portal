@@ -44,7 +44,9 @@ export function DeactivatePersonButton({
         size={size}
         icon={size === 'md' ? UserX : undefined}
         className={
-          size === 'sm' ? 'text-danger-fg hover:bg-danger-bg hover:text-danger-fg' : undefined
+          size === 'sm'
+            ? 'border-line! text-danger-fg! hover:border-danger-line! hover:bg-danger-bg!'
+            : undefined
         }
         onClick={() => setOpen(true)}
       >

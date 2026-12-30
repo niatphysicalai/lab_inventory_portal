@@ -1,4 +1,15 @@
-import { ArrowLeftRight, ArrowRight, Building2, Clock, Info, Package, Truck } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Ban,
+  Building2,
+  CheckCircle2,
+  Clock,
+  Info,
+  Package,
+  Sparkles,
+  Truck,
+} from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -69,15 +80,15 @@ export default async function RequestReviewPage({
         description={`Requested by ${request.requestedBy.name} (${labManagerRole}) on ${formatDateTime(request.createdAt)} IST.`}
         badge={
           waiting ? (
-            <Badge tone="warning" marker="◆">
+            <Badge tone="warning" icon={Clock}>
               Awaiting decision
             </Badge>
           ) : request.state === 'DECLINED' ? (
-            <Badge tone="neutral" marker="■">
+            <Badge tone="neutral" icon={Ban}>
               Declined
             </Badge>
           ) : (
-            <Badge tone="success" marker="●">
+            <Badge tone="success" icon={CheckCircle2}>
               Went ahead
             </Badge>
           )
@@ -85,105 +96,125 @@ export default async function RequestReviewPage({
       />
 
       {/* Structured request metadata card */}
-      <Card className="mb-5 overflow-hidden">
-        <div className="grid min-w-0 grid-cols-1 divide-y divide-line md:grid-cols-3 md:divide-x md:divide-y-0">
-          <div className="min-w-0 p-4">
-            <div className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.02em] text-ink-3">
-              <Building2 aria-hidden size={14} strokeWidth={1.75} className="text-accent" />
-              <span>Requesting campus</span>
+      <Card className="mb-8 p-5">
+        <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="flex min-w-0 items-start gap-3.5 rounded-2xl bg-[#f4f5f1] p-4">
+            <span
+              aria-hidden
+              className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sky-soft text-ink"
+            >
+              <Building2 size={20} strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0">
+              <div className="text-xs font-medium text-ink-2">
+                <span>Requesting campus</span>
+              </div>
+              <p className="mt-1 text-base font-semibold tracking-[-0.01em] text-ink">
+                {request.lab.name}
+              </p>
+              <p className="mt-0.5 text-xs text-ink-2">
+                {request.requestedBy.name} · {labManagerRole}
+              </p>
             </div>
-            <p className="mt-1.5 text-sm font-semibold text-brand-navy">{request.lab.name}</p>
-            <p className="mt-0.5 text-xs text-ink-2">
-              {request.requestedBy.name} · {labManagerRole}
-            </p>
           </div>
 
-          <div className="min-w-0 p-4">
-            <div className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.02em] text-ink-3">
-              <Clock aria-hidden size={14} strokeWidth={1.75} className="text-accent" />
-              <span>Submitted &amp; volume</span>
+          <div className="flex min-w-0 items-start gap-3.5 rounded-2xl bg-[#f4f5f1] p-4">
+            <span
+              aria-hidden
+              className="grid size-11 shrink-0 place-items-center rounded-2xl bg-lilac text-ink"
+            >
+              <Clock size={20} strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0">
+              <div className="text-xs font-medium text-ink-2">
+                <span>Submitted &amp; volume</span>
+              </div>
+              <p className="tabular mt-1 text-base font-semibold tracking-[-0.01em] text-ink">
+                {formatDateTime(request.createdAt)} IST
+              </p>
+              <p className="tabular mt-0.5 text-xs text-ink-2">
+                {formatCount(request.lines.length)}{' '}
+                {request.lines.length === 1 ? 'line item' : 'line items'} ·{' '}
+                {formatCount(totalUnits)} {totalUnits === 1 ? 'unit' : 'units'}
+              </p>
             </div>
-            <p className="tabular mt-1.5 text-sm font-semibold text-ink">
-              {formatDateTime(request.createdAt)} IST
-            </p>
-            <p className="tabular mt-0.5 text-xs text-ink-2">
-              {formatCount(request.lines.length)}{' '}
-              {request.lines.length === 1 ? 'line item' : 'line items'} · {formatCount(totalUnits)}{' '}
-              {totalUnits === 1 ? 'unit' : 'units'}
-            </p>
           </div>
 
-          <div className="min-w-0 p-4">
-            <div className="flex items-center gap-1.5 text-xs font-semibold tracking-[0.02em] text-ink-3">
-              <Truck aria-hidden size={14} strokeWidth={1.75} className="text-accent" />
-              <span>{waiting ? 'Fulfilment assessment' : 'Movement outcome'}</span>
-            </div>
-            <div className="mt-1.5">
-              {waiting ? (
-                <>
-                  {option === 'CENTRAL_STORE' ? (
-                    <Badge tone="success" marker="●">
-                      Central Store can fulfil
-                    </Badge>
-                  ) : (
-                    <Badge tone="warning" marker="◆">
-                      Needs a supplying campus
-                    </Badge>
-                  )}
-                  <p className="mt-1 text-xs text-ink-2">
-                    Awaiting your decision — nothing reserved yet.
-                  </p>
-                </>
-              ) : request.state === 'DECLINED' ? (
-                <>
-                  <Badge tone="neutral" marker="■">
-                    No movement created
-                  </Badge>
-                  <p className="mt-1 text-xs text-ink-2">
-                    Declined
-                    {request.decidedAt ? ` on ${formatDateTime(request.decidedAt)} IST` : ''}.
-                  </p>
-                </>
-              ) : movement ? (
-                <>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <MovementTypeBadge kind={movement.kind} />
-                    {movement.state === 'COMPLETED' ? (
-                      <Badge tone="success" marker="●">
-                        Received
+          <div className="flex min-w-0 items-start gap-3.5 rounded-2xl bg-[#f4f5f1] p-4">
+            <span
+              aria-hidden
+              className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sage text-ink"
+            >
+              <Truck size={20} strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0">
+              <div className="text-xs font-medium text-ink-2">
+                <span>{waiting ? 'Fulfilment assessment' : 'Movement outcome'}</span>
+              </div>
+              <div className="mt-1.5">
+                {waiting ? (
+                  <>
+                    {option === 'CENTRAL_STORE' ? (
+                      <Badge tone="success" icon={CheckCircle2}>
+                        Central Store can fulfil
                       </Badge>
                     ) : (
-                      <Badge tone="warning" marker="→">
-                        In progress
+                      <Badge tone="warning" icon={ArrowLeftRight}>
+                        Needs a supplying campus
                       </Badge>
                     )}
-                  </div>
-                  <div className="mt-1 text-xs">
-                    <MovementRoute m={movement} />
-                  </div>
-                </>
-              ) : (
-                <Badge tone="success" marker="●">
-                  Went ahead
-                </Badge>
-              )}
+                    <p className="mt-1 text-xs text-ink-2">
+                      Awaiting your decision — nothing reserved yet.
+                    </p>
+                  </>
+                ) : request.state === 'DECLINED' ? (
+                  <>
+                    <Badge tone="neutral" icon={Ban}>
+                      No movement created
+                    </Badge>
+                    <p className="mt-1 text-xs text-ink-2">
+                      Declined
+                      {request.decidedAt ? ` on ${formatDateTime(request.decidedAt)} IST` : ''}.
+                    </p>
+                  </>
+                ) : movement ? (
+                  <>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <MovementTypeBadge kind={movement.kind} />
+                      {movement.state === 'COMPLETED' ? (
+                        <Badge tone="success" icon={CheckCircle2}>
+                          Received
+                        </Badge>
+                      ) : (
+                        <Badge tone="warning" icon={Clock}>
+                          In progress
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="mt-1 text-xs">
+                      <MovementRoute m={movement} />
+                    </div>
+                  </>
+                ) : (
+                  <Badge tone="success" icon={CheckCircle2}>
+                    Went ahead
+                  </Badge>
+                )}
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="border-t border-line bg-brand-surface px-4 py-3 text-sm">
+        <div className="mt-4 px-1 text-sm leading-relaxed">
           <span className="font-semibold text-brand-navy">Reason:</span>{' '}
           <span className="break-words text-ink">{request.reason}</span>
         </div>
       </Card>
 
       {/* Requested items table */}
-      <section aria-labelledby="items-heading" className="mb-5 min-w-0">
-        <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
-          <h2
-            id="items-heading"
-            className="text-lg font-semibold tracking-[-0.01em] text-brand-navy"
-          >
+      <section aria-labelledby="items-heading" className="mb-8 min-w-0">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="items-heading" className="text-xl font-semibold tracking-[-0.025em] text-ink">
             What was asked for
           </h2>
           <span className="text-xs text-ink-3">
@@ -206,19 +237,22 @@ export default async function RequestReviewPage({
               const shortfall = Math.max(0, l.quantity - f.centralAvailable);
               return (
                 <Tr key={i}>
-                  <Td className="align-top">
+                  <Td className="py-4! align-top">
                     <span className="font-medium text-ink">{l.description}</span>
                     {!l.itemId ? <Sub>Not linked to a stock item</Sub> : null}
                   </Td>
-                  <Td align="right" className="align-top font-semibold text-ink">
+                  <Td
+                    align="right"
+                    className="py-4! align-top text-lg font-semibold tracking-[-0.02em] text-ink"
+                  >
                     {formatCount(l.quantity)}
                   </Td>
-                  <Td align="right" className="align-top">
+                  <Td align="right" className="py-4! align-top">
                     {l.itemId ? (
                       <>
                         <span
                           className={cn(
-                            'font-semibold',
+                            'text-lg font-semibold tracking-[-0.02em]',
                             f.coveredByCentral
                               ? 'text-success-fg'
                               : f.centralAvailable > 0
@@ -245,21 +279,21 @@ export default async function RequestReviewPage({
                       <span className="text-ink-3">—</span>
                     )}
                   </Td>
-                  <Td className="max-w-[380px] align-top">
+                  <Td className="max-w-[420px] py-4! align-top">
                     {!l.itemId ? (
                       <span className="text-xs text-ink-3">
                         Search Stock to find who holds this item.
                       </span>
                     ) : here.length ? (
-                      <ul className="divide-y divide-line/70">
+                      <ul className="space-y-1.5">
                         {here.map((h) => (
                           <li
                             key={h.lab.id}
-                            className="flex flex-wrap items-center justify-between gap-2 py-1.5 first:pt-0 last:pb-0"
+                            className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#f4f5f1] py-1.5 pr-1.5 pl-3.5"
                           >
                             <div className="min-w-0">
                               <span className="font-medium text-ink">{h.lab.name}</span>
-                              <span className="tabular ml-1.5 text-xs font-semibold text-brand-navy">
+                              <span className="tabular ml-1.5 text-xs font-semibold text-ink-2">
                                 ({formatCount(h.quantity)})
                               </span>
                               {h.lab.lifecycle !== 'ACTIVE' ? (
@@ -274,7 +308,7 @@ export default async function RequestReviewPage({
                             {waiting && h.lab.lifecycle === 'ACTIVE' && h.labAssociate ? (
                               <Link
                                 href={`/cm/send?type=transfer&from=${h.lab.id}&${base}`}
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-accent-line bg-accent-subtle px-2.5 py-1 text-xs font-medium whitespace-nowrap text-accent transition-colors duration-150 hover:border-accent hover:bg-accent hover:text-white"
+                                className="inline-flex cursor-pointer items-center h-8 gap-1.5 rounded-full border border-line-strong bg-surface px-3 text-xs font-semibold whitespace-nowrap text-ink transition-colors duration-150 hover:border-ink/40 hover:bg-sky-soft"
                               >
                                 <span>Transfer from here</span>
                                 <ArrowRight aria-hidden size={12} strokeWidth={1.75} />
@@ -297,11 +331,11 @@ export default async function RequestReviewPage({
       {/* Decision panel or Decision + Movement record */}
       {waiting ? (
         <section aria-labelledby="decide-heading" className="min-w-0">
-          <Card className="p-5">
-            <div className="mb-4">
+          <div className="dot-board rounded-[24px] border border-line p-5 lg:p-6">
+            <div className="mb-5 w-fit max-w-full rounded-2xl bg-surface px-5 py-4 shadow-card">
               <h2
                 id="decide-heading"
-                className="text-lg font-semibold tracking-[-0.01em] text-brand-navy"
+                className="text-xl font-semibold tracking-[-0.025em] text-ink"
               >
                 Decide how to fulfil
               </h2>
@@ -312,28 +346,33 @@ export default async function RequestReviewPage({
               </p>
             </div>
 
-            <div className="grid min-w-0 grid-cols-1 gap-3.5 md:grid-cols-2">
+            <div className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2">
               <div
                 className={cn(
-                  'flex min-w-0 flex-col justify-between rounded-lg border p-4',
+                  'flex min-w-0 flex-col justify-between rounded-lg border p-6 shadow-card',
                   option === 'CENTRAL_STORE'
-                    ? 'border-accent-line bg-accent-subtle/40'
+                    ? 'border-transparent bg-surface outline-2 outline-ink'
                     : 'border-line bg-surface',
                 )}
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-navy">
-                      <Package aria-hidden size={16} strokeWidth={1.75} className="text-accent" />
+                    <span className="inline-flex min-w-0 items-center gap-3 text-base font-semibold tracking-[-0.01em] text-ink">
+                      <span
+                        aria-hidden
+                        className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sky-soft text-ink"
+                      >
+                        <Package size={20} strokeWidth={1.75} />
+                      </span>
                       <span>Central Store fulfilment</span>
                     </span>
                     {option === 'CENTRAL_STORE' ? (
-                      <Badge tone="success" marker="●">
+                      <Badge tone="success" icon={Sparkles}>
                         Recommended
                       </Badge>
                     ) : null}
                   </div>
-                  <p className="mt-1.5 text-xs text-ink-2">
+                  <p className="mt-4 text-sm text-ink-2">
                     {!anyCentral
                       ? 'Unavailable: the Central Store currently holds none of the requested items.'
                       : option === 'CENTRAL_STORE'
@@ -341,7 +380,7 @@ export default async function RequestReviewPage({
                         : 'Partial stock is held in the Central Store; you can still ship what is available.'}
                   </p>
                 </div>
-                <div className="mt-4">
+                <div className="mt-6">
                   <LinkButton
                     variant={option === 'CENTRAL_STORE' ? 'primary' : 'secondary'}
                     href={`/cm/send?source=central&${base}`}
@@ -356,35 +395,35 @@ export default async function RequestReviewPage({
 
               <div
                 className={cn(
-                  'flex min-w-0 flex-col justify-between rounded-lg border p-4',
+                  'flex min-w-0 flex-col justify-between rounded-lg border p-6 shadow-card',
                   option !== 'CENTRAL_STORE'
-                    ? 'border-accent-line bg-accent-subtle/40'
+                    ? 'border-transparent bg-surface outline-2 outline-ink'
                     : 'border-line bg-surface',
                 )}
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-navy">
-                      <ArrowLeftRight
+                    <span className="inline-flex min-w-0 items-center gap-3 text-base font-semibold tracking-[-0.01em] text-ink">
+                      <span
                         aria-hidden
-                        size={16}
-                        strokeWidth={1.75}
-                        className="text-accent"
-                      />
+                        className="grid size-11 shrink-0 place-items-center rounded-2xl bg-lilac text-ink"
+                      >
+                        <ArrowLeftRight size={20} strokeWidth={1.75} />
+                      </span>
                       <span>Campus-to-campus transfer</span>
                     </span>
                     {option !== 'CENTRAL_STORE' ? (
-                      <Badge tone="warning" marker="◆">
+                      <Badge tone="warning" icon={Sparkles}>
                         Recommended
                       </Badge>
                     ) : null}
                   </div>
-                  <p className="mt-1.5 text-xs text-ink-2">
+                  <p className="mt-4 text-sm text-ink-2">
                     Select a supplying campus in Send to lab (or pick a campus directly from the
                     table above).
                   </p>
                 </div>
-                <div className="mt-4">
+                <div className="mt-6">
                   <LinkButton
                     variant={option === 'CENTRAL_STORE' ? 'secondary' : 'primary'}
                     href={`/cm/send?type=transfer&${base}`}
@@ -395,8 +434,8 @@ export default async function RequestReviewPage({
               </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-              <p className="text-xs text-ink-2">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-6 py-4 shadow-card">
+              <p className="text-sm text-ink-2">
                 Cannot fulfil this request right now? Decline it with an explanation for{' '}
                 {request.requestedBy.name}.
               </p>
@@ -412,14 +451,14 @@ export default async function RequestReviewPage({
                 }}
               />
             </div>
-          </Card>
+          </div>
         </section>
       ) : (
         <section aria-labelledby="decision-heading" className="min-w-0">
-          <Card className="p-5">
+          <Card className="p-6">
             <h2
               id="decision-heading"
-              className="text-lg font-semibold tracking-[-0.01em] text-brand-navy"
+              className="text-xl font-semibold tracking-[-0.025em] text-ink"
             >
               Decision
             </h2>
@@ -429,7 +468,7 @@ export default async function RequestReviewPage({
                   'Decision',
                   request.state === 'DECLINED' ? (
                     <span key="d" className="break-words">
-                      <Badge tone="neutral" marker="■" className="mr-1.5">
+                      <Badge tone="neutral" icon={Ban} className="mr-1.5">
                         Declined
                       </Badge>
                       “{request.decisionNote ?? ''}”
@@ -455,8 +494,8 @@ export default async function RequestReviewPage({
             />
 
             {movement ? (
-              <div className="mt-4 rounded-lg border border-line bg-brand-surface p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+              <div className="mt-5 rounded-2xl bg-[#f4f5f1] p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <MovementTypeBadge kind={movement.kind} />
                     <MovementRoute m={movement} />
@@ -472,23 +511,19 @@ export default async function RequestReviewPage({
                   ) : null}
                 </div>
 
-                <div className="mt-3 grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="min-w-0">
-                    <p className="mb-1.5 text-xs font-semibold tracking-[0.02em] text-ink-3">
-                      Transit status
-                    </p>
+                <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className="min-w-0 rounded-2xl bg-surface p-4">
+                    <p className="mb-2 text-xs font-medium text-ink-2">Transit status</p>
                     <MovementProgress m={movement} />
                   </div>
-                  <div className="min-w-0">
-                    <p className="mb-1.5 text-xs font-semibold tracking-[0.02em] text-ink-3">
-                      Responsible
-                    </p>
+                  <div className="min-w-0 rounded-2xl bg-surface p-4">
+                    <p className="mb-2 text-xs font-medium text-ink-2">Responsible</p>
                     <MovementResponsible m={movement} />
                   </div>
                 </div>
 
                 {movement.note ? (
-                  <div className="mt-3 rounded-md border border-line bg-surface px-3 py-2 text-xs break-words text-ink-2">
+                  <div className="mt-3 rounded-2xl bg-surface px-4 py-3 text-sm break-words text-ink-2">
                     <span className="font-semibold text-ink">Movement note:</span> {movement.note}
                   </div>
                 ) : null}

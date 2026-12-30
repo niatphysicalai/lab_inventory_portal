@@ -6,6 +6,7 @@ import { shipToCentral, shipTransfer } from '@/data-access/lm-client/movement';
 import { units } from '@/client/format';
 import { useCommand } from '@/client/use-command';
 import { StatusBadge } from '@/components/domain/StatusBadge';
+import { BUTTON_BAR } from '@/components/lm/parts';
 import { Banner } from '@/components/ui/Banner';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Change, ChangeSummary } from '@/components/ui/ChangeSummary';
@@ -35,7 +36,6 @@ export function ShipPanel({
       <Banner
         tone="success"
         title={done ? 'Marked as shipped.' : 'These items have already been shipped.'}
-        className="max-w-[720px]"
         actions={
           <LinkButton size="sm" href="/lm/to-ship">
             Back to To ship
@@ -49,7 +49,7 @@ export function ShipPanel({
 
   return (
     <>
-      <div className="sticky bottom-0 mt-4 flex justify-end gap-2 border-t border-line bg-canvas py-3">
+      <div className={BUTTON_BAR}>
         <Button variant="primary" onClick={() => setConfirm(true)}>
           Mark as shipped
         </Button>

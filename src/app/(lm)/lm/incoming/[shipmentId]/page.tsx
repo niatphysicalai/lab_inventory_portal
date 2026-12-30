@@ -1,3 +1,4 @@
+import { FileText, History } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requireLabManager } from '@/data-access/lm-server';
@@ -6,7 +7,7 @@ import { CENTRAL_STORE } from '@/data-access/views-lm-movement';
 import { formatDateTime } from '@/client/format';
 import { LmReceiptEditor } from '@/app/(lm)/lm/incoming/[shipmentId]/LmReceiptEditor';
 import { HistoryTimeline } from '@/components/domain/HistoryTimeline';
-import { Section } from '@/components/ui/Card';
+import { Panel } from '@/components/lm/parts';
 import { PageHeader } from '@/components/ui/PageHeader';
 
 export const metadata: Metadata = { title: 'Check and accept' };
@@ -43,8 +44,15 @@ export default async function LmIncomingShipmentPage({
         description={`Shipped by ${shipment.sender.name} on ${formatDateTime(shipment.shippedAt ?? shipment.createdAt)} IST. ${shipment.sender.name} stays responsible until you accept.`}
       />
       {shipment.note ? (
-        <p className="mb-4 max-w-[720px] rounded-md border border-line bg-surface px-4 py-3 text-sm break-words">
-          <span className="font-medium">Note from {shipment.sender.name}:</span> {shipment.note}
+        <p className="relative mb-6 rounded-lg border border-line bg-surface py-4 pr-5 pl-13 text-sm break-words text-ink-2 shadow-card">
+          <FileText
+            aria-hidden
+            size={17}
+            strokeWidth={1.75}
+            className="absolute top-[17px] left-5 text-ink-3"
+          />
+          <span className="font-semibold text-ink">Note from {shipment.sender.name}:</span>{' '}
+          {shipment.note}
         </p>
       ) : null}
       <LmReceiptEditor
@@ -56,13 +64,17 @@ export default async function LmIncomingShipmentPage({
           lines: shipment.lines,
         }}
       />
-      <Section title="History" className="mt-8" flush>
+      <Panel icon={History} iconClassName="bg-lilac" title="History" className="mt-8" flush>
         {history.length ? (
-          <HistoryTimeline lines={history} labNames={labNames} />
+          <div className="border-t border-line px-2 pb-2">
+            <HistoryTimeline lines={history} labNames={labNames} />
+          </div>
         ) : (
-          <p className="p-4 text-sm text-ink-3">No history yet.</p>
+          <p className="mx-5 mb-5 rounded-2xl bg-[#f4f5f1] px-4 py-5 text-sm text-ink-2">
+            No history yet.
+          </p>
         )}
-      </Section>
+      </Panel>
     </>
   );
 }

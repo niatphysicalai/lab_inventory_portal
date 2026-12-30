@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { getDataSource } from '@/data-access/server';
 import { formatDate, plural } from '@/client/format';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { LabOperationsCard } from './_home/OperationCards';
 import { CampusRequestsCard, StockRequestsCard, TransferRequestsCard } from './_home/RequestCards';
-import { isDemoStudentPreviewEnabled } from '@/server/auth/dev-student-preview';
 
 export const metadata: Metadata = { title: 'Home' };
 
@@ -37,28 +35,12 @@ export default async function HomePage() {
           </span>
         }
       />
-      {isDemoStudentPreviewEnabled() ? (
-        <section className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-warning-line bg-warning-bg/45 p-4">
-          <div>
-            <h2 className="font-semibold text-ink">Test the student interface</h2>
-            <p className="mt-1 text-sm text-ink-2">
-              Open a development-only preview using one of the Demo Campus accounts.
-            </p>
-          </div>
-          <Link
-            href="/cm/student-preview"
-            className="inline-flex min-h-10 items-center justify-center rounded-md border border-line bg-surface px-3 py-2 text-sm font-medium text-brand-navy transition-colors hover:bg-brand-surface"
-          >
-            Choose a student
-          </Link>
-        </section>
-      ) : null}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col gap-5">
+      <div className="dot-board grid grid-cols-1 items-start gap-5 rounded-[24px] border border-line p-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:gap-6 xl:p-6">
+        <div className="flex min-w-0 flex-col gap-5 xl:gap-6">
           <StockRequestsCard total={d.stockRequests.total} items={d.stockRequests.items} />
           <TransferRequestsCard total={d.transferRequests.total} items={d.transferRequests.items} />
         </div>
-        <div className="flex min-w-0 flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5 xl:gap-6">
           <CampusRequestsCard total={d.campusRequests.total} items={d.campusRequests.items} />
           <LabOperationsCard ops={d.labOperations} />
         </div>

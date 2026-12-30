@@ -1,4 +1,4 @@
-import { Boxes } from 'lucide-react';
+import { Boxes, Info } from 'lucide-react';
 import type { Metadata } from 'next';
 import { INVENTORY_STATUS_LABEL } from '@/contracts';
 import { listLabStock } from '@/data-access/lm/stock';
@@ -42,11 +42,17 @@ export default async function LabManagerStockPage({
           statuses={LAB_STOCK_STATUSES.map((s) => ({ value: s, label: INVENTORY_STATUS_LABEL[s] }))}
         />
       </Toolbar>
-      <p className="mb-3 text-sm text-ink-2">
-        <strong className="font-medium text-ink">Available</strong> counts only units In lab. Units
-        reserved for a student or a transfer, handed over, with a student, returned, in transit or
-        flagged are not available. Open an item to see each quantity, its status and who is
-        responsible.
+      <p className="relative mb-5 max-w-5xl rounded-2xl bg-subtle py-3.5 pr-5 pl-12 text-sm text-ink-2">
+        <Info
+          aria-hidden
+          size={17}
+          strokeWidth={1.75}
+          className="absolute top-4 left-5 text-accent"
+        />
+        <strong className="font-semibold text-ink">Available</strong> counts only units In lab.
+        Units reserved for a student or a transfer, handed over, with a student, returned, in
+        transit or flagged are not available. Open an item to see each quantity, its status and who
+        is responsible.
       </p>
       {stock.data.length ? (
         <LabStockTable

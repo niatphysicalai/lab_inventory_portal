@@ -1,5 +1,6 @@
 'use client';
 
+import catalogue from '@/contracts/component-images.json';
 import { Camera, CircleCheck, Info, Plus, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
@@ -28,7 +29,15 @@ export interface AddOneLabOption {
 /** Add one item (FR-06). Same rules as a spreadsheet row; destination is kept for "Add another". */
 export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
   const toast = useToast();
-  const [v, setV] = useState({ name: '', quantity: '', cost: '', serial: '', destination: '' });
+  const [v, setV] = useState({
+    name: '',
+    quantity: '',
+    cost: '',
+    serial: '',
+    category: '',
+    image: '',
+    destination: '',
+  });
   const [isConsumable, setIsConsumable] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirm, setConfirm] = useState(false);
@@ -70,7 +79,13 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
   const destName = labs.find((l) => l.id === v.destination)?.name;
   const err = (k: string) => errors[k] ?? cmd.fieldError(k);
   const hasAnyValue = Boolean(
-    v.name.trim() || v.quantity.trim() || v.cost.trim() || v.serial.trim() || v.destination,
+    v.name.trim() ||
+    v.quantity.trim() ||
+    v.cost.trim() ||
+    v.image ||
+    v.category.trim() ||
+    v.serial.trim() ||
+    v.destination,
   );
   const validLineTotalPaise =
     Number.isInteger(quantity) && quantity >= 1 && paise !== null ? paise * quantity : null;
@@ -92,28 +107,34 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
   };
 
   const clearForm = () => {
-    setV({ name: '', quantity: '', cost: '', serial: '', destination: '' });
+    setV({
+      name: '',
+      quantity: '',
+      cost: '',
+      serial: '',
+      category: '',
+      image: '',
+      destination: '',
+    });
     setErrors({});
     cmd.reset();
   };
 
   return (
-    <div className="grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_312px]">
+    <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
       <form
         noValidate
         onSubmit={onSubmit}
-        className="min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card"
+        className="min-w-0 rounded-lg border border-line bg-surface p-6 shadow-card"
       >
-        <div className="mb-5 flex min-w-0 flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3.5">
+        <div className="mb-6 flex min-w-0 flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold tracking-[-0.01em] text-brand-navy">
-              Item details
-            </h2>
-            <p className="mt-0.5 text-sm text-ink-2">
+            <h2 className="text-lg font-semibold tracking-[-0.03em] text-ink">Item details</h2>
+            <p className="mt-1 text-sm text-ink-2">
               Enter a single stock item using the same validation rules as a CSV row.
             </p>
           </div>
-          <span className="shrink-0 text-xs text-ink-3">
+          <span className="shrink-0 rounded-full bg-neutral-bg px-3 py-1 text-xs text-ink-2">
             Fields marked <span className="font-semibold text-danger-fg">*</span> are required
           </span>
         </div>
@@ -121,7 +142,7 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
         {lastAdded ? (
           <div
             role="status"
-            className="mb-5 flex items-start gap-2.5 rounded-lg border border-success-line bg-success-bg px-3.5 py-2.5 text-sm text-ink"
+            className="mb-6 flex items-start gap-3 rounded-2xl bg-success-bg px-4 py-3 text-sm text-ink"
           >
             <CircleCheck
               aria-hidden
@@ -129,7 +150,7 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
               strokeWidth={1.75}
               className="mt-0.5 shrink-0 text-success-fg"
             />
-            <p className="min-w-0 flex-1">
+            <p className="min-w-0 flex-1 break-words">
               Added{' '}
               <Link
                 className="cursor-pointer font-semibold text-accent underline underline-offset-2 transition-colors duration-150 hover:text-accent-hover"
@@ -146,7 +167,7 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
           <CommandErrorBanner error={cmd.error} className="mb-4" />
         ) : null}
 
-        <div className="grid min-w-0 grid-cols-1 gap-x-4 sm:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-x-5 gap-y-1 sm:grid-cols-2">
           <Field
             id="one-name"
             className="sm:col-span-2"
@@ -233,6 +254,26 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
             />
           </Field>
 
+          <Field id="one-category" label="Category" optional>
+            <TextInput
+              id="one-category"
+              placeholder="e.g. Sensors"
+              value={v.category}
+              onChange={set('category', 'category')}
+            />
+          </Field>
+          <Field id="one-image" label="Component image" optional>
+            <Combobox
+              id="one-image"
+              value={v.image}
+              onChange={(image) => setV((prev) => ({ ...prev, image }))}
+              searchable
+              options={[
+                { value: '', label: 'No image' },
+                ...catalogue.map((i) => ({ value: i.name, label: i.name, hint: i.category })),
+              ]}
+            />
+          </Field>
           <Field
             id="one-dest"
             label="Destination"
@@ -259,7 +300,7 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
           </Field>
         </div>
 
-        <label className="mb-3 flex cursor-pointer items-start gap-2.5 rounded-md border border-line bg-subtle/40 px-3.5 py-2.5 text-sm">
+        <label className="mt-2 flex cursor-pointer items-start gap-3 rounded-2xl bg-[#f4f5f1] px-5 py-4 text-sm transition-colors duration-150 hover:bg-subtle">
           <input
             type="checkbox"
             checked={isConsumable}
@@ -274,7 +315,7 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
           </span>
         </label>
 
-        <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <div className="mt-6 flex min-w-0 flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
               type="submit"
@@ -298,11 +339,9 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
             ) : null}
           </div>
           {validLineTotalPaise !== null ? (
-            <p className="tabular text-xs text-ink-2">
+            <p className="tabular rounded-full bg-sky-soft px-4 py-2 text-sm text-ink">
               Estimated total:{' '}
-              <strong className="font-semibold text-brand-navy">
-                {formatMoney(validLineTotalPaise)}
-              </strong>{' '}
+              <strong className="font-semibold text-ink">{formatMoney(validLineTotalPaise)}</strong>{' '}
               ({formatCount(quantity)} {quantity === 1 ? 'unit' : 'units'})
             </p>
           ) : null}
@@ -311,42 +350,33 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
 
       <aside
         aria-label="Single item entry notes"
-        className="min-w-0 rounded-lg border border-line bg-surface p-5 text-sm shadow-card lg:sticky lg:top-[72px]"
+        className="min-w-0 rounded-lg border border-line bg-surface p-6 text-sm shadow-card lg:sticky lg:top-[72px]"
       >
-        <h2 className="text-[15px] font-semibold text-brand-navy">Before you add</h2>
-        <ul className="mt-3 space-y-3 text-xs text-ink-2">
-          <li className="flex items-start gap-2">
-            <Info
-              aria-hidden
-              size={15}
-              strokeWidth={1.75}
-              className="mt-0.5 shrink-0 text-accent"
-            />
+        <h2 className="text-lg font-semibold tracking-[-0.03em] text-ink">Before you add</h2>
+        <ul className="mt-5 space-y-5 text-sm text-ink-2">
+          <li className="flex items-start gap-3.5">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sky text-ink">
+              <Info aria-hidden size={18} strokeWidth={1.75} />
+            </span>
             <span>
               Leave <strong className="font-medium text-ink">Destination</strong> at the central
               store to keep the item under your responsibility, or pick an active lab to ship it
               immediately to its {LAB_MANAGER_LABEL}.
             </span>
           </li>
-          <li className="flex items-start gap-2">
-            <Camera
-              aria-hidden
-              size={15}
-              strokeWidth={1.75}
-              className="mt-0.5 shrink-0 text-accent"
-            />
+          <li className="flex items-start gap-3.5">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-apricot text-ink">
+              <Camera aria-hidden size={18} strokeWidth={1.75} />
+            </span>
             <span>
               Items with a unit cost above <strong className="font-medium text-ink">₹5,000</strong>{' '}
               automatically require photo verification during lab audits.
             </span>
           </li>
-          <li className="flex items-start gap-2">
-            <CircleCheck
-              aria-hidden
-              size={15}
-              strokeWidth={1.75}
-              className="mt-0.5 shrink-0 text-success-fg"
-            />
+          <li className="flex items-start gap-3.5">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sage text-ink">
+              <CircleCheck aria-hidden size={18} strokeWidth={1.75} />
+            </span>
             <span>
               Adding several items for the same lab? Your selected destination is remembered after
               each save.
@@ -373,6 +403,10 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
             quantity,
             unitCostPaise: paise ?? 0,
             ...(v.serial.trim() ? { serialOrTag: v.serial.trim() } : {}),
+            extra: {
+              ...(v.category.trim() ? { Category: v.category.trim() } : {}),
+              ...(v.image ? { Image: v.image } : {}),
+            },
             ...(isConsumable ? { isConsumable: true } : {}),
             ...(v.destination ? { destinationLabId: v.destination } : {}),
           });
@@ -384,6 +418,8 @@ export function AddOneItemForm({ labs }: { labs: AddOneLabOption[] }) {
               quantity: '',
               cost: '',
               serial: '',
+              category: '',
+              image: '',
               destination: s.destination,
             }));
             setIsConsumable(false);

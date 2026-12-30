@@ -25,7 +25,7 @@ export default async function UploadStockPage({
       <PageHeader
         crumbs={[{ label: 'Stock', href: '/cm/stock' }, { label: 'Upload stock' }]}
         title="Upload stock"
-        description="Import inventory in bulk from a CSV file or enter a single item manually. Nothing is saved until every row is valid."
+        description="Import inventory in bulk from Google Sheets, Excel or CSV or enter a single item manually. Nothing is saved until every row is valid."
       />
       <Tabs
         label="Upload method"
@@ -53,7 +53,7 @@ export default async function UploadStockPage({
           },
         ]}
       />
-      <div className="min-w-0 pt-1">
+      <div className="min-w-0">
         {tab === 'file' ? <UploadFileFlow labs={labs} /> : <AddOneItemForm labs={labs} />}
       </div>
     </div>

@@ -64,9 +64,9 @@ export function DeclineButton({
           }
         }}
       >
-        <div className="mb-4 rounded-md border border-line bg-subtle p-3 text-sm">
+        <div className="mb-5 rounded-2xl bg-[#f4f5f1] px-4 py-3.5 text-sm">
           <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-            <span className="font-semibold text-brand-navy">{request.labName}</span>
+            <span className="font-semibold text-ink">{request.labName}</span>
             <span aria-hidden className="text-ink-3">
               ·
             </span>

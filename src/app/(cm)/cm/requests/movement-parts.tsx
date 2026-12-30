@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, Building2, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import type { MovementView } from '@/data-access/views-movement';
 import { formatCount } from '@/client/format';
@@ -29,8 +29,8 @@ export function KindFilterBar({
   counts?: Partial<Record<KindFilter, number>>;
 }) {
   return (
-    <nav aria-label="Filter by fulfilment source" className="mb-4 min-w-0">
-      <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-line bg-subtle p-1">
+    <nav aria-label="Filter by fulfilment source" className="mb-5 min-w-0">
+      <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-[24px] border border-line bg-surface p-1 shadow-card">
         {KIND_FILTERS.map((f) => {
           const active = f.key === current;
           return (
@@ -39,20 +39,20 @@ export function KindFilterBar({
               href={hrefFor(f.key)}
               aria-current={active ? 'true' : undefined}
               className={cn(
-                'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-sm whitespace-nowrap transition-colors duration-150',
+                'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] whitespace-nowrap transition-colors duration-150',
                 active
-                  ? 'border-brand-navy bg-brand-navy font-semibold text-white shadow-xs'
-                  : 'border-transparent bg-transparent font-medium text-ink-2 hover:bg-surface hover:text-brand-navy',
+                  ? 'bg-[#3c3c39] font-semibold text-white'
+                  : 'font-medium text-ink-2 hover:bg-subtle hover:text-ink',
               )}
             >
               <span>{f.label}</span>
               {counts?.[f.key] !== undefined ? (
                 <span
                   className={cn(
-                    'tabular rounded-sm px-1.5 py-0.5 text-xs leading-none',
+                    'tabular min-w-5 rounded-full px-1.5 py-1 text-center text-[11px] leading-none',
                     active
-                      ? 'bg-white/15 font-semibold text-white'
-                      : 'border border-line bg-surface font-medium text-ink-3',
+                      ? 'bg-white/20 font-semibold text-white'
+                      : 'bg-neutral-bg font-semibold text-ink-2',
                   )}
                 >
                   {formatCount(counts[f.key]!)}
@@ -68,11 +68,11 @@ export function KindFilterBar({
 
 export function MovementTypeBadge({ kind }: { kind: MovementView['kind'] }) {
   return kind === 'CENTRAL_TO_LAB' ? (
-    <Badge tone="info" marker="●">
+    <Badge tone="info" icon={Building2}>
       Central Store
     </Badge>
   ) : (
-    <Badge tone="reserved" marker="◆">
+    <Badge tone="reserved" icon={ArrowLeftRight}>
       Campus transfer
     </Badge>
   );
@@ -89,22 +89,22 @@ export function MovementProgress({ m }: { m: MovementView }) {
   const remaining = m.units - m.unitsReceived;
   if (m.state === 'RESERVED')
     return (
-      <div className="min-w-0 space-y-1">
+      <div className="min-w-0 space-y-1.5">
         <StatusBadge status="RESERVED_FOR_TRANSFER" quantity={m.units} />
         <span className="block text-xs text-ink-2">Waiting for {m.sender.name} to ship</span>
       </div>
     );
   if (m.state === 'COMPLETED')
     return (
-      <div className="min-w-0 space-y-1">
-        <Badge tone="success" marker="●">
+      <div className="min-w-0 space-y-1.5">
+        <Badge tone="success" icon={CheckCircle2}>
           Received
         </Badge>
         <ReceivedCounts m={m} />
       </div>
     );
   return (
-    <div className="min-w-0 space-y-1">
+    <div className="min-w-0 space-y-1.5">
       <StatusBadge status="IN_TRANSIT" quantity={remaining} />
       <span className="block text-xs text-ink-2">
         In transit — waiting for {receiverName} to accept

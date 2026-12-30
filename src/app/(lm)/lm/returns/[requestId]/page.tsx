@@ -1,9 +1,11 @@
+import { Camera, History, Undo2 } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { formatDateTime } from '@/client/format';
 import { HistoryTimeline } from '@/components/domain/HistoryTimeline';
 import { Banner } from '@/components/ui/Banner';
-import { Card, Section } from '@/components/ui/Card';
+import { Panel } from '@/components/lm/parts';
+import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { requireLabManager } from '@/data-access/lm-server';
 import { lmBorrowingRequest } from '@/data-access/lm/borrowing';
@@ -13,7 +15,7 @@ import { ReturnPanel } from '@/app/(lm)/lm/returns/[requestId]/ReturnPanel';
 
 export const metadata: Metadata = { title: 'Check a return' };
 
-/** FR-15: compare the item with its hand-over photos, take one photo and accept the return, or report a problem. */
+/** FR-15: compare the item with its hand-over photos, take four photos and accept the return, or report a problem. */
 export default async function ReturnCheckPage({
   params,
 }: {
@@ -32,7 +34,7 @@ export default async function ReturnCheckPage({
         title={`Return from ${request.student.name}`}
         description={`${request.item.name} · ${returned || request.quantity} ${(returned || request.quantity) === 1 ? 'unit' : 'units'}`}
       />
-      <Card className="mb-6 max-w-[880px] p-4">
+      <Card className="mb-6 p-5 sm:p-6">
         <RequestFacts
           request={request}
           extra={[
@@ -48,13 +50,19 @@ export default async function ReturnCheckPage({
         />
       </Card>
 
-      <Section
+      <Panel
+        icon={Camera}
         title="Hand-over photos"
         description="Compare the item with how it looked when it was handed over."
       >
         <HandoverPhotoSet request={request} />
-      </Section>
+      </Panel>
 
+      {Object.keys(request.returnPhotos).length > 0 ? (
+        <Panel icon={Undo2} iconClassName="bg-coral" title="Return photos">
+          <HandoverPhotoSet request={request} returned />
+        </Panel>
+      ) : null}
       {returned > 0 ? (
         <ReturnPanel
           request={{
@@ -68,19 +76,17 @@ export default async function ReturnCheckPage({
           labManagerName={user.name}
         />
       ) : (
-        <Banner
-          tone="info"
-          title="This item is not waiting for a return check."
-          className="mb-6 max-w-[880px]"
-        >
+        <Banner tone="info" title="This item is not waiting for a return check." className="mb-6">
           Its history is below.
         </Banner>
       )}
 
       {request.history.length ? (
-        <Section title="History" flush>
-          <HistoryTimeline lines={request.history} labNames={{ [lab.id]: lab.name }} />
-        </Section>
+        <Panel icon={History} iconClassName="bg-lilac" title="History" flush>
+          <div className="border-t border-line px-2 pb-2">
+            <HistoryTimeline lines={request.history} labNames={{ [lab.id]: lab.name }} />
+          </div>
+        </Panel>
       ) : null}
     </>
   );

@@ -3,7 +3,8 @@ import { Undo2 } from 'lucide-react';
 import { formatDateTime } from '@/client/format';
 import { Badge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
-import { Section } from '@/components/ui/Card';
+import { ACTION_TABLE, EMPTY_IN_PANEL, FLUSH_TABLE, Panel } from '@/components/lm/parts';
+import { cn } from '@/components/ui/cn';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Sub, Table, Td, Th, Tr } from '@/components/ui/Table';
@@ -19,15 +20,25 @@ export default async function ReturnsPage() {
     <>
       <PageHeader
         title="Returns"
-        description="Items students have returned. Check each one, take a photo and accept the return."
+        description="Items students have returned. Check each one, take four photos and accept the return."
       />
-      <Section title={`Waiting for your check (${returns.count})`} flush>
+      <Panel
+        icon={Undo2}
+        iconClassName="bg-coral"
+        title={`Waiting for your check (${returns.count})`}
+        flush
+      >
         {returns.count === 0 ? (
-          <EmptyState icon={Undo2} title="No returns to check">
-            When a student returns an item, it appears here.
-          </EmptyState>
+          <div className={EMPTY_IN_PANEL}>
+            <EmptyState icon={Undo2} title="No returns to check">
+              When a student returns an item, it appears here.
+            </EmptyState>
+          </div>
         ) : (
-          <Table caption="Returned items waiting for a check">
+          <Table
+            caption="Returned items waiting for a check"
+            className={cn(FLUSH_TABLE, ACTION_TABLE)}
+          >
             <thead>
               <tr>
                 <Th>Student</Th>
@@ -43,8 +54,8 @@ export default async function ReturnsPage() {
             <tbody>
               {returns.items.map((r) => (
                 <Tr key={r.id}>
-                  <Td>{studentLabel(r)}</Td>
-                  <Td>
+                  <Td className="lg:min-w-[150px] font-semibold">{studentLabel(r)}</Td>
+                  <Td className="lg:min-w-[150px]">
                     {r.item.name}
                     {r.item.serialOrTag ? <Sub mono>{r.item.serialOrTag}</Sub> : null}
                     {r.problemRecorded ? (
@@ -53,11 +64,17 @@ export default async function ReturnsPage() {
                       </span>
                     ) : null}
                   </Td>
-                  <Td align="right">{r.units.RETURNED ?? r.quantity}</Td>
-                  <Td>{r.handedOverAt ? formatDateTime(r.handedOverAt) : '—'}</Td>
-                  <Td>{r.returnStartedAt ? formatDateTime(r.returnStartedAt) : '—'}</Td>
+                  <Td align="right" className="text-base font-semibold">
+                    {r.units.RETURNED ?? r.quantity}
+                  </Td>
+                  <Td className="tabular lg:min-w-[120px] text-ink-2!">
+                    {r.handedOverAt ? formatDateTime(r.handedOverAt) : '—'}
+                  </Td>
+                  <Td className="tabular lg:min-w-[120px] text-ink-2!">
+                    {r.returnStartedAt ? formatDateTime(r.returnStartedAt) : '—'}
+                  </Td>
                   <Td align="right">
-                    <LinkButton size="sm" href={`/lm/returns/${r.id}`}>
+                    <LinkButton size="sm" variant="primary" href={`/lm/returns/${r.id}`}>
                       Check
                     </LinkButton>
                   </Td>
@@ -66,7 +83,7 @@ export default async function ReturnsPage() {
             </tbody>
           </Table>
         )}
-      </Section>
+      </Panel>
     </>
   );
 }

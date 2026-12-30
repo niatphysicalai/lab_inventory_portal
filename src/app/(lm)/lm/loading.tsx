@@ -1,20 +1,17 @@
-/** Skeleton while a Central Manager page loads (COMPONENT_SPECIFICATIONS §19). No spinner, no shimmer. */
+/** Skeleton while a Lab Manager page loads. No spinner, no shimmer. */
 export default function Loading() {
   return (
     <div aria-busy="true" aria-label="Loading">
-      <div className="mb-2 h-4 w-40 rounded-sm bg-subtle" />
-      <div className="mb-6 h-7 w-64 rounded-sm bg-subtle" />
-      <div className="overflow-hidden rounded-md border border-line bg-surface">
-        <div className="h-9 border-b border-line bg-subtle" />
+      <div className="mb-3 h-8 w-56 rounded-full bg-subtle" />
+      <div className="mb-6 h-4 w-80 rounded-full bg-subtle" />
+      <div className="space-y-3 rounded-lg border border-line bg-surface p-5 shadow-card">
+        <div className="mb-5 size-11 rounded-2xl bg-subtle" />
         {Array.from({ length: 6 }, (_, i) => (
-          <div
-            key={i}
-            className="flex h-11 items-center gap-4 border-b border-line px-3 last:border-b-0"
-          >
-            <div className="h-3 w-1/4 rounded-sm bg-subtle" />
-            <div className="h-3 w-12 rounded-sm bg-subtle" />
-            <div className="h-3 w-1/6 rounded-sm bg-subtle" />
-            <div className="h-3 w-1/5 rounded-sm bg-subtle" />
+          <div key={i} className="flex h-14 items-center gap-4 rounded-2xl bg-brand-surface px-4">
+            <div className="h-3 w-1/4 rounded-full bg-subtle" />
+            <div className="h-3 w-12 rounded-full bg-subtle" />
+            <div className="h-3 w-1/6 rounded-full bg-subtle" />
+            <div className="h-3 w-1/5 rounded-full bg-subtle" />
           </div>
         ))}
       </div>

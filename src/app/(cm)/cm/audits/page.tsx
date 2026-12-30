@@ -1,4 +1,4 @@
-import { ChevronRight, ClipboardCheck } from 'lucide-react';
+import { ChevronRight, ClipboardCheck, TriangleAlert } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -7,6 +7,8 @@ import { getDataSource } from '@/data-access/server';
 import { formatCount, formatDate, formatDateTime } from '@/client/format';
 import { first, withParams, type RawSearchParams } from '@/client/search-params';
 import { Badge } from '@/components/ui/Badge';
+import { buttonClass } from '@/components/ui/Button';
+import { cn } from '@/components/ui/cn';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Toolbar } from '@/components/ui/ListToolbar';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -83,7 +85,7 @@ export default async function AuditsPage({
         <AuditResetFilters />
       </Toolbar>
       {rows.length ? (
-        <Table caption="Submitted audits">
+        <Table caption="Submitted audits" className="max-xl:[&_:is(td,th)]:px-2.5!">
           <thead>
             <tr>
               <Th className="whitespace-nowrap">Audit date</Th>
@@ -105,20 +107,31 @@ export default async function AuditsPage({
             {rows.map((a) => (
               <Tr key={a.id}>
                 <Td className="tabular font-medium whitespace-nowrap text-ink">
-                  {formatDate(a.auditDate)}
+                  <span className="flex items-center gap-3">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'hidden size-10 shrink-0 place-items-center rounded-2xl text-ink xl:grid',
+                        a.missingCount > 0 ? 'bg-coral' : 'bg-sage',
+                      )}
+                    >
+                      <ClipboardCheck size={18} strokeWidth={1.75} />
+                    </span>
+                    {formatDate(a.auditDate)}
+                  </span>
                 </Td>
-                <Td className="min-w-[140px] font-medium text-ink">{a.lab.name}</Td>
-                <Td className="whitespace-nowrap text-ink-2">
+                <Td className="min-w-[140px] font-semibold text-ink">{a.lab.name}</Td>
+                <Td className="text-ink-2">
                   {a.submittedBy?.name ?? <span className="text-ink-3">—</span>}
                 </Td>
-                <Td className="tabular whitespace-nowrap text-ink-2">
+                <Td className="tabular text-ink-2">
                   {a.submittedAt ? (
                     formatDateTime(a.submittedAt)
                   ) : (
                     <span className="text-ink-3">—</span>
                   )}
                 </Td>
-                <Td align="right" className="tabular font-medium whitespace-nowrap">
+                <Td align="right" className="tabular text-base font-semibold whitespace-nowrap">
                   {formatCount(a.lineCount)}
                 </Td>
                 <Td align="right" className="whitespace-nowrap">
@@ -126,12 +139,12 @@ export default async function AuditsPage({
                     <Link
                       href={`/cm/problems?labId=${a.lab.id}&source=AUDIT_MISSING`}
                       title="View missing items in Problems"
-                      className="group/missing inline-flex cursor-pointer items-center rounded-md transition-colors duration-150"
+                      className="group/missing inline-flex cursor-pointer items-center rounded-full transition-colors duration-150"
                     >
                       <Badge
                         tone="danger"
-                        marker="▲"
-                        className="tabular transition-colors duration-150 group-hover/missing:border-danger-fg"
+                        icon={TriangleAlert}
+                        className="tabular transition-colors duration-150 group-hover/missing:border-ink/50"
                       >
                         {formatCount(a.missingCount)} missing
                       </Badge>
@@ -141,10 +154,7 @@ export default async function AuditsPage({
                   )}
                 </Td>
                 <Td align="right" className="whitespace-nowrap">
-                  <Link
-                    href={`/cm/audits/${a.id}`}
-                    className="inline-flex cursor-pointer items-center gap-0.5 font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
-                  >
+                  <Link href={`/cm/audits/${a.id}`} className={buttonClass('secondary', 'sm')}>
                     Review
                     <ChevronRight aria-hidden size={14} strokeWidth={1.75} />
                   </Link>
@@ -159,10 +169,7 @@ export default async function AuditsPage({
           title={hasFilters ? 'No audits match these filters' : 'No audits submitted yet'}
           action={
             hasFilters ? (
-              <Link
-                href="/cm/audits"
-                className="inline-flex h-8 cursor-pointer items-center rounded-md border border-line-strong bg-surface px-3 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
-              >
+              <Link href="/cm/audits" className={buttonClass('secondary')}>
                 Reset filters
               </Link>
             ) : undefined

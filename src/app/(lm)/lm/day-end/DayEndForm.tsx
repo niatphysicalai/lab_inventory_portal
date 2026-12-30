@@ -1,11 +1,13 @@
 'use client';
 
+import { ListChecks } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useCommand } from '@/client/use-command';
 import { formatDate } from '@/client/format';
 import { closeDay } from '@/data-access/lm-client/audits';
 import type { LmDayEndView } from '@/data-access/views-lm-audits';
+import { IconTile } from '@/components/lm/parts';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ChangeSummary } from '@/components/ui/ChangeSummary';
@@ -44,18 +46,25 @@ export function DayEndForm({ view }: { view: LmDayEndView }) {
 
   return (
     <>
-      <Card className="mb-4 max-w-xl">
-        <p className="border-b border-line px-4 py-2.5 text-sm text-ink-2" aria-live="polite">
-          {done} of {total} done
-          {view.checklist ? ` · list in use since ${formatDate(view.checklist.effectiveFrom)}` : ''}
-        </p>
-        <ul>
+      <Card className="max-w-3xl p-5">
+        <div className="flex items-center gap-3.5">
+          <IconTile className="bg-sage">
+            <ListChecks strokeWidth={1.75} />
+          </IconTile>
+          <p className="tabular min-w-0 text-base font-medium text-ink" aria-live="polite">
+            {done} of {total} done
+            {view.checklist
+              ? ` · list in use since ${formatDate(view.checklist.effectiveFrom)}`
+              : ''}
+          </p>
+        </div>
+        <ul className="mt-4 space-y-2">
           {view.items.map((i) => (
-            <li key={i.id} className="border-b border-line last:border-b-0">
-              <label className="flex cursor-pointer items-center gap-3 px-4 py-3 text-base has-[:disabled]:cursor-default">
+            <li key={i.id} className="min-w-0">
+              <label className="flex min-h-12 cursor-pointer items-center gap-3.5 rounded-2xl bg-[#f4f5f1] px-4 py-3 text-base font-medium text-ink transition-colors duration-150 hover:bg-subtle has-checked:bg-sage/35 has-[:disabled]:cursor-default">
                 <input
                   type="checkbox"
-                  className="size-4 accent-accent"
+                  className="size-5 shrink-0 cursor-pointer accent-ink disabled:cursor-default"
                   checked={closed ? i.ticked : ticked.has(i.id)}
                   disabled={closed}
                   onChange={() => toggle(i.id)}
@@ -65,17 +74,17 @@ export function DayEndForm({ view }: { view: LmDayEndView }) {
             </li>
           ))}
         </ul>
+        {closed ? null : (
+          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5">
+            <Button variant="primary" disabled={!all} onClick={() => setConfirm(true)}>
+              Close the day
+            </Button>
+            {all ? null : (
+              <span className="text-sm text-ink-2">Tick all {total} items to close the day.</span>
+            )}
+          </div>
+        )}
       </Card>
-      {closed ? null : (
-        <div className="flex items-center gap-3">
-          <Button variant="primary" disabled={!all} onClick={() => setConfirm(true)}>
-            Close the day
-          </Button>
-          {all ? null : (
-            <span className="text-sm text-ink-2">Tick all {total} items to close the day.</span>
-          )}
-        </div>
-      )}
       <ConfirmDialog
         open={confirm}
         onClose={() => {

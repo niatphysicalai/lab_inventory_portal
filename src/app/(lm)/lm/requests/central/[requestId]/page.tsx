@@ -1,3 +1,4 @@
+import { MapPin, Package } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { requireLabManager } from '@/data-access/lm-server';
@@ -8,7 +9,8 @@ import { StatusBadge } from '@/components/domain/StatusBadge';
 import { Banner } from '@/components/ui/Banner';
 import { Badge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
-import { Section } from '@/components/ui/Card';
+import { CARD, FLUSH_TABLE, Panel } from '@/components/lm/parts';
+import { cn } from '@/components/ui/cn';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Sub, Table, Td, Th, Tr } from '@/components/ui/Table';
 
@@ -43,11 +45,15 @@ export default async function LmCentralRequestPage({
         }
         description={`${r.requestedBy.name} asked on ${formatDateTime(r.createdAt)} IST.`}
       />
-      <dl className="mb-5 grid max-w-[720px] grid-cols-[140px_1fr] gap-x-4 gap-y-2 rounded-md border border-line bg-surface p-4 text-sm">
-        <dt className="text-ink-2">Reason</dt>
-        <dd className="break-words">{r.reason}</dd>
-        <dt className="text-ink-2">Instructions</dt>
-        <dd className="break-words">{r.instructions ?? '—'}</dd>
+      <dl className={cn(CARD, 'mb-6 grid gap-x-8 gap-y-4 p-5 text-sm md:grid-cols-2 sm:p-6')}>
+        <div className="min-w-0">
+          <dt className="text-xs font-medium text-ink-2">Reason</dt>
+          <dd className="mt-1 font-medium break-words text-ink">{r.reason}</dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-xs font-medium text-ink-2">Instructions</dt>
+          <dd className="mt-1 font-medium break-words text-ink">{r.instructions ?? '—'}</dd>
+        </div>
       </dl>
 
       {r.stage === 'WAITING' ? (
@@ -58,12 +64,12 @@ export default async function LmCentralRequestPage({
       ) : (
         <>
           {r.partlySent ? (
-            <Banner tone="info" title="Partly sent" className="mb-4 max-w-[720px]">
+            <Banner tone="info" title="Partly sent" className="mb-6">
               <span className="break-words">Your note: “{r.shortfallNote}”</span>
             </Banner>
           ) : null}
-          <Section title="Items" flush>
-            <Table caption="Items asked for">
+          <Panel icon={Package} iconClassName="bg-sky" title="Items" flush>
+            <Table caption="Items asked for" className={FLUSH_TABLE}>
               <thead>
                 <tr>
                   <Th>Item</Th>
@@ -73,18 +79,20 @@ export default async function LmCentralRequestPage({
               <tbody>
                 {r.lines.map((l) => (
                   <Tr key={l.itemId}>
-                    <Td>
+                    <Td className="font-semibold">
                       {l.itemName}
                       {l.serialOrTag ? <Sub mono>{l.serialOrTag}</Sub> : null}
                     </Td>
-                    <Td align="right">{formatCount(l.quantity)}</Td>
+                    <Td align="right" className="text-base font-semibold">
+                      {formatCount(l.quantity)}
+                    </Td>
                   </Tr>
                 ))}
               </tbody>
             </Table>
-          </Section>
-          <Section title="Where the items are">
-            <p className="text-sm">
+          </Panel>
+          <Panel icon={MapPin} iconClassName="bg-sage" title="Where the items are">
+            <p className="max-w-3xl rounded-2xl bg-[#f4f5f1] px-4 py-4 text-sm leading-7 text-ink">
               {r.stage === 'PREPARED' ? (
                 <>
                   <StatusBadge status="RESERVED_FOR_TRANSFER" quantity={r.shipment?.units} /> You
@@ -108,13 +116,13 @@ export default async function LmCentralRequestPage({
               )}
             </p>
             {r.stage === 'PREPARED' && r.shipment ? (
-              <div className="mt-3">
+              <div className="mt-5">
                 <LinkButton variant="primary" href={`/lm/to-ship/${r.shipment.id}`}>
                   Ship these items
                 </LinkButton>
               </div>
             ) : null}
-          </Section>
+          </Panel>
         </>
       )}
     </>

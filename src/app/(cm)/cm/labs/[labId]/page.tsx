@@ -2,10 +2,15 @@ import {
   ArrowLeftRight,
   Boxes,
   Building2,
+  CheckCircle2,
   ClipboardCheck,
+  Clock,
+  GraduationCap,
   History,
   MapPin,
   RotateCcw,
+  TriangleAlert,
+  UserCog,
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -89,7 +94,7 @@ export default async function LabPage({
           {status ? (
             <Link
               href={`/cm/labs/${lab.id}`}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-accent transition-colors duration-150 hover:bg-accent-subtle hover:text-accent-hover"
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-medium text-accent transition-colors duration-150 hover:bg-accent-subtle hover:text-accent-hover"
             >
               <RotateCcw aria-hidden size={13} strokeWidth={1.75} />
               Reset filter
@@ -159,11 +164,11 @@ export default async function LabPage({
     );
   } else if (tab === 'staff') {
     body = (
-      <section className="max-w-[680px] rounded-lg border border-line bg-surface p-5 shadow-card">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
+      <section className="max-w-[880px] rounded-lg border border-line bg-surface p-6 shadow-card">
+        <div className="mb-5 flex items-start justify-between gap-5">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">Assigned staff</h2>
-            <p className="mt-0.5 text-xs text-ink-3">
+            <h2 className="text-lg font-semibold text-ink">Assigned staff</h2>
+            <p className="mt-1 max-w-[520px] text-sm text-ink-2">
               Staff currently managing daily stock, audits, and student requests for {lab.name}.
             </p>
           </div>
@@ -178,33 +183,47 @@ export default async function LabPage({
             {...staff}
           />
         </div>
-        <dl className="grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-[160px_1fr]">
-          <dt className="text-ink-2">{labManagerLabel}</dt>
-          <dd className="min-w-0">
-            {lab.labAssociate ? (
-              <Link
-                className="cursor-pointer font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
-                href={`/cm/people/${lab.labAssociate.id}`}
-              >
-                {lab.labAssociate.name}
-              </Link>
-            ) : (
-              <span className="text-warning-fg">Not assigned</span>
-            )}
-          </dd>
-          <dt className="text-ink-2">Instructor</dt>
-          <dd className="min-w-0">
-            {lab.instructor ? (
-              <Link
-                className="cursor-pointer font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
-                href={`/cm/people/${lab.instructor.id}`}
-              >
-                {lab.instructor.name}
-              </Link>
-            ) : (
-              <span className="text-warning-fg">Not assigned</span>
-            )}
-          </dd>
+        <dl className="grid grid-cols-2 gap-4">
+          <div className="flex min-w-0 items-center gap-3.5 rounded-2xl bg-[#f4f5f1] p-4">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-lilac text-ink">
+              <UserCog aria-hidden size={20} strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0">
+              <dt className="text-xs text-ink-2">{labManagerLabel}</dt>
+              <dd className="mt-0.5 truncate text-base">
+                {lab.labAssociate ? (
+                  <Link
+                    className="cursor-pointer font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+                    href={`/cm/people/${lab.labAssociate.id}`}
+                  >
+                    {lab.labAssociate.name}
+                  </Link>
+                ) : (
+                  <span className="text-warning-fg">Not assigned</span>
+                )}
+              </dd>
+            </div>
+          </div>
+          <div className="flex min-w-0 items-center gap-3.5 rounded-2xl bg-[#f4f5f1] p-4">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-apricot text-ink">
+              <GraduationCap aria-hidden size={20} strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0">
+              <dt className="text-xs text-ink-2">Instructor</dt>
+              <dd className="mt-0.5 truncate text-base">
+                {lab.instructor ? (
+                  <Link
+                    className="cursor-pointer font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+                    href={`/cm/people/${lab.instructor.id}`}
+                  >
+                    {lab.instructor.name}
+                  </Link>
+                ) : (
+                  <span className="text-warning-fg">Not assigned</span>
+                )}
+              </dd>
+            </div>
+          </div>
         </dl>
       </section>
     );
@@ -243,7 +262,7 @@ export default async function LabPage({
               </Td>
               <Td className="whitespace-nowrap">
                 {a.missingCount ? (
-                  <Badge tone="danger" marker="▲">
+                  <Badge tone="danger" icon={TriangleAlert}>
                     {formatCount(a.missingCount)} missing
                   </Badge>
                 ) : (
@@ -280,11 +299,11 @@ export default async function LabPage({
               <Td className="tabular whitespace-nowrap font-medium">{formatDate(day)}</Td>
               <Td className="whitespace-nowrap">
                 {row?.closed ? (
-                  <Badge tone="success" marker="●">
+                  <Badge tone="success" icon={CheckCircle2}>
                     Closed
                   </Badge>
                 ) : (
-                  <Badge tone="warning" marker="●">
+                  <Badge tone="warning" icon={Clock}>
                     Not closed
                   </Badge>
                 )}
@@ -306,10 +325,10 @@ export default async function LabPage({
     ]);
     body = history.data.length ? (
       <>
-        <p className="mb-3 text-xs text-ink-3">
+        <p className="mb-3 text-sm text-ink-2">
           History can&apos;t be edited or deleted. Times shown in IST.
         </p>
-        <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
+        <div className="overflow-hidden rounded-lg border border-line bg-surface px-2 pb-2 shadow-card [&>ol>li:last-child>div]:border-b-0">
           <HistoryTimeline
             lines={history.data}
             labNames={Object.fromEntries(labOptions.map((l) => [l.id, l.name]))}
@@ -383,11 +402,11 @@ export default async function LabPage({
         </Banner>
       ) : null}
 
-      <div className="mb-5 overflow-hidden rounded-lg border border-line bg-surface shadow-card">
-        <dl className="-mr-px -mb-px grid min-w-0 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-          <div className="min-w-0 border-r border-b border-line px-4 py-3">
-            <dt className="text-xs font-medium text-ink-3">{labManagerLabel}</dt>
-            <dd className="mt-1 truncate text-sm font-medium text-ink">
+      <div className="mb-6 rounded-lg border border-line bg-surface p-5 shadow-card">
+        <dl className="grid min-w-0 grid-cols-6 gap-3 min-[1360px]:grid-cols-10">
+          <div className="col-span-3 min-[1360px]:col-span-2 flex min-w-0 flex-col rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+            <dt className="text-xs text-ink-2">{labManagerLabel}</dt>
+            <dd className="mt-1 truncate text-base leading-9 font-semibold text-ink">
               {lab.labAssociate ? (
                 <Link
                   href={`/cm/people/${lab.labAssociate.id}`}
@@ -402,9 +421,9 @@ export default async function LabPage({
             </dd>
           </div>
 
-          <div className="min-w-0 border-r border-b border-line px-4 py-3">
-            <dt className="text-xs font-medium text-ink-3">Instructor</dt>
-            <dd className="mt-1 truncate text-sm font-medium text-ink">
+          <div className="col-span-3 min-[1360px]:col-span-2 flex min-w-0 flex-col rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+            <dt className="text-xs text-ink-2">Instructor</dt>
+            <dd className="mt-1 truncate text-base leading-9 font-semibold text-ink">
               {lab.instructor ? (
                 <Link
                   href={`/cm/people/${lab.instructor.id}`}
@@ -419,21 +438,21 @@ export default async function LabPage({
             </dd>
           </div>
 
-          <div className="min-w-0 border-r border-b border-line px-4 py-3">
-            <dt className="text-xs font-medium text-ink-3">Items in lab</dt>
-            <dd className="tabular mt-1 flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-ink">
+          <div className="col-span-2 flex min-w-0 flex-col rounded-2xl bg-sky-soft px-4 py-3.5">
+            <dt className="text-xs text-ink-2">Items in lab</dt>
+            <dd className="tabular mt-1 flex flex-wrap items-baseline gap-x-2 text-2xl font-semibold tracking-[-0.03em] text-ink">
               <span>{formatCount(lab.itemCount)}</span>
               {unitsWithStudents > 0 ? (
-                <span className="text-xs font-normal text-ink-3">
+                <span className="text-xs font-medium tracking-normal text-ink-2">
                   {formatCount(unitsWithStudents)} with students
                 </span>
               ) : null}
             </dd>
           </div>
 
-          <div className="min-w-0 border-r border-b border-line px-4 py-3">
-            <dt className="text-xs font-medium text-ink-3">Latest audit</dt>
-            <dd className="tabular mt-1 truncate text-sm font-medium text-ink">
+          <div className="col-span-2 flex min-w-0 flex-col rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+            <dt className="text-xs text-ink-2">Latest audit</dt>
+            <dd className="tabular mt-1 truncate text-base leading-9 font-semibold text-ink">
               {lab.latestAuditDate ? (
                 formatDate(lab.latestAuditDate)
               ) : (
@@ -442,17 +461,17 @@ export default async function LabPage({
             </dd>
           </div>
 
-          <div className="min-w-0 border-r border-b border-line px-4 py-3">
-            <dt className="text-xs font-medium text-ink-3">Today&apos;s day-end</dt>
-            <dd className="mt-1 text-sm">
+          <div className="col-span-2 flex min-w-0 flex-col rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+            <dt className="text-xs text-ink-2">Today&apos;s day-end</dt>
+            <dd className="mt-1 flex min-h-9 items-center text-sm">
               {lab.lifecycle !== 'ACTIVE' ? (
                 <span className="text-ink-3">—</span>
               ) : lab.dayClosedToday ? (
-                <Badge tone="success" marker="●">
+                <Badge tone="success" icon={CheckCircle2}>
                   Closed
                 </Badge>
               ) : (
-                <Badge tone="warning" marker="●">
+                <Badge tone="warning" icon={Clock}>
                   Not closed
                 </Badge>
               )}

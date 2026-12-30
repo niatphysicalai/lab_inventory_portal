@@ -57,18 +57,18 @@ function MoveAction({ a }: { a: StockAllocationView }) {
 function Breakdown({ group, id }: { group: StockGroupView; id: string }) {
   const entryCount = group.allocations.length;
   return (
-    <div
-      id={id}
-      className="max-w-full min-w-0 border-l-2 border-accent-bright bg-brand-surface px-3 py-3 sm:px-4 sm:pl-9"
-    >
-      <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs text-ink-3">
-        <span className="tabular font-medium text-ink-2">
+    <div id={id} className="dot-board m-1 xl:m-2 max-w-full min-w-0 rounded-[24px] p-3 xl:p-4">
+      <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="tabular rounded-full border border-line bg-surface px-3 py-1 font-medium text-ink-2">
           Allocation breakdown · {formatCount(entryCount)} {entryCount === 1 ? 'entry' : 'entries'}{' '}
           across {formatCount(group.locationCount)}{' '}
           {group.locationCount === 1 ? 'location' : 'locations'}
         </span>
       </div>
-      <Table caption={`Where ${group.name} is and who is responsible`} className="shadow-none">
+      <Table
+        caption={`Where ${group.name} is and who is responsible`}
+        className="max-xl:[&_td]:px-2.5 max-xl:[&_th]:px-2.5"
+      >
         <thead>
           <tr>
             <Th align="right" className="h-9">
@@ -86,16 +86,16 @@ function Breakdown({ group, id }: { group: StockGroupView; id: string }) {
         <tbody>
           {group.allocations.map((a) => (
             <Tr key={a.allocationId}>
-              <Td align="right" className="h-10 py-2 font-medium">
+              <Td align="right" className="py-3 text-base font-semibold">
                 {formatCount(a.quantity)}
               </Td>
-              <Td className="h-10 min-w-[150px] py-2">
+              <Td className="min-w-[120px] py-3">
                 <Place a={a} />
               </Td>
-              <Td className="h-10 py-2 whitespace-nowrap">
+              <Td className="py-3 whitespace-nowrap">
                 <StatusBadge status={a.status} />
               </Td>
-              <Td className="h-10 min-w-[150px] py-2">
+              <Td className="min-w-[120px] py-3">
                 {a.responsible.role === 'STUDENT' ? (
                   <Link
                     href={`/cm/students/${a.responsible.id}`}
@@ -107,16 +107,16 @@ function Breakdown({ group, id }: { group: StockGroupView; id: string }) {
                   <Responsible person={a.responsible} status={a.status} />
                 )}
               </Td>
-              <Td className="h-10 py-2 whitespace-nowrap">
+              <Td className="py-3 whitespace-nowrap">
                 {a.serialOrTag ? (
-                  <span className="inline-block rounded-sm border border-line bg-subtle px-1.5 py-0.5 font-mono text-xs text-ink">
+                  <span className="inline-block rounded-full bg-neutral-bg px-2.5 py-1 font-mono text-xs text-ink">
                     {a.serialOrTag}
                   </span>
                 ) : (
                   <span className="text-xs text-ink-3">None</span>
                 )}
               </Td>
-              <Td align="right" className="h-10 py-2 whitespace-nowrap">
+              <Td align="right" className="py-3 whitespace-nowrap">
                 <span className="inline-flex items-center gap-3">
                   <MoveAction a={a} />
                   <Link
@@ -181,50 +181,58 @@ export function StockGroupsTable({
           const isLastGroup = i === groups.length - 1;
           return (
             <Fragment key={g.key}>
-              <Tr className={cn(expanded && '[&>td]:bg-brand-surface/70')}>
+              <Tr
+                className={cn(
+                  '[&>td]:py-4',
+                  expanded && '[&>td]:border-b-0! [&>td]:bg-brand-surface',
+                )}
+              >
                 <Td
                   className={cn('min-w-[240px]', expanded && isLastGroup && 'border-b border-line')}
                 >
-                  <button
-                    type="button"
-                    aria-expanded={expanded}
-                    aria-controls={expanded ? panelId : undefined}
-                    onClick={() => toggle(g.key)}
-                    className="group/toggle flex min-w-0 cursor-pointer items-start gap-2 text-left transition-colors duration-150"
-                  >
-                    <span
-                      className={cn(
-                        'mt-0.5 grid size-5 shrink-0 place-items-center rounded-sm transition-colors duration-150',
-                        expanded
-                          ? 'bg-accent-subtle text-accent'
-                          : 'text-ink-3 group-hover/toggle:bg-accent-subtle group-hover/toggle:text-accent',
-                      )}
-                    >
-                      {expanded ? (
-                        <ChevronDown aria-hidden size={15} strokeWidth={1.75} />
-                      ) : (
-                        <ChevronRight aria-hidden size={15} strokeWidth={1.75} />
-                      )}
-                    </span>
+                  <div className="flex min-w-0 items-center gap-3">
                     <ItemThumbnail src={g.imageUrl} alt={g.name} size="sm" />
-                    <span className="font-semibold text-brand-navy transition-colors duration-150 group-hover/toggle:text-accent">
-                      {g.name}
-                      <span className="sr-only">
-                        {expanded ? ', hide where it is' : ', show where it is'}
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      aria-controls={expanded ? panelId : undefined}
+                      onClick={() => toggle(g.key)}
+                      className="group/toggle flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left transition-colors duration-150"
+                    >
+                      <span
+                        className={cn(
+                          'grid size-9 shrink-0 place-items-center rounded-2xl text-ink transition-colors duration-150',
+                          expanded ? 'bg-apricot' : 'bg-[#f4f5f1] group-hover/toggle:bg-sky-soft',
+                        )}
+                      >
+                        {expanded ? (
+                          <ChevronDown aria-hidden size={16} strokeWidth={1.75} />
+                        ) : (
+                          <ChevronRight aria-hidden size={16} strokeWidth={1.75} />
+                        )}
                       </span>
-                    </span>
-                  </button>
-                  <span className="block pl-7">
-                    <Sub>
-                      <span className="tabular">{formatMoney(g.unitCostPaise)} each</span>
-                      {g.serialized
-                        ? ` · ${formatCount(g.allocationCount)} serialized ${g.allocationCount === 1 ? 'unit' : 'units'}`
-                        : ''}
-                    </Sub>
-                  </span>
+
+                      <span className="min-w-0">
+                        <span className="block text-base font-semibold break-words text-brand-navy transition-colors duration-150 group-hover/toggle:text-accent">
+                          {g.name}
+                          <span className="sr-only">
+                            {expanded ? ', hide where it is' : ', show where it is'}
+                          </span>
+                        </span>
+                        <span className="mt-0.5 block text-xs font-normal text-ink-2">
+                          <span className="tabular">{formatMoney(g.unitCostPaise)} each</span>
+                          {g.serialized
+                            ? ` · ${formatCount(g.allocationCount)} serialized ${g.allocationCount === 1 ? 'unit' : 'units'}`
+                            : ''}
+                        </span>
+                      </span>
+                    </button>
+                  </div>
                 </Td>
                 <Td align="right" className={cn(expanded && isLastGroup && 'border-b border-line')}>
-                  <span className="font-semibold text-ink">{formatCount(g.totalQuantity)}</span>
+                  <span className="text-lg font-semibold tracking-[-0.03em] text-ink">
+                    {formatCount(g.totalQuantity)}
+                  </span>
                   {partial ? (
                     <Sub>
                       matching {formatCount(g.matchingQuantity)} of {formatCount(g.totalQuantity)}
@@ -232,12 +240,17 @@ export function StockGroupsTable({
                   ) : null}
                 </Td>
                 <Td align="right" className={cn(expanded && isLastGroup && 'border-b border-line')}>
-                  <span className={g.availableQuantity > 0 ? 'font-medium text-ink' : 'text-ink-3'}>
+                  <span
+                    className={cn(
+                      'inline-block min-w-11 rounded-full px-3 py-1 text-center text-sm font-semibold',
+                      g.availableQuantity > 0 ? 'bg-sage/65 text-ink' : 'bg-neutral-bg text-ink-2',
+                    )}
+                  >
                     {formatCount(g.availableQuantity)}
                   </span>
                 </Td>
                 <Td align="right" className={cn(expanded && isLastGroup && 'border-b border-line')}>
-                  <span className="text-ink-2">{formatCount(g.locationCount)}</span>
+                  <span className="text-base text-ink-2">{formatCount(g.locationCount)}</span>
                 </Td>
                 <Td
                   align="right"
@@ -258,7 +271,7 @@ export function StockGroupsTable({
               </Tr>
               {expanded ? (
                 <tr className="last:[&>td]:border-b-0">
-                  <td colSpan={5} className="border-b border-line bg-brand-surface p-0">
+                  <td colSpan={5} className="border-b border-line bg-brand-surface p-0 pb-1">
                     <Breakdown group={g} id={panelId} />
                   </td>
                 </tr>

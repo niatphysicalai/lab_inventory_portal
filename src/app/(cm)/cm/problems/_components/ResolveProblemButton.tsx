@@ -105,7 +105,7 @@ export function ResolveProblemButton({
       >
         <CommandErrorBanner error={cmd.error} className="mb-4" />
 
-        <fieldset className="mb-4 space-y-2">
+        <fieldset className="mb-6 space-y-2.5">
           <legend className="mb-2 text-sm font-medium text-ink">Resolution</legend>
           {OPTIONS.map((opt) => {
             const selected = kind === opt.kind;
@@ -113,10 +113,8 @@ export function ResolveProblemButton({
               <label
                 key={opt.kind}
                 className={cn(
-                  'flex cursor-pointer items-start gap-2.5 rounded-md border p-3 transition-colors',
-                  selected
-                    ? 'border-accent bg-accent-subtle/60'
-                    : 'border-line bg-surface hover:bg-subtle/50',
+                  'flex cursor-pointer items-start gap-3 rounded-2xl p-4 transition-colors',
+                  selected ? 'bg-apricot' : 'bg-[#f4f5f1] hover:bg-neutral-bg',
                 )}
               >
                 <input
@@ -125,11 +123,11 @@ export function ResolveProblemButton({
                   value={opt.kind}
                   checked={selected}
                   onChange={() => setKind(opt.kind)}
-                  className="mt-0.5 size-4 shrink-0 cursor-pointer accent-accent"
+                  className="mt-0.5 size-4 shrink-0 cursor-pointer accent-ink"
                 />
                 <span className="min-w-0">
-                  <span className="block text-sm font-medium text-brand-navy">{opt.label}</span>
-                  <span className="mt-0.5 block text-xs text-ink-2">{opt.help}</span>
+                  <span className="block text-sm font-semibold text-ink">{opt.label}</span>
+                  <span className="mt-1 block text-xs leading-relaxed text-ink/75">{opt.help}</span>
                 </span>
               </label>
             );

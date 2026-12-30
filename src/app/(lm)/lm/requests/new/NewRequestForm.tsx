@@ -7,6 +7,9 @@ import { createTransferRequest } from '@/data-access/lm-client/movement';
 import type { CatalogueEntryView } from '@/data-access/views-lm-movement';
 import { formatCount } from '@/client/format';
 import { useCommand } from '@/client/use-command';
+import { BUTTON_BAR, CARD, FLUSH_TABLE } from '@/components/lm/parts';
+import { PhoneRequiredModal } from '@/components/domain/PhoneRequiredModal';
+import { cn } from '@/components/ui/cn';
 import { Banner } from '@/components/ui/Banner';
 import { Button, IconButton, LinkButton } from '@/components/ui/Button';
 import { ChangeSummary } from '@/components/ui/ChangeSummary';
@@ -28,15 +31,21 @@ interface Line {
 export function NewRequestForm({
   labName,
   catalogue,
+  initialPhone,
+  initialEmail,
 }: {
   labName: string;
   catalogue: CatalogueEntryView[];
+  initialPhone: string | null;
+  initialEmail: string | null;
 }) {
   const router = useRouter();
   const [lines, setLines] = useState<Line[]>([{ key: 1, choice: null, text: '', quantity: 1 }]);
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [phone, setPhone] = useState<string | null>(initialPhone);
+  const [phoneModalOpen, setPhoneModalOpen] = useState(false);
   const cmd = useCommand(createTransferRequest);
   const options = [
     ...catalogue.map((c, i) => ({
@@ -66,108 +75,114 @@ export function NewRequestForm({
       return setProblem('Every line needs a quantity of 1 or more.');
     if (!reason.trim()) return setProblem('Write why you need these items.');
     setProblem(null);
+    if (!phone) {
+      setPhoneModalOpen(true);
+      return;
+    }
     setConfirm(true);
   };
 
   return (
-    <div className="max-w-[860px]">
-      <Table caption="Items you are asking for">
-        <thead>
-          <tr>
-            <Th className="w-[60%]">Item</Th>
-            <Th align="right">Quantity</Th>
-            <Th>
-              <span className="sr-only">Remove</span>
-            </Th>
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((l, i) => (
-            <Tr key={l.key}>
-              <Td className="py-1.5 align-top">
-                <Combobox
-                  ariaLabel={`Item on line ${i + 1}`}
-                  searchable
-                  searchPlaceholder="Search items"
-                  placeholder="Choose an item…"
-                  options={options}
-                  value={l.choice}
-                  onChange={(v) => update(l.key, { choice: v })}
-                />
-                {l.choice === OTHER ? (
-                  <TextInput
-                    aria-label={`Describe the item on line ${i + 1}`}
-                    className="mt-1.5"
-                    placeholder="What do you need?"
-                    maxLength={200}
-                    value={l.text}
-                    onChange={(e) => update(l.key, { text: e.target.value })}
+    <div className="max-w-[960px]">
+      <div className={cn(CARD, 'overflow-hidden')}>
+        <Table caption="Items you are asking for" className={cn(FLUSH_TABLE, '[&_th]:border-t-0!')}>
+          <thead>
+            <tr>
+              <Th className="w-[60%]">Item</Th>
+              <Th align="right">Quantity</Th>
+              <Th>
+                <span className="sr-only">Remove</span>
+              </Th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((l, i) => (
+              <Tr key={l.key}>
+                <Td className="py-3! align-top!">
+                  <Combobox
+                    ariaLabel={`Item on line ${i + 1}`}
+                    searchable
+                    searchPlaceholder="Search items"
+                    placeholder="Choose an item…"
+                    options={options}
+                    value={l.choice}
+                    onChange={(v) => update(l.key, { choice: v })}
                   />
-                ) : null}
-              </Td>
-              <Td align="right" className="py-1.5 align-top">
-                <QuantityInput
-                  aria-label={`Quantity on line ${i + 1}`}
-                  min={1}
-                  value={l.quantity}
-                  onChange={(e) =>
-                    update(l.key, {
-                      quantity: Math.max(0, Math.floor(Number(e.target.value) || 0)),
-                    })
-                  }
-                />
-              </Td>
-              <Td className="py-1.5 text-right align-top">
-                {lines.length > 1 ? (
-                  <IconButton
-                    icon={X}
-                    label={`Remove line ${i + 1}`}
-                    onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
+                  {l.choice === OTHER ? (
+                    <TextInput
+                      aria-label={`Describe the item on line ${i + 1}`}
+                      className="mt-2"
+                      placeholder="What do you need?"
+                      maxLength={200}
+                      value={l.text}
+                      onChange={(e) => update(l.key, { text: e.target.value })}
+                    />
+                  ) : null}
+                </Td>
+                <Td align="right" className="py-3! align-top!">
+                  <QuantityInput
+                    aria-label={`Quantity on line ${i + 1}`}
+                    min={1}
+                    value={l.quantity}
+                    onChange={(e) =>
+                      update(l.key, {
+                        quantity: Math.max(0, Math.floor(Number(e.target.value) || 0)),
+                      })
+                    }
                   />
-                ) : null}
-              </Td>
-            </Tr>
-          ))}
-        </tbody>
-      </Table>
-      <div className="mt-2 mb-5">
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() =>
-            setLines((ls) => [
-              ...ls,
-              {
-                key: Math.max(...ls.map((x) => x.key)) + 1,
-                choice: null,
-                text: '',
-                quantity: 1,
-              },
-            ])
-          }
-        >
-          <Plus aria-hidden size={14} strokeWidth={1.5} /> Add another item
-        </Button>
-      </div>
+                </Td>
+                <Td className="py-3! text-right align-top!">
+                  {lines.length > 1 ? (
+                    <IconButton
+                      icon={X}
+                      label={`Remove line ${i + 1}`}
+                      onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
+                    />
+                  ) : null}
+                </Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+        <div className="border-t border-line px-3 py-2.5">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() =>
+              setLines((ls) => [
+                ...ls,
+                {
+                  key: Math.max(...ls.map((x) => x.key)) + 1,
+                  choice: null,
+                  text: '',
+                  quantity: 1,
+                },
+              ])
+            }
+          >
+            <Plus aria-hidden size={14} strokeWidth={1.5} /> Add another item
+          </Button>
+        </div>
 
-      <div className="max-w-[640px]">
-        <Field
-          id="request-reason"
-          label="Why you need these items"
-          help={`${reason.length}/500. The Central Manager sees this.`}
-        >
-          <Textarea
+        <div className="border-t border-line p-5 pb-1">
+          <Field
             id="request-reason"
-            maxLength={500}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </Field>
+            label="Why you need these items"
+            help={`${reason.length}/500. The Central Manager sees this.`}
+          >
+            <Textarea
+              id="request-reason"
+              maxLength={500}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </Field>
+        </div>
       </div>
 
-      {problem ? <Banner tone="warning" title={problem} className="mb-3 max-w-[640px]" /> : null}
+      {problem ? <Banner tone="warning" title={problem} className="mt-5" /> : null}
 
-      <div className="sticky bottom-0 mt-4 flex justify-end gap-2 border-t border-line bg-canvas py-3">
+      <div className={BUTTON_BAR}>
         <LinkButton href="/lm/requests?tab=mine">Cancel</LinkButton>
         <Button variant="primary" onClick={review}>
           Review request
@@ -194,7 +209,13 @@ export function NewRequestForm({
             })),
             reason: reason.trim(),
           });
-          if (r.ok) router.push('/lm/requests?tab=mine');
+          if (r.ok) {
+            router.push('/lm/requests?tab=mine');
+          } else if (r.error.fieldErrors?.some((fe) => fe.path === 'phone')) {
+            setConfirm(false);
+            setPhone(null);
+            setPhoneModalOpen(true);
+          }
         }}
       >
         <ChangeSummary
@@ -214,6 +235,18 @@ export function NewRequestForm({
           ]}
         />
       </ConfirmDialog>
+
+      <PhoneRequiredModal
+        open={phoneModalOpen}
+        onClose={() => setPhoneModalOpen(false)}
+        initialEmail={initialEmail}
+        continueLabel="Save & review request"
+        onSaved={(savedPhone) => {
+          setPhone(savedPhone);
+          setPhoneModalOpen(false);
+          setConfirm(true);
+        }}
+      />
     </div>
   );
 }

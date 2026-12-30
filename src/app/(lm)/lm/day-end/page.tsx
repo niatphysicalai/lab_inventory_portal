@@ -14,15 +14,15 @@ export default async function LmDayEndPage() {
     <>
       <PageHeader
         title="Day-end checklist"
-        description={`${view.lab.name}, ${formatDate(view.day)}. Tick every item, then close the day.`}
+        description={`${view.lab.name}, ${formatDate(view.day)}. Optional. Tick every item if you choose to close the day.`}
       />
       {view.record ? (
-        <Banner tone="success" title="Today is closed" className="mb-4">
+        <Banner tone="success" title="Today is closed" className="mb-6 max-w-3xl">
           Closed by {view.record.closedByName} on {formatDateTime(view.record.closedAt)}. A closed
           day can’t be changed.
         </Banner>
       ) : !view.items.length ? (
-        <Banner tone="info" title="There is no checklist yet" className="mb-4">
+        <Banner tone="info" title="There is no checklist yet" className="mb-6 max-w-3xl">
           The Central Manager has not added any day-end items. Ask them to add the checklist, then
           come back.
         </Banner>

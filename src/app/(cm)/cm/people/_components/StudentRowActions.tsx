@@ -23,11 +23,12 @@ export function StudentRowActions({
 
   return (
     <>
-      <div className="inline-flex items-center justify-end gap-1">
+      <div className="inline-flex items-center justify-end gap-2">
         <Button
           size="sm"
           variant="ghost"
           icon={KeyRound}
+          className="border-line! text-ink! hover:border-line-strong!"
           onClick={() => {
             resetCmd.reset();
             setConfirmReset(true);
@@ -39,6 +40,7 @@ export function StudentRowActions({
           size="sm"
           variant="ghost"
           icon={UserX}
+          className="border-line! text-danger-fg! hover:border-danger-line! hover:bg-danger-bg!"
           onClick={() => {
             deactivateCmd.reset();
             setConfirmDeactivate(true);

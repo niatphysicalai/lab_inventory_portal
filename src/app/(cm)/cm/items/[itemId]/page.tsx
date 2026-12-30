@@ -62,7 +62,7 @@ export default async function ItemPage({
         title={item.name}
         description={
           item.serialOrTag ? (
-            <span className="inline-block rounded-sm border border-line bg-subtle px-1.5 py-0.5 font-mono text-xs text-ink">
+            <span className="inline-block rounded-full bg-neutral-bg px-3 py-1 font-mono text-xs text-ink">
               {item.serialOrTag}
             </span>
           ) : (
@@ -82,137 +82,157 @@ export default async function ItemPage({
         }
       />
 
-      {item.imageUrl ? (
-        <div className="mb-5 max-w-xs">
-          <ItemThumbnail src={item.imageUrl} alt={item.name} size="lg" />
-        </div>
-      ) : null}
-
-      <div
-        aria-label="Item summary"
-        className="mb-5 grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line shadow-card lg:grid-cols-4"
-      >
-        <div className="min-w-0 bg-surface px-4 py-3">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
-            <IndianRupee aria-hidden size={13} strokeWidth={1.75} className="shrink-0" />
+      <div aria-label="Item summary" className="mb-6 grid min-w-0 grid-cols-2 gap-5 xl:grid-cols-4">
+        <div className="min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card">
+          <div className="flex items-center gap-3 text-sm font-medium text-ink-2">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-apricot text-ink">
+              <IndianRupee aria-hidden size={18} strokeWidth={1.75} />
+            </span>
             <span>Unit cost</span>
           </div>
-          <p className="tabular mt-1 text-base font-semibold text-brand-navy">
+          <p className="tabular mt-4 text-xl font-semibold tracking-[-0.03em] text-brand-navy">
             {formatMoney(item.unitCostPaise)}
           </p>
           {needsAuditPhoto ? (
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-3">
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-3">
               <Camera aria-hidden size={12} strokeWidth={1.75} className="shrink-0 text-accent" />
               <span>Photo needed when audited</span>
             </p>
           ) : null}
         </div>
 
-        <div className="min-w-0 bg-surface px-4 py-3">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
-            <Layers aria-hidden size={13} strokeWidth={1.75} className="shrink-0" />
+        <div className="min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card">
+          <div className="flex items-center gap-3 text-sm font-medium text-ink-2">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sky text-ink">
+              <Layers aria-hidden size={18} strokeWidth={1.75} />
+            </span>
             <span>Total units</span>
           </div>
-          <p className="tabular mt-1 text-base font-semibold text-brand-navy">
+          <p className="tabular mt-4 text-xl font-semibold tracking-[-0.03em] text-brand-navy">
             {units(item.totalQuantity)}
           </p>
-          <p className="tabular mt-0.5 text-xs text-ink-3">
+          <p className="tabular mt-1 text-xs text-ink-3">
             {formatCount(allocationCount)} {allocationCount === 1 ? 'allocation' : 'allocations'}
           </p>
         </div>
 
-        <div className="min-w-0 bg-surface px-4 py-3">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
-            <Tag aria-hidden size={13} strokeWidth={1.75} className="shrink-0" />
+        <div className="min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card">
+          <div className="flex items-center gap-3 text-sm font-medium text-ink-2">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-lilac text-ink">
+              <Tag aria-hidden size={18} strokeWidth={1.75} />
+            </span>
             <span>Serial or tag</span>
           </div>
-          <p className="mt-1 truncate text-base font-semibold text-brand-navy">
+          <p className="mt-4 text-xl font-semibold tracking-[-0.03em] break-words text-brand-navy">
             {item.serialOrTag ? (
-              <span className="font-mono text-sm font-medium">{item.serialOrTag}</span>
+              <span className="font-mono text-lg font-medium">{item.serialOrTag}</span>
             ) : (
               <span className="font-normal text-ink-3">None</span>
             )}
           </p>
-          <p className="mt-0.5 text-xs text-ink-3">
+          <p className="mt-1 text-xs text-ink-3">
             {item.serialOrTag ? 'Serialized unit' : 'Quantity-tracked'}
           </p>
         </div>
 
-        <div className="min-w-0 bg-surface px-4 py-3">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
+        <div className="min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card">
+          <div className="flex items-center gap-3 text-sm font-medium text-ink-2">
             {categoryEntry ? (
               <>
-                <Folder aria-hidden size={13} strokeWidth={1.75} className="shrink-0" />
+                <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sage text-ink">
+                  <Folder aria-hidden size={18} strokeWidth={1.75} />
+                </span>
                 <span>Category</span>
               </>
             ) : (
               <>
-                <Calendar aria-hidden size={13} strokeWidth={1.75} className="shrink-0" />
+                <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sage text-ink">
+                  <Calendar aria-hidden size={18} strokeWidth={1.75} />
+                </span>
                 <span>Added on</span>
               </>
             )}
           </div>
-          <p className="mt-1 truncate text-base font-semibold text-brand-navy">
+          <p className="mt-4 text-xl font-semibold tracking-[-0.03em] break-words text-brand-navy">
             {categoryEntry ? categoryEntry[1] : formatDate(item.createdAt)}
           </p>
-          <p className="mt-0.5 text-xs text-ink-3">
+          <p className="mt-1 text-xs text-ink-3">
             {categoryEntry ? `Added ${formatDate(item.createdAt)}` : 'Catalogue record'}
           </p>
         </div>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(280px,1fr)_2fr]">
-        <section aria-labelledby="details" className="min-w-0">
-          <h2 id="details" className="mb-2.5 text-base font-semibold tracking-[-0.01em] text-ink">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[264px_minmax(0,1fr)] min-[87.5rem]:grid-cols-[310px_minmax(0,1fr)] min-[106.25rem]:grid-cols-[360px_minmax(0,1fr)]">
+        <section
+          aria-labelledby="details"
+          className="min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card"
+        >
+          <h2 id="details" className="mb-4 text-lg font-semibold tracking-[-0.025em] text-ink">
             Details
           </h2>
-          <dl className="divide-y divide-line rounded-lg border border-line bg-surface px-4 text-sm shadow-card">
-            <div className="grid grid-cols-[120px_1fr] gap-3 py-2.5">
+          {item.imageUrl ? (
+            <div className="mb-4">
+              <ItemThumbnail src={item.imageUrl} alt={item.name} size="lg" />
+            </div>
+          ) : null}
+          <dl className="grid gap-2 text-sm lg:max-xl:grid-cols-2">
+            <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 rounded-2xl bg-[#f4f5f1] px-4 py-3">
               <dt className="text-ink-2">Unit cost</dt>
-              <dd className="tabular min-w-0 text-ink">
+              <dd className="tabular min-w-0 font-medium break-words text-ink">
                 <span className="font-medium">{formatMoney(item.unitCostPaise)}</span>
                 {needsAuditPhoto ? (
                   <span className="block text-xs text-ink-3">Photo needed when audited</span>
                 ) : null}
               </dd>
             </div>
-            <div className="grid grid-cols-[120px_1fr] gap-3 py-2.5">
+            <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 rounded-2xl bg-[#f4f5f1] px-4 py-3">
               <dt className="text-ink-2">Total quantity</dt>
               <dd className="tabular min-w-0 font-medium text-ink">{units(item.totalQuantity)}</dd>
             </div>
-            <div className="grid grid-cols-[120px_1fr] gap-3 py-2.5">
+            <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 rounded-2xl bg-[#f4f5f1] px-4 py-3">
               <dt className="text-ink-2">Serial or tag</dt>
               <dd className="min-w-0">
                 {item.serialOrTag ? (
-                  <span className="font-mono text-xs text-ink">{item.serialOrTag}</span>
+                  <span className="font-mono text-xs break-all text-ink">{item.serialOrTag}</span>
                 ) : (
                   <span className="text-ink-3">None</span>
                 )}
               </dd>
             </div>
-            <div className="grid grid-cols-[120px_1fr] gap-3 py-2.5">
+            <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 rounded-2xl bg-[#f4f5f1] px-4 py-3">
               <dt className="text-ink-2">Added on</dt>
-              <dd className="tabular min-w-0 text-ink">{formatDate(item.createdAt)}</dd>
+              <dd className="tabular min-w-0 font-medium break-words text-ink">
+                {formatDate(item.createdAt)}
+              </dd>
             </div>
             {extras.map(([k, v]) => (
-              <div key={k} className="grid grid-cols-[120px_1fr] gap-3 py-2.5">
+              <div
+                key={k}
+                className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 rounded-2xl bg-[#f4f5f1] px-4 py-3"
+              >
                 <dt className="text-ink-2">{k}</dt>
-                <dd className="min-w-0 text-ink">{v}</dd>
+                <dd className="min-w-0 font-medium break-words text-ink">{v}</dd>
               </div>
             ))}
           </dl>
         </section>
 
-        <section aria-labelledby="where" className="min-w-0">
-          <div className="mb-2.5 flex min-w-0 flex-wrap items-baseline justify-between gap-2">
-            <h2 id="where" className="text-base font-semibold tracking-[-0.01em] text-ink">
+        <section
+          aria-labelledby="where"
+          className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface shadow-card"
+        >
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-5 py-4">
+            <h2 id="where" className="text-lg font-semibold tracking-[-0.025em] text-ink">
               Where it is
             </h2>
-            <span className="tabular text-xs font-medium text-ink-3">
+            <span className="tabular rounded-full bg-neutral-bg px-3 py-1 text-xs font-medium text-ink">
               {formatCount(allocationCount)} {allocationCount === 1 ? 'allocation' : 'allocations'}
             </span>
           </div>
-          <Table caption="Where this item is and who is responsible">
+          <Table
+            caption="Where this item is and who is responsible"
+            className="rounded-none! border-0! shadow-none! [&_th]:border-t max-2xl:[&_td]:px-3.5 max-2xl:[&_th]:px-3.5 [&_td:first-child]:pl-5 [&_th:first-child]:pl-5 [&_td:last-child]:pr-5"
+          >
             <thead>
               <tr>
                 <Th align="right">Qty</Th>
@@ -227,7 +247,7 @@ export default async function ItemPage({
             <tbody>
               {item.allocations.map((a) => (
                 <Tr key={a.allocationId}>
-                  <Td align="right" className="font-medium">
+                  <Td align="right" className="text-base font-semibold">
                     {formatCount(a.quantity)}
                   </Td>
                   <Td className="whitespace-nowrap">
@@ -283,22 +303,24 @@ export default async function ItemPage({
         </section>
       </div>
 
-      <section aria-labelledby="history-title" className="mt-6 min-w-0" id="history">
-        <div className="mb-2.5 flex min-w-0 flex-wrap items-center justify-between gap-2">
-          <h2 id="history-title" className="text-base font-semibold tracking-[-0.01em] text-ink">
-            History
-          </h2>
-          <p className="inline-flex items-center gap-1.5 text-xs text-ink-3">
-            <Lock aria-hidden size={12} strokeWidth={1.75} className="shrink-0" />
-            <span>History can&apos;t be edited or deleted. Times in IST.</span>
-          </p>
-        </div>
+      <section aria-labelledby="history-title" className="mt-6 min-w-0 scroll-mt-20" id="history">
         <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
-          <HistoryTimeline
-            lines={history.data.map(withShipmentNote)}
-            highlightId={highlight}
-            labNames={Object.fromEntries(labs.map((l) => [l.id, l.name]))}
-          />
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
+            <h2 id="history-title" className="text-lg font-semibold tracking-[-0.025em] text-ink">
+              History
+            </h2>
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-neutral-bg px-3 py-1 text-xs text-ink-2">
+              <Lock aria-hidden size={12} strokeWidth={1.75} className="shrink-0" />
+              <span>History can&apos;t be edited or deleted. Times in IST.</span>
+            </p>
+          </div>
+          <div className="px-2 pb-2">
+            <HistoryTimeline
+              lines={history.data.map(withShipmentNote)}
+              highlightId={highlight}
+              labNames={Object.fromEntries(labs.map((l) => [l.id, l.name]))}
+            />
+          </div>
         </div>
         <Pagination page={history.page} path={`/cm/items/${item.id}`} params={sp} />
       </section>

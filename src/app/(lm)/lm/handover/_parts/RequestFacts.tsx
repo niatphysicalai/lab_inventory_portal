@@ -40,14 +40,14 @@ export function RequestFacts({
         {r.item.isConsumable ? <Badge tone="neutral">Consumable</Badge> : null}
       </span>,
     ],
-    ['Serial or tag', r.item.serialOrTag ?? <span className="text-ink-3">None</span>],
+    ['Serial or tag', r.item.serialOrTag ?? <span className="font-normal text-ink-3">None</span>],
     ['Quantity', r.quantity],
     ...(r.dueAt
       ? ([
           [
             'Return due',
             <span key="due" className="inline-flex flex-wrap items-center gap-2">
-              <span className={overdue ? 'font-medium text-danger-fg' : undefined}>
+              <span className={overdue ? 'font-semibold text-danger-fg' : undefined}>
                 {formatDate(r.dueAt)}
               </span>
               {overdue ? <Badge tone="danger">Overdue</Badge> : null}
@@ -71,11 +71,11 @@ export function RequestFacts({
     ...extra,
   ];
   return (
-    <dl className="grid grid-cols-[150px_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-5 text-sm lg:grid-cols-3 2xl:grid-cols-4">
       {rows.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-ink-2">{label}</dt>
-          <dd className="min-w-0">{value}</dd>
+        <div key={label} className="min-w-0">
+          <dt className="text-xs font-medium text-ink-2">{label}</dt>
+          <dd className="tabular mt-1 min-w-0 font-medium break-words text-ink">{value}</dd>
         </div>
       ))}
     </dl>

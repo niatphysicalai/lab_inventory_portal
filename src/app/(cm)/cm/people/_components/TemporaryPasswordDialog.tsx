@@ -44,9 +44,9 @@ export function TemporaryPasswordDialog({
             password on first sign-in.
           </p>
 
-          <div className="min-w-0 rounded-lg border border-accent-line bg-brand-surface p-4">
-            <div className="mb-3 flex min-w-0 flex-col gap-0.5 border-b border-accent-line/70 pb-3">
-              <span className="text-xs font-medium text-ink-3">NIAT ID</span>
+          <div className="min-w-0 rounded-2xl bg-brand-surface p-5">
+            <div className="mb-4 flex min-w-0 flex-col gap-1 border-b border-line pb-4">
+              <span className="text-xs font-medium text-ink-2">NIAT ID</span>
               <span className="truncate font-mono font-medium text-brand-navy select-all">
                 {issued.niatId}
               </span>
@@ -54,8 +54,8 @@ export function TemporaryPasswordDialog({
 
             <div className="flex min-w-0 flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-3">
-                  <KeyRound aria-hidden size={13} strokeWidth={1.75} className="text-accent" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-2">
+                  <KeyRound aria-hidden size={13} strokeWidth={1.75} className="text-ink" />
                   Initial password
                 </span>
                 <span aria-live="polite" className="text-xs font-medium text-success-fg">
@@ -66,7 +66,7 @@ export function TemporaryPasswordDialog({
               <div className="flex min-w-0 flex-wrap items-stretch gap-2 sm:flex-nowrap">
                 <code
                   aria-label="Temporary password"
-                  className="min-w-0 flex-1 overflow-x-auto rounded-md border border-line-strong bg-surface px-3.5 py-2.5 font-mono text-base font-semibold tracking-[0.06em] text-brand-navy select-all"
+                  className="min-w-0 flex-1 overflow-x-auto rounded-2xl bg-surface px-4 py-2.5 font-mono text-base font-semibold tracking-[0.06em] text-brand-navy select-all"
                 >
                   {issued.password}
                 </code>
@@ -76,8 +76,8 @@ export function TemporaryPasswordDialog({
                   icon={copied ? Check : Copy}
                   className={
                     copied
-                      ? 'shrink-0 border-success-line bg-success-bg text-success-fg hover:border-success-line hover:bg-success-bg'
-                      : 'shrink-0'
+                      ? 'shrink-0 self-center border-transparent! bg-sage/65!'
+                      : 'shrink-0 self-center'
                   }
                   onClick={async () => {
                     try {

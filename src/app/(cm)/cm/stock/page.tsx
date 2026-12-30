@@ -111,9 +111,11 @@ export default async function StockPage({
           statuses={INVENTORY_STATUSES.map((s) => ({ value: s, label: INVENTORY_STATUS_LABEL[s] }))}
         />
       </Toolbar>
-      <div className="mb-3.5 flex min-w-0 items-start gap-2 rounded-md border border-line bg-brand-surface px-3 py-2 text-xs leading-relaxed text-ink-2">
-        <Info aria-hidden size={14} strokeWidth={1.75} className="mt-0.5 shrink-0 text-accent" />
-        <p className="min-w-0">
+      <div className="mb-5 flex min-w-0 items-center gap-3 px-1 text-sm text-ink-2">
+        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sky-soft text-ink">
+          <Info aria-hidden size={18} strokeWidth={1.75} />
+        </span>
+        <p className="max-w-4xl min-w-0">
           <strong className="font-semibold text-brand-navy">Available</strong> counts units With
           Central Manager and In lab, excluding reserved, in-transit, loaned, returned, or flagged
           units. Expand any item to see locations and responsible people.

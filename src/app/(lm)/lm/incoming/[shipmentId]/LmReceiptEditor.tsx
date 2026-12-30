@@ -1,5 +1,6 @@
 'use client';
 
+import { PackageCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { FlagReason } from '@/contracts';
@@ -9,11 +10,13 @@ import { formatCount, units } from '@/client/format';
 import { useCommand } from '@/client/use-command';
 import { PhotoInput } from '@/components/domain/PhotoInput';
 import { StatusBadge } from '@/components/domain/StatusBadge';
+import { COMPACT_TABLE, BUTTON_BAR, IconTile } from '@/components/lm/parts';
 import { Banner } from '@/components/ui/Banner';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Change, ChangeSummary } from '@/components/ui/ChangeSummary';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { QuantityInput, Select, TextInput } from '@/components/ui/Field';
+import { cn } from '@/components/ui/cn';
 import { Sub, Table, Td, Th, Tr } from '@/components/ui/Table';
 
 interface LineState {
@@ -70,13 +73,16 @@ export function LmReceiptEditor({
       <div
         tabIndex={-1}
         ref={(el) => el?.focus()}
-        className="max-w-[720px] rounded-md border border-line bg-surface p-5 focus:outline-none"
+        className="max-w-[760px] rounded-lg border border-line bg-surface p-6 shadow-card focus:outline-none"
       >
-        <h2 className="text-lg font-semibold text-success-fg">
+        <IconTile className="mb-4 size-11 bg-sage">
+          <PackageCheck strokeWidth={1.75} />
+        </IconTile>
+        <h2 className="text-xl font-semibold tracking-[-0.025em] text-ink">
           Received: {formatCount(done.accepted)} accepted
           {done.flagged ? `, ${formatCount(done.flagged)} flagged` : ''}
         </h2>
-        <p className="mt-1 mb-3 text-ink-2">
+        <p className="mt-1.5 mb-5 text-sm text-ink-2">
           Accepted items are In lab and you are now responsible for them.
           {done.flagged
             ? ` Flagged items stay with ${shipment.senderName} and the Central Manager sees them in Problems.`
@@ -110,7 +116,7 @@ export function LmReceiptEditor({
 
   return (
     <>
-      <Table caption={`Items sent from ${shipment.fromName}`}>
+      <Table caption={`Items sent from ${shipment.fromName}`} className={COMPACT_TABLE}>
         <thead>
           <tr>
             <Th>Receive now</Th>
@@ -118,7 +124,7 @@ export function LmReceiptEditor({
             <Th align="right">Sent</Th>
             <Th align="right">Accepted</Th>
             <Th align="right">Flagged</Th>
-            <Th className="w-[42%]">Details for flagged items</Th>
+            <Th className="w-[40%]">Details for flagged items</Th>
           </tr>
         </thead>
         <tbody>
@@ -127,24 +133,34 @@ export function LmReceiptEditor({
             const flag = s.now ? l.quantitySent - s.accepted : 0;
             const incomplete = missing.includes(l.id);
             return (
-              <Tr key={l.id}>
-                <Td className="align-top">
+              <Tr
+                key={l.id}
+                className={cn(
+                  incomplete
+                    ? '[&>td]:bg-coral/20 hover:[&>td]:bg-coral/20!'
+                    : flag
+                      ? '[&>td]:bg-apricot/20 hover:[&>td]:bg-apricot/20!'
+                      : '',
+                )}
+              >
+                <Td className="py-4! align-top!">
                   <input
                     type="checkbox"
+                    className="size-5 cursor-pointer accent-ink"
                     aria-label={`Receive ${l.itemName} now`}
                     checked={s.now}
                     onChange={(e) => update(l.id, { now: e.target.checked })}
                   />
                 </Td>
-                <Td className="align-top">
+                <Td className="min-w-[120px] lg:min-w-[160px] py-4! align-top! font-semibold">
                   {l.itemName}
                   {l.serialOrTag ? <Sub mono>{l.serialOrTag}</Sub> : null}
                   {!s.now ? <Sub>Left for later: stays In transit</Sub> : null}
                 </Td>
-                <Td align="right" className="align-top">
+                <Td align="right" className="py-4! align-top! text-base font-semibold">
                   {formatCount(l.quantitySent)}
                 </Td>
-                <Td align="right" className="py-1.5 align-top">
+                <Td align="right" className="py-2! align-top!">
                   <QuantityInput
                     aria-label={`Accepted quantity of ${l.itemName}, ${l.quantitySent} sent`}
                     min={0}
@@ -163,14 +179,18 @@ export function LmReceiptEditor({
                 </Td>
                 <Td
                   align="right"
-                  className={flag ? 'align-top font-semibold text-danger-fg' : 'align-top'}
+                  className={cn(
+                    'py-4! align-top! text-base font-semibold',
+                    flag ? 'text-danger-fg!' : 'text-ink-3!',
+                  )}
                 >
                   {formatCount(flag)}
                 </Td>
-                <Td className="py-2 align-top">
+                <Td className="min-w-[210px] lg:min-w-[300px] py-2! align-top!">
                   {flag ? (
-                    <div className="grid grid-cols-[120px_1fr] gap-2">
+                    <div className="grid gap-2 lg:grid-cols-[130px_minmax(0,1fr)]">
                       <Select
+                        className="bg-surface!"
                         aria-label={`Reason for flagged ${l.itemName}`}
                         aria-invalid={incomplete && !s.reason ? true : undefined}
                         value={s.reason}
@@ -188,20 +208,20 @@ export function LmReceiptEditor({
                         value={s.note}
                         onChange={(e) => update(l.id, { note: e.target.value })}
                       />
-                      <div className="col-span-2">
+                      <div className="lg:col-span-2">
                         <PhotoInput
                           label={`photo of flagged ${l.itemName}`}
                           onChange={(photoId) => update(l.id, { photoId })}
                         />
                       </div>
                       {incomplete ? (
-                        <p className="col-span-2 text-xs text-danger-fg">
+                        <p className="lg:col-span-2 text-xs text-danger-fg">
                           Choose Missing or Damaged and write a note for the flagged items.
                         </p>
                       ) : null}
                     </div>
                   ) : (
-                    <span className="text-ink-3">—</span>
+                    <span className="block pt-2 text-ink-3">—</span>
                   )}
                 </Td>
               </Tr>
@@ -209,12 +229,12 @@ export function LmReceiptEditor({
           })}
         </tbody>
       </Table>
-      <p className="mt-2 text-sm text-ink-3">
+      <p className="mt-3 px-1 text-sm text-ink-2">
         For each item you receive now, accepted plus flagged equals what was sent. A photo is
         optional when flagging. Untick an item to receive it later.
       </p>
-      {problem ? <Banner tone="warning" title={problem} className="mt-3 max-w-[720px]" /> : null}
-      <div className="sticky bottom-0 mt-4 flex justify-end gap-2 border-t border-line bg-canvas py-3">
+      {problem ? <Banner tone="warning" title={problem} className="mt-4" /> : null}
+      <div className={BUTTON_BAR}>
         <Button
           variant="primary"
           onClick={() => {

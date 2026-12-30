@@ -1,9 +1,12 @@
+import { Building2, CheckCircle2, GraduationCap, TriangleAlert } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { lmAudit } from '@/data-access/lm/audits';
 import type { LmAuditLineView } from '@/data-access/views-lm-audits';
 import { formatCount, formatDate, formatDateTime } from '@/client/format';
 import { PhotoThumb } from '@/components/domain/PhotoThumb';
+import { cn } from '@/components/ui/cn';
+import { CARD, EMPTY_NOTE, FLUSH_TABLE, IconTile } from '@/components/lm/parts';
 import { Badge } from '@/components/ui/Badge';
 import { Banner } from '@/components/ui/Banner';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -44,14 +47,14 @@ export default async function LmAuditPage({ params }: { params: Promise<{ id: st
         title={`Audit for ${formatDate(audit.auditDate)}`}
         crumbs={crumbs}
         badge={
-          <Badge tone="success" marker="●">
+          <Badge tone="success" icon={CheckCircle2}>
             Submitted
           </Badge>
         }
         description={`Submitted by ${audit.submittedByName ?? ''}${audit.submittedAt ? ` on ${formatDateTime(audit.submittedAt)}` : ''}. A submitted audit can’t be changed.`}
       />
       {missing ? (
-        <Banner tone="warning" title={`${formatCount(missing)} missing`} className="mb-4">
+        <Banner tone="warning" title={`${formatCount(missing)} missing`} className="mb-6">
           Missing items were sent to the Central Manager’s Problems list.
         </Banner>
       ) : null}
@@ -80,12 +83,18 @@ function SubmittedGroup({
   date: string;
 }) {
   return (
-    <section className="mb-6">
-      <h2 className="mb-2 text-base font-semibold">
-        {title} <span className="font-normal text-ink-2">({formatCount(lines.length)})</span>
-      </h2>
+    <section className={cn(CARD, 'mb-6 overflow-hidden')}>
+      <div className="flex items-center gap-3.5 px-5 pt-5 pb-4">
+        <IconTile className={withStudent ? 'bg-sky-soft' : 'bg-sage'}>
+          {withStudent ? <GraduationCap strokeWidth={1.75} /> : <Building2 strokeWidth={1.75} />}
+        </IconTile>
+        <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">
+          {title}{' '}
+          <span className="tabular font-normal text-ink-2">({formatCount(lines.length)})</span>
+        </h2>
+      </div>
       {lines.length ? (
-        <Table caption={`${title} items in this audit`}>
+        <Table caption={`${title} items in this audit`} className={FLUSH_TABLE}>
           <thead>
             <tr>
               <Th>Item</Th>
@@ -98,16 +107,18 @@ function SubmittedGroup({
           <tbody>
             {lines.map((l) => (
               <Tr key={l.id}>
-                <Td>{l.itemName}</Td>
-                <Td align="right">{formatCount(l.quantity)}</Td>
+                <Td className="min-w-[180px] font-medium">{l.itemName}</Td>
+                <Td align="right" className="text-base font-semibold">
+                  {formatCount(l.quantity)}
+                </Td>
                 {withStudent ? <Td>{l.student?.name}</Td> : null}
                 <Td>
                   {l.mark === 'MISSING' ? (
-                    <Badge tone="danger" marker="▲">
+                    <Badge tone="danger" icon={TriangleAlert}>
                       Missing
                     </Badge>
                   ) : (
-                    <Badge tone="success" marker="●">
+                    <Badge tone="success" icon={CheckCircle2}>
                       Present
                     </Badge>
                   )}
@@ -129,9 +140,7 @@ function SubmittedGroup({
           </tbody>
         </Table>
       ) : (
-        <p className="rounded-md border border-line bg-surface px-4 py-3 text-sm text-ink-2">
-          Nothing in this group.
-        </p>
+        <p className={EMPTY_NOTE}>Nothing in this group.</p>
       )}
     </section>
   );

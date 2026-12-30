@@ -1,5 +1,6 @@
 'use client';
 
+import { PackageCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { prepareCentralRequest } from '@/data-access/lm-client/movement';
@@ -7,6 +8,8 @@ import type { CentralRequestLineView, InLabStockLineView } from '@/data-access/v
 import { formatCount, units } from '@/client/format';
 import { useCommand } from '@/client/use-command';
 import { StatusBadge } from '@/components/domain/StatusBadge';
+import { BUTTON_BAR, CARD, IconTile } from '@/components/lm/parts';
+import { cn } from '@/components/ui/cn';
 import { Banner } from '@/components/ui/Banner';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Change, ChangeSummary } from '@/components/ui/ChangeSummary';
@@ -61,12 +64,15 @@ export function PrepareForm({
       <div
         tabIndex={-1}
         ref={(el) => el?.focus()}
-        className="max-w-[720px] rounded-md border border-line bg-surface p-5 focus:outline-none"
+        className="max-w-[760px] rounded-lg border border-line bg-surface p-6 shadow-card focus:outline-none"
       >
-        <h2 className="text-lg font-semibold text-success-fg">
+        <IconTile className="mb-4 size-11 bg-sage">
+          <PackageCheck strokeWidth={1.75} />
+        </IconTile>
+        <h2 className="text-xl font-semibold tracking-[-0.025em] text-ink">
           Prepared: {units(done.units)} Reserved for transfer
         </h2>
-        <p className="mt-1 mb-3 text-ink-2">
+        <p className="mt-1.5 mb-5 text-sm text-ink-2">
           You are still responsible for them. Mark them as shipped when they leave the campus.
         </p>
         <LinkButton variant="primary" href={`/lm/to-ship/${done.shipmentId}`}>
@@ -92,16 +98,27 @@ export function PrepareForm({
             const max = Math.min(l.quantity, available(l.itemId));
             return (
               <Tr key={l.itemId}>
-                <Td>
+                <Td className="py-3.5! font-semibold">
                   {l.itemName}
                   {l.serialOrTag ? <Sub mono>{l.serialOrTag}</Sub> : null}
                   {available(l.itemId) < l.quantity ? (
                     <Sub>Only {formatCount(available(l.itemId))} In lab</Sub>
                   ) : null}
                 </Td>
-                <Td align="right">{formatCount(l.quantity)}</Td>
-                <Td align="right">{formatCount(available(l.itemId))}</Td>
-                <Td align="right" className="py-1.5">
+                <Td align="right" className="text-base font-semibold">
+                  {formatCount(l.quantity)}
+                </Td>
+                <Td align="right">
+                  <span
+                    className={cn(
+                      'inline-block min-w-11 rounded-full px-3 py-1 text-center font-semibold',
+                      available(l.itemId) < l.quantity ? 'bg-apricot/75' : 'bg-sage/65',
+                    )}
+                  >
+                    {formatCount(available(l.itemId))}
+                  </span>
+                </Td>
+                <Td align="right" className="py-2!">
                   <QuantityInput
                     aria-label={`How many ${l.itemName} to send, up to ${max}`}
                     min={0}
@@ -123,13 +140,13 @@ export function PrepareForm({
           })}
         </tbody>
       </Table>
-      <p className="mt-2 text-sm text-ink-3">
+      <p className="mt-3 px-1 text-sm text-ink-2">
         Only items that are In lab can be sent. Items with students or reserved for a student or a
         transfer are never included.
       </p>
 
       {short ? (
-        <div className="mt-4 max-w-[640px]">
+        <div className={cn(CARD, 'mt-5 p-5 pb-2 sm:px-6')}>
           <Field
             id="shortfall-note"
             label={`Why you are sending ${formatCount(chosen)} of ${formatCount(asked)}`}
@@ -145,9 +162,9 @@ export function PrepareForm({
         </div>
       ) : null}
 
-      {problem ? <Banner tone="warning" title={problem} className="mt-3 max-w-[640px]" /> : null}
+      {problem ? <Banner tone="warning" title={problem} className="mt-4" /> : null}
 
-      <div className="sticky bottom-0 mt-4 flex justify-end gap-2 border-t border-line bg-canvas py-3">
+      <div className={BUTTON_BAR}>
         <Button
           variant="primary"
           onClick={() => {

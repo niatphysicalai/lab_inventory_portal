@@ -1,6 +1,6 @@
 'use client';
 
-import { Camera, CheckCircle2, RotateCcw } from 'lucide-react';
+import { Camera, CheckCircle2, RotateCcw, TriangleAlert } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { FlagReason } from '@/contracts';
@@ -82,26 +82,26 @@ export function ReceiptEditor({
       <div
         tabIndex={-1}
         ref={(el) => el?.focus()}
-        className="max-w-[760px] rounded-lg border border-line bg-surface p-5 shadow-card focus:outline-none"
+        className="max-w-[760px] rounded-lg border border-line bg-surface p-6 shadow-card focus:outline-none"
       >
         <div className="flex flex-wrap items-center gap-2.5">
-          <CheckCircle2
+          <span
             aria-hidden
-            size={20}
-            strokeWidth={1.75}
-            className="shrink-0 text-success-fg"
-          />
-          <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">Receipt recorded</h2>
-          <Badge tone="success" marker="●">
+            className="mr-1 grid size-11 shrink-0 place-items-center rounded-2xl bg-sage text-ink"
+          >
+            <CheckCircle2 size={20} strokeWidth={1.75} />
+          </span>
+          <h2 className="text-xl font-semibold tracking-[-0.01em] text-ink">Receipt recorded</h2>
+          <Badge tone="success" icon={CheckCircle2}>
             {formatCount(done.accepted)} accepted
           </Badge>
           {done.flagged ? (
-            <Badge tone="danger" marker="▲">
+            <Badge tone="danger" icon={TriangleAlert}>
               {formatCount(done.flagged)} flagged
             </Badge>
           ) : null}
         </div>
-        <p className="mt-2 mb-4 text-sm text-ink-2">
+        <p className="mt-4 mb-5 text-sm text-ink-2">
           Accepted items are now With Central Manager and you are responsible for them.
           {done.flagged
             ? ` Flagged items stay with ${shipment.senderName} and appear in Problems.`
@@ -136,7 +136,7 @@ export function ReceiptEditor({
     const acc = shipment.lines.reduce((n, l) => n + l.quantityAccepted, 0);
     const flg = shipment.lines.reduce((n, l) => n + l.quantityFlagged, 0);
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
         <Banner
           tone="info"
           title={
@@ -171,16 +171,16 @@ export function ReceiptEditor({
                     <span className="font-medium text-ink">{l.itemName}</span>
                     {l.serialOrTag ? <Sub mono>{l.serialOrTag}</Sub> : null}
                   </Td>
-                  <Td align="right" className="text-ink-2">
+                  <Td align="right" className="text-ink-2!">
                     {formatCount(l.quantitySent)}
                   </Td>
-                  <Td align="right" className="font-medium text-success-fg">
+                  <Td align="right" className="font-semibold text-success-fg!">
                     {formatCount(l.quantityAccepted)}
                   </Td>
                   <Td
                     align="right"
                     className={
-                      l.quantityFlagged > 0 ? 'font-semibold text-danger-fg' : 'text-ink-3'
+                      l.quantityFlagged > 0 ? 'font-semibold text-danger-fg!' : 'text-ink-3!'
                     }
                   >
                     {formatCount(l.quantityFlagged)}
@@ -189,7 +189,7 @@ export function ReceiptEditor({
                     {l.quantityFlagged > 0 ? (
                       <div className="flex flex-wrap items-center gap-1.5 text-xs">
                         {l.flagReason ? (
-                          <Badge tone="danger" marker="▲">
+                          <Badge tone="danger" icon={TriangleAlert}>
                             {FLAG_REASON_LABEL[l.flagReason]}
                           </Badge>
                         ) : null}
@@ -212,126 +212,130 @@ export function ReceiptEditor({
 
   return (
     <div className="min-w-0">
-      <div className="mb-3.5 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2.5 shadow-xs">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1.5 text-sm">
-          <div className="flex items-center gap-1.5">
-            <span className="text-ink-3">Expected:</span>
-            <span className="tabular font-semibold text-ink">{formatCount(totalExpected)}</span>
+      <div className="dot-board min-w-0 rounded-[24px] border border-line p-5">
+        <div className="mb-5 flex min-w-0 flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-4">
+            <div className="min-w-32 rounded-lg border border-line bg-surface px-5 py-4 shadow-card">
+              <span className="block text-xs font-medium text-ink-2">Expected:</span>
+              <span className="tabular mt-1 block text-3xl font-semibold tracking-[-0.03em] text-ink">
+                {formatCount(totalExpected)}
+              </span>
+            </div>
+            <div className="min-w-32 rounded-lg border border-line bg-surface px-5 py-4 shadow-card">
+              <span className="block text-xs font-medium text-ink-2">Accepting:</span>
+              <span className="tabular mt-1 block text-3xl font-semibold tracking-[-0.03em] text-success-fg">
+                {formatCount(accepted)}
+              </span>
+            </div>
+            <div className="min-w-32 rounded-lg border border-line bg-surface px-5 py-4 shadow-card">
+              <span className="block text-xs font-medium text-ink-2">Flagging:</span>
+              <span
+                className={cn(
+                  'tabular mt-1 block text-3xl font-semibold tracking-[-0.03em]',
+                  flagged > 0 ? 'text-danger-fg' : 'text-ink-3',
+                )}
+              >
+                {formatCount(flagged)}
+              </span>
+            </div>
+            {flaggedLines.length > 0 ? (
+              <Badge tone="warning" icon={TriangleAlert}>
+                {plural(flaggedLines.length, 'discrepancy', 'discrepancies')}
+              </Badge>
+            ) : null}
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-ink-3">Accepting:</span>
-            <span className="tabular font-semibold text-success-fg">{formatCount(accepted)}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-ink-3">Flagging:</span>
-            <span
-              className={cn('tabular font-semibold', flagged > 0 ? 'text-danger-fg' : 'text-ink-3')}
-            >
-              {formatCount(flagged)}
-            </span>
-          </div>
-          {flaggedLines.length > 0 ? (
-            <Badge tone="warning" marker="▲">
-              {plural(flaggedLines.length, 'discrepancy', 'discrepancies')}
-            </Badge>
-          ) : null}
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={RotateCcw}
+            disabled={flagged === 0}
+            onClick={() => {
+              setMissing([]);
+              setState(
+                Object.fromEntries(
+                  pending.map((l) => [
+                    l.id,
+                    { accepted: l.quantitySent, reason: '', note: '', photoId: null },
+                  ]),
+                ),
+              );
+            }}
+          >
+            Accept all as sent
+          </Button>
         </div>
-        <Button
-          size="sm"
-          variant="secondary"
-          icon={RotateCcw}
-          disabled={flagged === 0}
-          onClick={() => {
-            setMissing([]);
-            setState(
-              Object.fromEntries(
-                pending.map((l) => [
-                  l.id,
-                  { accepted: l.quantitySent, reason: '', note: '', photoId: null },
-                ]),
-              ),
-            );
-          }}
+
+        {missing.length > 0 ? (
+          <Banner tone="danger" className="mb-5" title="Reason and note required for flagged items">
+            Complete the highlighted {plural(missing.length, 'line')} below before confirming
+            receipt.
+          </Banner>
+        ) : null}
+
+        <Table
+          caption={
+            isRequested
+              ? `Items sent by ${shipment.fromLabName}`
+              : `Items handed back by ${shipment.fromLabName}`
+          }
         >
-          Accept all as sent
-        </Button>
+          <thead>
+            <tr>
+              <Th>Item</Th>
+              <Th align="right" className="w-[104px]">
+                Expected
+              </Th>
+              <Th align="right" className="w-[132px]">
+                Accepted
+              </Th>
+              <Th align="right" className="w-[104px]">
+                Flagged
+              </Th>
+            </tr>
+          </thead>
+          <tbody>
+            {pending.map((l, idx) => {
+              const s = line(l.id);
+              const flag = l.quantitySent - s.accepted;
+              const hasDiscrepancy = flag > 0;
+              const incomplete = missing.includes(l.id);
+              const reasonInvalid = incomplete && !s.reason;
+              const noteInvalid = incomplete && !s.note.trim();
+              const isLast = idx === pending.length - 1;
+              const reasonId = `flag-reason-${l.id}`;
+              const noteId = `flag-note-${l.id}`;
+              const errorTargetId = reasonInvalid ? reasonId : noteId;
+              const rowTint = incomplete
+                ? 'bg-coral/20'
+                : hasDiscrepancy
+                  ? 'bg-apricot/20'
+                  : undefined;
+
+              return (
+                <FragmentRow
+                  key={l.id}
+                  line={l}
+                  state={s}
+                  flag={flag}
+                  hasDiscrepancy={hasDiscrepancy}
+                  incomplete={incomplete}
+                  reasonInvalid={reasonInvalid}
+                  noteInvalid={noteInvalid}
+                  isLast={isLast}
+                  reasonId={reasonId}
+                  noteId={noteId}
+                  errorTargetId={errorTargetId}
+                  rowTint={rowTint}
+                  onUpdate={(patch) => update(l.id, patch)}
+                />
+              );
+            })}
+          </tbody>
+        </Table>
       </div>
 
-      {missing.length > 0 ? (
-        <Banner tone="danger" className="mb-3.5" title="Reason and note required for flagged items">
-          Complete the highlighted {plural(missing.length, 'line')} below before confirming receipt.
-        </Banner>
-      ) : null}
-
-      <Table
-        caption={
-          isRequested
-            ? `Items sent by ${shipment.fromLabName}`
-            : `Items handed back by ${shipment.fromLabName}`
-        }
-      >
-        <thead>
-          <tr>
-            <Th>Item</Th>
-            <Th align="right" className="w-[104px]">
-              Expected
-            </Th>
-            <Th align="right" className="w-[132px]">
-              Accepted
-            </Th>
-            <Th align="right" className="w-[104px]">
-              Flagged
-            </Th>
-          </tr>
-        </thead>
-        <tbody>
-          {pending.map((l, idx) => {
-            const s = line(l.id);
-            const flag = l.quantitySent - s.accepted;
-            const hasDiscrepancy = flag > 0;
-            const incomplete = missing.includes(l.id);
-            const reasonInvalid = incomplete && !s.reason;
-            const noteInvalid = incomplete && !s.note.trim();
-            const isLast = idx === pending.length - 1;
-            const reasonId = `flag-reason-${l.id}`;
-            const noteId = `flag-note-${l.id}`;
-            const errorTargetId = reasonInvalid ? reasonId : noteId;
-            const accentStrip = incomplete
-              ? 'shadow-[inset_3px_0_0_var(--color-danger-fg)]'
-              : hasDiscrepancy
-                ? 'shadow-[inset_3px_0_0_var(--color-warning-fg)]'
-                : undefined;
-            const rowTint = incomplete
-              ? 'bg-danger-bg/40'
-              : hasDiscrepancy
-                ? 'bg-warning-bg/30'
-                : undefined;
-
-            return (
-              <FragmentRow
-                key={l.id}
-                line={l}
-                state={s}
-                flag={flag}
-                hasDiscrepancy={hasDiscrepancy}
-                incomplete={incomplete}
-                reasonInvalid={reasonInvalid}
-                noteInvalid={noteInvalid}
-                isLast={isLast}
-                reasonId={reasonId}
-                noteId={noteId}
-                errorTargetId={errorTargetId}
-                accentStrip={accentStrip}
-                rowTint={rowTint}
-                onUpdate={(patch) => update(l.id, patch)}
-              />
-            );
-          })}
-        </tbody>
-      </Table>
-
-      <div className="sticky bottom-0 z-10 mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-canvas py-3">
-        <p className="text-xs text-ink-3">
+      <div className="sticky bottom-3 z-10 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[28px] border border-line bg-surface py-2 pr-2 pl-6 shadow-rail">
+        <p className="text-xs text-ink-2">
           Accepted plus flagged always equals expected. A photo is optional when flagging.
         </p>
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -438,7 +442,7 @@ export function ReceiptEditor({
                 ['Shown in', 'Problems'],
               ]}
             />
-            <div className="mt-3 rounded-md border border-danger-line bg-danger-bg/45 p-3">
+            <div className="mt-3 rounded-2xl bg-coral/20 p-4">
               <p className="text-xs font-semibold text-danger-fg">
                 Flagged breakdown ({plural(flaggedLines.length, 'line')})
               </p>
@@ -449,7 +453,7 @@ export function ReceiptEditor({
                   return (
                     <li
                       key={l.id}
-                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-danger-line/60 pt-2 first:border-t-0 first:pt-0"
+                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-black/10 pt-2 first:border-t-0 first:pt-0"
                     >
                       <div className="min-w-0 flex-1">
                         <span className="font-medium text-ink">{l.itemName}</span>
@@ -489,7 +493,6 @@ function FragmentRow({
   reasonId,
   noteId,
   errorTargetId,
-  accentStrip,
   rowTint,
   onUpdate,
 }: {
@@ -504,7 +507,6 @@ function FragmentRow({
   reasonId: string;
   noteId: string;
   errorTargetId: string;
-  accentStrip?: string;
   rowTint?: string;
   onUpdate: (patch: Partial<LineState>) => void;
 }) {
@@ -512,22 +514,21 @@ function FragmentRow({
     <>
       <Tr
         className={cn(
-          hasDiscrepancy && 'hover:[&>td]:bg-warning-bg/45',
-          incomplete && 'hover:[&>td]:bg-danger-bg/55',
+          hasDiscrepancy && 'hover:[&>td]:bg-apricot/20!',
+          incomplete && 'hover:[&>td]:bg-coral/20!',
         )}
       >
         <Td
           className={cn(
             rowTint,
-            accentStrip,
-            hasDiscrepancy && 'border-b-0',
-            !hasDiscrepancy && isLast && 'border-b-0',
+            hasDiscrepancy && 'border-b-0!',
+            !hasDiscrepancy && isLast && 'border-b-0!',
           )}
         >
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span className="font-medium text-ink">{line.itemName}</span>
             {hasDiscrepancy ? (
-              <Badge tone={incomplete ? 'danger' : 'warning'} marker="▲">
+              <Badge tone={incomplete ? 'danger' : 'warning'} icon={TriangleAlert}>
                 Discrepancy
               </Badge>
             ) : null}
@@ -537,10 +538,10 @@ function FragmentRow({
         <Td
           align="right"
           className={cn(
-            'text-ink-2',
+            'text-ink-2!',
             rowTint,
-            hasDiscrepancy && 'border-b-0',
-            !hasDiscrepancy && isLast && 'border-b-0',
+            hasDiscrepancy && 'border-b-0!',
+            !hasDiscrepancy && isLast && 'border-b-0!',
           )}
         >
           {formatCount(line.quantitySent)}
@@ -548,10 +549,10 @@ function FragmentRow({
         <Td
           align="right"
           className={cn(
-            'py-1.5',
+            'py-2.5',
             rowTint,
-            hasDiscrepancy && 'border-b-0',
-            !hasDiscrepancy && isLast && 'border-b-0',
+            hasDiscrepancy && 'border-b-0!',
+            !hasDiscrepancy && isLast && 'border-b-0!',
           )}
         >
           <QuantityInput
@@ -573,9 +574,9 @@ function FragmentRow({
           align="right"
           className={cn(
             rowTint,
-            hasDiscrepancy ? 'font-semibold text-danger-fg' : 'text-ink-3',
-            hasDiscrepancy && 'border-b-0',
-            !hasDiscrepancy && isLast && 'border-b-0',
+            hasDiscrepancy ? 'font-semibold text-danger-fg!' : 'text-ink-3!',
+            hasDiscrepancy && 'border-b-0!',
+            !hasDiscrepancy && isLast && 'border-b-0!',
           )}
         >
           {formatCount(flag)}
@@ -583,19 +584,15 @@ function FragmentRow({
       </Tr>
 
       {hasDiscrepancy ? (
-        <tr className={incomplete ? 'bg-danger-bg/30' : 'bg-warning-bg/20'}>
+        <tr className={incomplete ? 'bg-coral/20' : 'bg-apricot/20'}>
           <td
             colSpan={4}
-            className={cn(
-              'border-b border-line px-3.5 pt-2 pb-3.5',
-              isLast && 'border-b-0',
-              accentStrip,
-            )}
+            className={cn('border-b border-line px-4 pt-1 pb-4', isLast && 'border-b-0!')}
           >
-            <div className="min-w-0 rounded-md border border-line bg-surface p-3">
-              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
+            <div className="min-w-0 rounded-2xl bg-surface p-5">
+              <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-[200px_minmax(0,1fr)]">
                 <div className="min-w-0">
-                  <label htmlFor={reasonId} className="mb-1 block text-xs font-medium text-ink-2">
+                  <label htmlFor={reasonId} className="mb-1.5 block text-xs font-medium text-ink-2">
                     Flag reason{' '}
                     <span className="text-danger-fg" aria-hidden>
                       *
@@ -615,7 +612,7 @@ function FragmentRow({
                 </div>
 
                 <div className="min-w-0">
-                  <label htmlFor={noteId} className="mb-1 block text-xs font-medium text-ink-2">
+                  <label htmlFor={noteId} className="mb-1.5 block text-xs font-medium text-ink-2">
                     Note{' '}
                     <span className="text-danger-fg" aria-hidden>
                       *
@@ -633,8 +630,8 @@ function FragmentRow({
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <span className="text-xs font-medium text-ink-2">
                     Photo evidence <span className="font-normal text-ink-3">(Optional)</span>
                   </span>
@@ -655,7 +652,7 @@ function FragmentRow({
               </div>
 
               {incomplete ? (
-                <div className="mt-2.5">
+                <div className="mt-4">
                   <FieldError id={errorTargetId}>
                     Choose a reason and add a note for the {units(flag)} flagged.
                   </FieldError>

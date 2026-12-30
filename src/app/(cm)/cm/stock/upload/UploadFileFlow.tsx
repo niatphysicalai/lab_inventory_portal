@@ -25,7 +25,8 @@ import { Button, LinkButton } from '@/components/ui/Button';
 import { Change, ChangeSummary } from '@/components/ui/ChangeSummary';
 import { Combobox, type ComboboxOption } from '@/components/ui/Combobox';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { Field } from '@/components/ui/Field';
+import { spreadsheetCsv } from '@/domain/stock/spreadsheet';
+import { Textarea, Field } from '@/components/ui/Field';
 import { Sub, Table, Td, Th, Tr } from '@/components/ui/Table';
 import { cn } from '@/components/ui/cn';
 
@@ -148,14 +149,14 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
       <div
         tabIndex={-1}
         ref={(el) => el?.focus()}
-        className="max-w-[680px] rounded-lg border border-success-line bg-surface p-6 shadow-card focus:outline-none"
+        className="max-w-[760px] rounded-lg border border-line bg-surface p-6 shadow-card focus:outline-none"
       >
-        <div className="flex min-w-0 items-start gap-3.5">
-          <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-success-line bg-success-bg text-success-fg">
+        <div className="flex min-w-0 items-start gap-4">
+          <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sage text-ink">
             <CircleCheck aria-hidden size={20} strokeWidth={1.75} />
           </div>
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-semibold text-brand-navy">
+            <h2 className="text-xl font-semibold tracking-[-0.03em] break-words text-ink">
               {formatCount(result.created)} {result.created === 1 ? 'item' : 'items'} added
               {destName ? ` and sent to ${destName}` : ' to the central store'}
             </h2>
@@ -164,7 +165,7 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
                 ? `They are now In transit. You remain responsible until the ${LAB_MANAGER_LABEL} of ${destName} accepts them.`
                 : 'They are now With Central Manager and recorded under your responsibility.'}
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-[#f4f5f1] px-4 py-3">
               <StatusBadge status={destName ? 'IN_TRANSIT' : 'WITH_CENTRAL_MANAGER'} />
               {destName ? (
                 <span className="text-xs text-ink-3">Destination: {destName}</span>
@@ -188,13 +189,13 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
   }
 
   return (
-    <div className="grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_312px]">
-      <div className="min-w-0 space-y-4">
+    <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="min-w-0 space-y-6">
         {phase === 'invalid' && check.error ? (
-          <section aria-label="Validation errors" className="min-w-0 space-y-3.5">
+          <section aria-label="Validation errors" className="min-w-0 space-y-5">
             <Banner tone="danger" title={check.error.message}>
               {check.error.action ? <p>{check.error.action}</p> : null}
-              <p className="mt-1 text-xs text-ink-3">
+              <p className="mt-1 text-xs text-ink-2">
                 All-or-nothing import: fix the listed rows in your CSV, select the updated file
                 below, and check it again.
               </p>
@@ -202,11 +203,11 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
 
             {check.error.rowErrors?.length ? (
               <div className="min-w-0">
-                <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-brand-navy">
+                <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-semibold tracking-[-0.03em] text-ink">
                     Row-level validation errors
                   </h2>
-                  <span className="tabular rounded-md border border-danger-line bg-danger-bg px-2 py-0.5 text-xs font-medium text-danger-fg">
+                  <span className="tabular rounded-full bg-coral/75 px-3 py-1 text-xs font-semibold text-ink">
                     {formatCount(check.error.rowErrors.length)}{' '}
                     {check.error.rowErrors.length === 1 ? 'problem' : 'problems'} found
                   </span>
@@ -239,22 +240,24 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
         ) : null}
 
         {phase === 'valid' && preview ? (
-          <section aria-label="Validated preview" className="min-w-0 space-y-3.5">
+          <section aria-label="Validated preview" className="min-w-0 space-y-5">
             <Banner tone="success" title={`All ${formatCount(preview.rowCount)} rows are valid.`}>
               Nothing has been saved yet. Review the preview and summary, then confirm to import all
               rows together.
             </Banner>
 
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <h2 className="text-sm font-semibold text-brand-navy">Validated rows preview</h2>
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <h2 className="shrink-0 text-lg font-semibold tracking-[-0.03em] text-ink">
+                  Validated rows preview
+                </h2>
                 {file ? (
-                  <span className="truncate rounded-md border border-line bg-subtle px-2 py-0.5 font-mono text-xs text-ink-2">
+                  <span className="truncate rounded-full bg-neutral-bg px-3 py-1 font-mono text-xs text-ink-2">
                     {file.name}
                   </span>
                 ) : null}
               </div>
-              <span className="tabular text-xs text-ink-3">
+              <span className="tabular rounded-full bg-sky-soft px-3 py-1 text-xs font-semibold text-ink">
                 {preview.rowCount > preview.rows.length
                   ? `Showing first ${formatCount(preview.rows.length)} of ${formatCount(preview.rowCount)} rows`
                   : `${formatCount(preview.rowCount)} ${preview.rowCount === 1 ? 'row' : 'rows'} ready`}
@@ -304,18 +307,39 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
         {phase !== 'valid' ? (
           <section
             aria-label="Upload CSV file"
-            className="min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card"
+            className="min-w-0 rounded-lg border border-line bg-surface p-6 shadow-card"
           >
-            <div className="mb-4">
-              <h2 className="text-base font-semibold tracking-[-0.01em] text-brand-navy">
-                Select CSV spreadsheet
+            <div className="mb-5">
+              <h2 className="text-lg font-semibold tracking-[-0.03em] text-ink">
+                Import a spreadsheet
               </h2>
-              <p className="mt-0.5 text-sm text-ink-2">
+              <p className="mt-1 max-w-2xl text-sm text-ink-2">
                 Upload a comma-separated file, choose where the stock should go, then validate every
                 row before saving.
               </p>
             </div>
 
+            <Field
+              id="sheet-paste"
+              label="Paste from Google Sheets or Excel"
+              help="Copy cells including the headers Name, Quantity and Unit cost. You can also include Category, Image and Serial or tag number."
+            >
+              <Textarea
+                id="sheet-paste"
+                rows={2}
+                placeholder="Paste rows here, or upload a CSV below"
+                onPaste={(e) => {
+                  e.preventDefault();
+                  try {
+                    const csv = spreadsheetCsv(e.clipboardData.getData('text/plain'));
+                    void choose(new File([csv], 'spreadsheet.csv', { type: 'text/csv' }));
+                  } catch {
+                    setFile(null);
+                    setFileError('Check the quoted cells and paste again.');
+                  }
+                }}
+              />
+            </Field>
             <button
               type="button"
               onClick={() => input.current?.click()}
@@ -334,29 +358,27 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
                 void choose(e.dataTransfer.files[0]);
               }}
               className={cn(
-                'group flex min-h-[156px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors duration-150',
+                'group flex min-h-[220px] w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-[24px] border-2 border-dashed px-4 py-8 text-center transition-colors duration-150',
                 dragging
-                  ? 'border-accent bg-accent-subtle/40'
-                  : 'border-line-strong bg-canvas/50 hover:border-accent hover:bg-brand-surface/70',
+                  ? 'border-ink bg-accent-subtle'
+                  : 'dot-board border-line-strong hover:border-ink',
               )}
             >
               <span
                 className={cn(
-                  'grid size-11 place-items-center rounded-lg border transition-colors duration-150',
-                  dragging
-                    ? 'border-accent bg-accent-subtle text-accent'
-                    : 'border-accent-line bg-accent-subtle text-accent group-hover:border-accent',
+                  'mb-1 grid size-14 place-items-center rounded-2xl text-ink transition-colors duration-150',
+                  dragging ? 'bg-apricot' : 'bg-sky group-hover:bg-apricot',
                 )}
               >
-                <FileSpreadsheet aria-hidden size={20} strokeWidth={1.75} />
+                <FileSpreadsheet aria-hidden size={26} strokeWidth={1.75} />
               </span>
-              <span className="text-sm font-medium text-ink">
+              <span className="rounded-full bg-surface px-4 py-1.5 text-base font-medium text-ink shadow-card">
                 Drop your CSV file here, or{' '}
                 <span className="font-semibold text-accent underline underline-offset-2">
                   choose a file
                 </span>
               </span>
-              <span className="text-xs text-ink-3">
+              <span className="rounded-full bg-[#f2f2ef] px-3 py-0.5 text-xs text-ink-2">
                 .csv file, up to 5 MB · In Excel: File › Save As › CSV
               </span>
             </button>
@@ -374,7 +396,7 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
             {fileError ? (
               <div
                 role="alert"
-                className="mt-3 flex items-start gap-2 rounded-md border border-danger-line bg-danger-bg px-3 py-2 text-sm text-danger-fg"
+                className="mt-4 flex items-start gap-2.5 rounded-2xl bg-danger-bg px-4 py-3 text-sm text-danger-fg"
               >
                 <TriangleAlert
                   aria-hidden
@@ -387,9 +409,9 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
             ) : null}
 
             {file ? (
-              <div className="mt-3.5 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-accent-line bg-brand-surface px-3.5 py-2.5">
+              <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl bg-accent-subtle px-4 py-3">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-md border border-accent-line bg-surface text-accent">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sage text-ink">
                     <FileSpreadsheet aria-hidden size={17} strokeWidth={1.75} />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -399,7 +421,7 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
                     >
                       {file.name}
                     </p>
-                    <p className="tabular text-xs text-ink-3">
+                    <p className="tabular text-xs text-ink-2">
                       CSV file · {formatFileSize(file.size)}
                     </p>
                   </div>
@@ -420,12 +442,12 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
               </div>
             ) : null}
 
-            <div className="mt-5 border-t border-line pt-5">
+            <div className="mt-4 rounded-2xl bg-[#f4f5f1] p-5">
               <Field
                 id="upload-destination"
                 label="Destination"
                 optional
-                className="mb-0 max-w-[440px]"
+                className="mb-0! max-w-[560px]"
                 help={`Choosing a lab sends the items straight to it as a shipment. Only active labs with an assigned ${LAB_MANAGER_LABEL} can receive stock.`}
               >
                 <Combobox
@@ -441,7 +463,7 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
               </Field>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
               <Button
                 variant="primary"
                 icon={Upload}
@@ -462,39 +484,45 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
 
       <aside
         aria-label={phase === 'valid' ? 'Import summary' : 'CSV format guide'}
-        className="min-w-0 rounded-lg border border-line bg-surface p-5 text-sm shadow-card lg:sticky lg:top-[72px]"
+        className="min-w-0 rounded-lg border border-line bg-surface p-6 text-sm shadow-card lg:sticky lg:top-[72px]"
       >
         {phase === 'valid' && preview ? (
           <>
-            <div className="mb-3 flex items-center gap-2">
-              <CheckCircle2 aria-hidden size={17} strokeWidth={1.75} className="text-success-fg" />
-              <h2 className="text-[15px] font-semibold text-brand-navy">Import summary</h2>
+            <div className="mb-5 flex items-center gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sage text-ink">
+                <CheckCircle2 aria-hidden size={20} strokeWidth={1.75} />
+              </span>
+              <h2 className="text-lg font-semibold tracking-[-0.03em] text-ink">Import summary</h2>
             </div>
 
-            <dl className="divide-y divide-line text-sm">
-              <div className="flex items-center justify-between gap-3 py-2">
-                <dt className="text-ink-2">Items (rows)</dt>
-                <dd className="tabular font-medium text-ink">{formatCount(preview.rowCount)}</dd>
+            <dl className="grid grid-cols-2 gap-3 text-sm">
+              <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+                <dt className="text-xs text-ink-2">Items (rows)</dt>
+                <dd className="tabular mt-1 text-2xl font-semibold tracking-[-0.03em] break-words text-ink">
+                  {formatCount(preview.rowCount)}
+                </dd>
               </div>
-              <div className="flex items-center justify-between gap-3 py-2">
-                <dt className="text-ink-2">Total units</dt>
-                <dd className="tabular font-medium text-ink">{formatCount(preview.unitCount)}</dd>
+              <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+                <dt className="text-xs text-ink-2">Total units</dt>
+                <dd className="tabular mt-1 text-2xl font-semibold tracking-[-0.03em] break-words text-ink">
+                  {formatCount(preview.unitCount)}
+                </dd>
               </div>
-              <div className="flex items-center justify-between gap-3 py-2">
-                <dt className="text-ink-2">Total value</dt>
-                <dd className="tabular font-semibold text-brand-navy">
+              <div className="col-span-2 min-w-0 rounded-2xl bg-sky-soft px-4 py-3.5">
+                <dt className="text-xs text-ink">Total value</dt>
+                <dd className="tabular mt-1 text-2xl font-semibold tracking-[-0.03em] break-words text-ink">
                   {formatMoney(preview.totalValuePaise)}
                 </dd>
               </div>
-              <div className="flex items-start justify-between gap-3 py-2">
-                <dt className="shrink-0 text-ink-2">Destination</dt>
-                <dd className="min-w-0 text-right font-medium text-ink">
+              <div className="col-span-2 min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+                <dt className="text-xs text-ink-2">Destination</dt>
+                <dd className="mt-1 min-w-0 font-semibold break-words text-ink">
                   {destName ?? 'Central store'}
                 </dd>
               </div>
             </dl>
 
-            <div className="mt-3 flex items-start gap-2 rounded-md border border-accent-line bg-brand-surface p-2.5 text-xs text-ink-2">
+            <div className="mt-4 flex items-start gap-2 px-1 text-xs text-ink-2">
               <ShieldCheck
                 aria-hidden
                 size={15}
@@ -506,7 +534,7 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
               </span>
             </div>
 
-            <div className="mt-4 space-y-2">
+            <div className="mt-5 space-y-2.5">
               <Button variant="primary" className="w-full" onClick={() => setConfirm(true)}>
                 Save {formatCount(preview.rowCount)} items
               </Button>
@@ -517,45 +545,48 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
           </>
         ) : (
           <>
-            <h2 className="text-[15px] font-semibold text-brand-navy">What the file needs</h2>
-            <p className="mt-1.5 text-xs text-ink-2">
+            <h2 className="text-lg font-semibold tracking-[-0.03em] text-ink">
+              What the file needs
+            </h2>
+            <p className="mt-1 text-sm text-ink-2">
               Use a UTF-8 <span className="font-mono font-medium text-ink">.csv</span> file with
               column headers in the first row.
             </p>
 
-            <div className="mt-3.5 space-y-3">
+            <div className="mt-5 space-y-5">
               <div>
-                <h3 className="text-xs font-semibold tracking-[0.02em] text-ink-2 uppercase">
+                <h3 className="text-sm font-semibold tracking-normal! text-ink">
                   Required columns
                 </h3>
-                <ul className="mt-1.5 space-y-1 text-xs text-ink">
-                  <li className="flex items-baseline justify-between gap-2">
+                <ul className="mt-2.5 space-y-2 text-sm text-ink">
+                  <li className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-[#f4f5f1] px-4 py-2.5">
                     <span className="font-medium">Name</span>
-                    <span className="text-ink-3">Item title</span>
+                    <span className="text-xs text-ink-2">Item title</span>
                   </li>
-                  <li className="flex items-baseline justify-between gap-2">
+                  <li className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-[#f4f5f1] px-4 py-2.5">
                     <span className="font-medium">Quantity</span>
-                    <span className="text-ink-3">Whole number ≥ 1</span>
+                    <span className="text-xs text-ink-2">Whole number ≥ 1</span>
                   </li>
-                  <li className="flex items-baseline justify-between gap-2">
+                  <li className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-[#f4f5f1] px-4 py-2.5">
                     <span className="font-medium">Unit cost</span>
-                    <span className="text-ink-3">Amount in ₹</span>
+                    <span className="text-xs text-ink-2">Amount in ₹</span>
                   </li>
                 </ul>
               </div>
 
-              <div className="border-t border-line pt-3">
-                <h3 className="text-xs font-semibold tracking-[0.02em] text-ink-2 uppercase">
+              <div>
+                <h3 className="text-sm font-semibold tracking-normal! text-ink">
                   Optional columns
                 </h3>
-                <p className="mt-1 text-xs text-ink-2">
+                <p className="mt-1.5 text-sm text-ink-2">
                   <strong className="font-medium text-ink">Serial or tag number</strong> (must be
-                  unique) and any additional descriptive columns.
+                  unique), Category, Image (a component name from the image library) and descriptive
+                  columns.
                 </p>
               </div>
             </div>
 
-            <div className="mt-4 flex items-start gap-2 rounded-md border border-accent-line bg-brand-surface p-3 text-xs text-ink-2">
+            <div className="mt-5 flex items-start gap-2.5 rounded-2xl bg-accent-subtle px-4 py-3 text-xs text-ink">
               <Info
                 aria-hidden
                 size={15}
@@ -568,18 +599,18 @@ export function UploadFileFlow({ labs }: { labs: UploadLabOption[] }) {
               </span>
             </div>
 
-            <div className="mt-4 border-t border-line pt-3.5">
-              <p className="text-xs font-medium text-ink-2">Sample CSV files</p>
-              <div className="mt-2 flex flex-col gap-1.5">
+            <div className="mt-5">
+              <p className="text-sm font-semibold text-ink">Sample CSV files</p>
+              <div className="mt-2.5 flex flex-col items-start gap-2">
                 <Link
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+                  className="inline-flex max-w-full cursor-pointer items-center gap-2 text-xs font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
                   href="/samples/stock-valid.csv"
                 >
                   <Download aria-hidden size={13} strokeWidth={1.75} />
                   <span>stock-valid.csv (passes validation)</span>
                 </Link>
                 <Link
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+                  className="inline-flex max-w-full cursor-pointer items-center gap-2 text-xs font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
                   href="/samples/stock-with-errors.csv"
                 >
                   <Download aria-hidden size={13} strokeWidth={1.75} />

@@ -303,7 +303,7 @@ export function SendWizard({
       : `The items become Reserved for transfer at ${from?.name ?? 'the supplying campus'}. ${supplyingManager} remains responsible, packs them, and marks them shipped; responsibility transfers only when ${receivingManager} at ${to?.name ?? 'the receiving campus'} accepts them.`;
 
   const footer = (
-    <div className="sticky bottom-0 z-10 mt-5 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-card">
+    <div className="sticky bottom-4 z-10 mt-5 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-[32px] border border-line bg-surface py-2.5 pr-2.5 pl-6 shadow-card">
       <div aria-live="polite" className="min-w-0 flex-1 text-sm text-ink-2">
         {lines.length ? (
           <p className="tabular truncate">
@@ -363,18 +363,22 @@ export function SendWizard({
     </div>
   );
 
+  const stepper = (
+    <div className="shrink-0 [&>ol]:mb-0">
+      <Stepper steps={['Location', 'Items', 'Review']} current={step} />
+    </div>
+  );
+
   return (
     <div className="min-w-0">
-      <Stepper steps={['Location', 'Items', 'Review']} current={step} />
-
       {request ? (
-        <div className="mb-5 flex min-w-0 items-start gap-3 rounded-lg border border-accent-line bg-brand-surface px-4 py-3.5 text-sm shadow-xs">
-          <ClipboardList
+        <div className="mb-5 flex min-w-0 items-start gap-4 rounded-lg border border-line bg-surface p-5 text-sm shadow-card">
+          <span
             aria-hidden
-            size={17}
-            strokeWidth={1.75}
-            className="mt-0.5 shrink-0 text-accent"
-          />
+            className="grid size-11 shrink-0 place-items-center rounded-2xl bg-lilac text-ink"
+          >
+            <ClipboardList aria-hidden size={19} strokeWidth={1.75} />
+          </span>
           <div className="min-w-0 flex-1">
             <p className="text-ink">
               <span className="font-semibold text-brand-navy">
@@ -399,183 +403,201 @@ export function SendWizard({
       {step === 1 ? (
         <section
           aria-labelledby="step-location-heading"
-          className="min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card"
+          className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface shadow-card"
         >
-          <div className="mb-4">
-            <h2
-              id="step-location-heading"
-              className="text-base font-semibold tracking-[-0.01em] text-ink"
-            >
-              Location &amp; movement type
-            </h2>
-            <p className="mt-0.5 text-xs text-ink-3">
-              Choose whether stock is leaving the Central Store or transferring between two active
-              campuses.
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line px-6 py-5">
+            <div className="min-w-0 flex-1">
+              <h2
+                id="step-location-heading"
+                className="text-lg font-semibold tracking-[-0.025em] text-ink"
+              >
+                Location &amp; movement type
+              </h2>
+              <p className="mt-1 text-sm text-ink-2">
+                Choose whether stock is leaving the Central Store or transferring between two active
+                campuses.
+              </p>
+            </div>
+            {stepper}
           </div>
 
-          <fieldset className="mb-5 min-w-0">
-            <legend className="mb-2.5 text-sm font-medium text-ink">What are you sending?</legend>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {[
-                {
-                  value: 'central' as const,
-                  title: 'Send from Central Store',
-                  help: 'Items With Central Manager in the Central Store go to one campus.',
-                  Icon: Warehouse,
-                },
-                {
-                  value: 'transfer' as const,
-                  title: 'Transfer between campuses',
-                  help: 'Items In lab at one campus move to another campus.',
-                  Icon: ArrowLeftRight,
-                },
-              ].map(({ value, title, help, Icon }) => {
-                const active = type === value;
-                return (
-                  <label
-                    key={value}
-                    className={cn(
-                      'flex min-w-0 cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors duration-150',
-                      active
-                        ? 'border-accent bg-accent-subtle/40'
-                        : 'border-line bg-surface hover:border-line-strong hover:bg-brand-surface/50',
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="movement-type"
-                      value={value}
-                      checked={active}
-                      onChange={() => changeSource(value, value === 'central' ? '' : fromLabId)}
-                      className="mt-1 size-4 shrink-0 cursor-pointer accent-accent"
-                    />
-                    <span
-                      aria-hidden
+          <div className="p-6">
+            <fieldset className="mb-6 min-w-0">
+              <legend className="mb-3 text-sm font-semibold text-ink">What are you sending?</legend>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {[
+                  {
+                    value: 'central' as const,
+                    title: 'Send from Central Store',
+                    help: 'Items With Central Manager in the Central Store go to one campus.',
+                    Icon: Warehouse,
+                  },
+                  {
+                    value: 'transfer' as const,
+                    title: 'Transfer between campuses',
+                    help: 'Items In lab at one campus move to another campus.',
+                    Icon: ArrowLeftRight,
+                  },
+                ].map(({ value, title, help, Icon }) => {
+                  const active = type === value;
+                  return (
+                    <label
+                      key={value}
                       className={cn(
-                        'grid size-8 shrink-0 place-items-center rounded-md border transition-colors duration-150',
-                        active
-                          ? 'border-accent-line bg-surface text-accent'
-                          : 'border-line bg-subtle text-ink-2',
+                        'flex min-w-0 cursor-pointer items-center gap-4 rounded-lg p-5 transition-colors duration-150',
+                        active ? 'bg-apricot text-ink' : 'bg-[#f4f5f1] hover:bg-subtle',
                       )}
                     >
-                      <Icon aria-hidden size={16} strokeWidth={1.75} />
-                    </span>
-                    <span className="min-w-0 flex-1">
+                      <input
+                        type="radio"
+                        name="movement-type"
+                        value={value}
+                        checked={active}
+                        onChange={() => changeSource(value, value === 'central' ? '' : fromLabId)}
+                        className="order-last size-[18px] shrink-0 cursor-pointer self-start accent-ink"
+                      />
                       <span
+                        aria-hidden
                         className={cn(
-                          'block text-sm font-semibold',
-                          active ? 'text-brand-navy' : 'text-ink',
+                          'grid size-12 shrink-0 place-items-center rounded-2xl text-ink transition-colors duration-150',
+                          active ? 'bg-surface' : value === 'central' ? 'bg-sky' : 'bg-sage',
                         )}
                       >
-                        {title}
+                        <Icon aria-hidden size={21} strokeWidth={1.75} />
                       </span>
-                      <span className="mt-0.5 block text-xs text-ink-2">{help}</span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          <div className="grid min-w-0 grid-cols-1 gap-4 border-t border-line pt-5 md:grid-cols-2">
-            {type === 'central' ? (
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <span className="text-sm font-medium text-ink">From</span>
-                <p className="flex h-9 items-center gap-2 rounded-md border border-line bg-subtle px-3 text-sm font-medium text-ink-2">
-                  <Warehouse
-                    aria-hidden
-                    size={15}
-                    strokeWidth={1.75}
-                    className="shrink-0 text-ink-3"
-                  />
-                  <span className="truncate">Central Store</span>
-                </p>
-                <p className="text-xs text-ink-3">
-                  Items stay with you (Central Manager) until the receiving {LAB_MANAGER} accepts.
-                </p>
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className={cn(
+                            'block text-base font-semibold tracking-[-0.02em] text-ink',
+                          )}
+                        >
+                          {title}
+                        </span>
+                        <span
+                          className={cn(
+                            'mt-1 block text-sm',
+                            active ? 'text-ink/80' : 'text-ink-2',
+                          )}
+                        >
+                          {help}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
-            ) : (
+            </fieldset>
+
+            <div className="dot-board grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 rounded-[24px] p-5">
+              {type === 'central' ? (
+                <div className="flex h-full min-w-0 flex-col gap-1.5 rounded-[20px] bg-surface p-5 shadow-card">
+                  <span className="text-sm font-medium text-ink">From</span>
+                  <p className="flex h-10 items-center gap-2 rounded-md bg-brand-surface px-3.5 text-sm font-semibold text-ink">
+                    <Warehouse
+                      aria-hidden
+                      size={15}
+                      strokeWidth={1.75}
+                      className="shrink-0 text-ink-2"
+                    />
+                    <span className="truncate">Central Store</span>
+                  </p>
+                  <p className="text-xs text-ink-3">
+                    Items stay with you (Central Manager) until the receiving {LAB_MANAGER} accepts.
+                  </p>
+                </div>
+              ) : (
+                <Field
+                  id="send-from"
+                  label="From (Supplying campus)"
+                  help={`Only campuses that are Active and have a ${LAB_MANAGER} can ship items.`}
+                  className="mb-0! h-full min-w-0 rounded-[20px] bg-surface p-5 shadow-card"
+                >
+                  <Combobox
+                    id="send-from"
+                    aria-describedby="send-from-help"
+                    searchable
+                    searchPlaceholder="Search campuses"
+                    placeholder="Choose the supplying campus"
+                    options={supplierOptions}
+                    value={fromLabId || null}
+                    onChange={(v) => changeSource('transfer', v)}
+                  />
+                </Field>
+              )}
+
+              <span
+                aria-hidden
+                className="grid size-10 place-items-center rounded-full bg-ink text-white"
+              >
+                <ArrowRight aria-hidden size={17} strokeWidth={1.75} />
+              </span>
+
               <Field
-                id="send-from"
-                label="From (Supplying campus)"
-                help={`Only campuses that are Active and have a ${LAB_MANAGER} can ship items.`}
-                className="mb-0 min-w-0"
+                id="send-to"
+                label="Destination (Receiving campus)"
+                help={
+                  request
+                    ? `Fixed by the request: items go to ${request.labName}.`
+                    : `Only campuses that are Active and have a ${LAB_MANAGER} can receive items.`
+                }
+                className="mb-0! h-full min-w-0 rounded-[20px] bg-surface p-5 shadow-card"
               >
                 <Combobox
-                  id="send-from"
-                  aria-describedby="send-from-help"
+                  id="send-to"
+                  aria-describedby="send-to-help"
                   searchable
                   searchPlaceholder="Search campuses"
-                  placeholder="Choose the supplying campus"
-                  options={supplierOptions}
-                  value={fromLabId || null}
-                  onChange={(v) => changeSource('transfer', v)}
+                  placeholder="Choose the receiving campus"
+                  options={destinationOptions}
+                  value={toLabId || null}
+                  disabled={!!request}
+                  onChange={setToLabId}
                 />
               </Field>
-            )}
+            </div>
 
-            <Field
-              id="send-to"
-              label="Destination (Receiving campus)"
-              help={
-                request
-                  ? `Fixed by the request: items go to ${request.labName}.`
-                  : `Only campuses that are Active and have a ${LAB_MANAGER} can receive items.`
-              }
-              className="mb-0 min-w-0"
-            >
-              <Combobox
-                id="send-to"
-                aria-describedby="send-to-help"
-                searchable
-                searchPlaceholder="Search campuses"
-                placeholder="Choose the receiving campus"
-                options={destinationOptions}
-                value={toLabId || null}
-                disabled={!!request}
-                onChange={setToLabId}
-              />
-            </Field>
+            {type === 'transfer' && from && to && from.id === to.id ? (
+              <p
+                role="alert"
+                className="mt-4 rounded-2xl bg-danger-bg px-4 py-3 text-sm font-medium text-danger-fg"
+              >
+                The receiving campus must be different from the supplying campus.
+              </p>
+            ) : null}
           </div>
-
-          {type === 'transfer' && from && to && from.id === to.id ? (
-            <p
-              role="alert"
-              className="mt-4 rounded-md border border-danger-line bg-danger-bg px-3 py-2 text-xs font-medium text-danger-fg"
-            >
-              The receiving campus must be different from the supplying campus.
-            </p>
-          ) : null}
         </section>
       ) : step === 2 ? (
-        <section aria-labelledby="step-items-heading" className="min-w-0">
-          {notice ? <Banner tone="info" title={notice} className="mb-4" /> : null}
-
-          <div className="mb-3 flex min-w-0 flex-wrap items-baseline justify-between gap-2">
-            <div>
+        <section
+          aria-labelledby="step-items-heading"
+          className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface shadow-card"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line px-6 py-5">
+            <div className="min-w-0 flex-1">
               <h2
                 id="step-items-heading"
-                className="text-base font-semibold tracking-[-0.01em] text-ink"
+                className="text-lg font-semibold tracking-[-0.025em] text-ink"
               >
                 Select items from {type === 'central' ? 'Central Store' : (from?.name ?? 'campus')}
               </h2>
-              <p className="mt-0.5 text-xs text-ink-2">
+              <p className="mt-1 text-sm text-ink-2">
                 {type === 'central'
                   ? 'Only items With Central Manager in the Central Store are shown.'
                   : `Only items In lab at ${from?.name ?? 'the supplying campus'} are shown. Items with students, reserved, In transit, or Flagged can’t be moved.`}
               </p>
             </div>
+            {stepper}
           </div>
 
-          <div className="mb-3.5 flex min-w-0 flex-wrap items-center justify-between gap-2.5">
+          {notice ? <Banner tone="info" title={notice} className="mx-6 mt-5" /> : null}
+
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-6 py-4">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
-              <div className="relative w-full min-w-0 sm:w-[280px]">
+              <div className="relative w-full min-w-0 sm:w-[320px]">
                 <Search
                   aria-hidden
                   size={15}
                   strokeWidth={1.75}
-                  className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3"
+                  className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-3"
                 />
                 <input
                   type="search"
@@ -583,31 +605,29 @@ export function SendWizard({
                   placeholder="Search item name or serial / tag"
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
-                  className={cn(controlClass, 'w-full pl-9')}
+                  className={cn(controlClass, 'w-full rounded-full! bg-brand-surface! pl-10!')}
                 />
               </div>
               <label
                 className={cn(
-                  'inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors duration-150',
+                  'inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm transition-colors duration-150',
                   onlySelected
-                    ? 'border-accent-line bg-accent-subtle/60 font-medium text-brand-navy'
-                    : 'border-line-strong bg-surface text-ink-2 hover:bg-subtle',
+                    ? 'border-transparent bg-apricot font-medium text-ink'
+                    : 'border-line bg-surface text-ink-2 hover:bg-brand-surface',
                 )}
               >
                 <input
                   type="checkbox"
                   checked={onlySelected}
                   onChange={(e) => setOnlySelected(e.target.checked)}
-                  className="size-3.5 cursor-pointer accent-accent"
+                  className="size-3.5 cursor-pointer accent-ink"
                 />
                 <span>Show selected only</span>
                 {lines.length > 0 ? (
                   <span
                     className={cn(
-                      'tabular rounded px-1.5 py-0.5 text-xs font-semibold',
-                      onlySelected
-                        ? 'border border-accent-line bg-surface text-accent'
-                        : 'bg-subtle text-ink-2',
+                      'tabular rounded-full px-2 py-0.5 text-xs font-semibold text-ink',
+                      onlySelected ? 'bg-surface' : 'bg-neutral-bg',
                     )}
                   >
                     {formatCount(lines.length)}
@@ -622,7 +642,7 @@ export function SendWizard({
           </div>
 
           {!rowsReady || isLoading ? (
-            <div className="flex items-center gap-2.5 rounded-lg border border-line bg-surface px-4 py-6 text-sm text-ink-2 shadow-card">
+            <div className="flex items-center justify-center gap-2.5 border-t border-line px-6 py-14 text-sm text-ink-2">
               <LoaderCircle
                 aria-hidden
                 size={16}
@@ -632,17 +652,20 @@ export function SendWizard({
               <span>Loading eligible items at {sourceLabel}…</span>
             </div>
           ) : visible.length ? (
-            <Table caption={`Items at ${sourceLabel} that can be sent`}>
+            <Table
+              caption={`Items at ${sourceLabel} that can be sent`}
+              className="rounded-none! border-x-0! border-b-0! shadow-none!"
+            >
               <thead>
                 <tr>
-                  <Th className="w-11">
+                  <Th className="w-14 pl-6!">
                     <span className="sr-only">Choose</span>
                   </Th>
                   <Th>Item &amp; serial / tag</Th>
                   <Th align="right" className="w-28">
                     Available
                   </Th>
-                  <Th align="right" className="w-44">
+                  <Th align="right" className="w-60 pr-6!">
                     Quantity to send
                   </Th>
                 </tr>
@@ -655,14 +678,14 @@ export function SendWizard({
                     : undefined;
                   const qid = `qty-${r.allocationId}`;
                   return (
-                    <Tr key={r.allocationId} className={cn(chosen && '[&>td]:bg-accent-subtle/45')}>
-                      <Td>
+                    <Tr key={r.allocationId} className={cn(chosen && '[&>td]:bg-apricot/25!')}>
+                      <Td className="pl-6!">
                         <input
                           type="checkbox"
                           aria-label={`Choose ${r.name}${r.serialOrTag ? ` (${r.serialOrTag})` : ''}`}
                           checked={chosen}
                           onChange={(e) => toggle(r, e.target.checked)}
-                          className="size-4 cursor-pointer accent-accent"
+                          className="size-[18px] cursor-pointer align-middle accent-ink"
                         />
                       </Td>
                       <Td>
@@ -672,7 +695,7 @@ export function SendWizard({
                       <Td align="right" className="font-medium text-ink-2">
                         {formatCount(r.quantity)}
                       </Td>
-                      <Td align="right" className="py-2">
+                      <Td align="right" className="pr-6!">
                         <div className="flex flex-col items-end">
                           <QuantityInput
                             id={qid}
@@ -705,16 +728,21 @@ export function SendWizard({
               </tbody>
             </Table>
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-lg border border-line bg-surface px-6 py-10 text-center shadow-card">
-              <Package aria-hidden size={22} strokeWidth={1.75} className="mb-2 text-ink-3" />
-              <p className="text-sm font-medium text-ink">
+            <div className="flex flex-col items-center justify-center border-t border-line px-6 py-14 text-center">
+              <span
+                aria-hidden
+                className="mb-3 grid size-12 place-items-center rounded-2xl bg-sky text-ink"
+              >
+                <Package aria-hidden size={22} strokeWidth={1.75} />
+              </span>
+              <p className="text-base font-semibold text-ink">
                 {sourceRows.length
                   ? 'No items match your current filter.'
                   : type === 'central'
                     ? 'The Central Store has no items With Central Manager.'
                     : `${from?.name ?? 'This campus'} has no items currently In lab.`}
               </p>
-              <p className="mt-1 text-xs text-ink-3">
+              <p className="mt-1 text-sm text-ink-2">
                 {sourceRows.length
                   ? 'Clear the search or uncheck "Show selected only" to see all eligible items.'
                   : type === 'central'
@@ -737,171 +765,191 @@ export function SendWizard({
           )}
         </section>
       ) : (
-        <section aria-labelledby="step-review-heading" className="min-w-0 space-y-5">
-          <Banner
-            tone="info"
-            title={
-              type === 'central'
-                ? `Sending does not transfer responsibility until the receiving ${LAB_MANAGER} accepts`
-                : `Authorizing this transfer does not transfer responsibility until the receiving ${LAB_MANAGER} accepts`
-            }
-          >
-            {afterConfirm}
-          </Banner>
-
+        <section aria-labelledby="step-review-heading" className="min-w-0">
           <div className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface shadow-card">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-canvas px-5 py-3.5">
-              <h2
-                id="step-review-heading"
-                className="text-base font-semibold tracking-[-0.01em] text-brand-navy"
-              >
-                Review movement
-              </h2>
-              <span className="tabular text-xs font-medium text-ink-2">
-                {plural(lines.length, 'line')} · {units(total)}
-              </span>
-            </div>
-
-            <dl className="grid min-w-0 grid-cols-1 gap-4 border-b border-line px-5 py-4 md:grid-cols-3">
-              <div className="min-w-0">
-                <dt className="text-xs font-medium text-ink-3">Movement type</dt>
-                <dd className="mt-1 flex items-center gap-2 text-sm font-semibold text-ink">
-                  {type === 'central' ? (
-                    <Warehouse
-                      aria-hidden
-                      size={15}
-                      strokeWidth={1.75}
-                      className="shrink-0 text-accent"
-                    />
-                  ) : (
-                    <ArrowLeftRight
-                      aria-hidden
-                      size={15}
-                      strokeWidth={1.75}
-                      className="shrink-0 text-accent"
-                    />
-                  )}
-                  <span className="truncate">
-                    {type === 'central' ? 'Send from Central Store' : 'Transfer between campuses'}
-                  </span>
-                </dd>
-                <dd className="mt-2 flex flex-wrap items-center gap-1.5">{statusChange}</dd>
-              </div>
-
-              <div className="min-w-0">
-                <dt className="text-xs font-medium text-ink-3">Source</dt>
-                <dd className="mt-1 text-sm font-semibold text-ink">
-                  {type === 'central' ? 'Central Store' : (from?.name ?? '—')}
-                </dd>
-                <dd className="mt-0.5 text-xs text-ink-2">
-                  {type === 'central'
-                    ? `Responsible now: ${responsibleNow || 'Central Manager'}`
-                    : `${LAB_MANAGER}: ${from?.labAssociate?.name ?? '—'}`}
-                </dd>
-              </div>
-
-              <div className="min-w-0">
-                <dt className="text-xs font-medium text-ink-3">Destination</dt>
-                <dd className="mt-1 text-sm font-semibold text-ink">{to?.name ?? '—'}</dd>
-                <dd className="mt-0.5 text-xs text-ink-2">
-                  {LAB_MANAGER}: {to?.labAssociate?.name ?? '—'}
-                </dd>
-              </div>
-            </dl>
-
-            {request ? (
-              <div className="flex flex-wrap items-center gap-2 border-b border-line bg-brand-surface px-5 py-2.5 text-xs text-ink-2">
-                <ClipboardList
-                  aria-hidden
-                  size={14}
-                  strokeWidth={1.75}
-                  className="shrink-0 text-accent"
-                />
-                <span>
-                  Linked request from{' '}
-                  <span className="font-semibold text-ink">{request.labName}</span> (asked by{' '}
-                  {request.requestedBy}) — marked actioned when confirmed.
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line px-6 py-5">
+              <div className="flex min-w-0 flex-wrap items-center gap-3">
+                <h2
+                  id="step-review-heading"
+                  className="text-lg font-semibold tracking-[-0.025em] text-ink"
+                >
+                  Review movement
+                </h2>
+                <span className="tabular rounded-full bg-neutral-bg px-3 py-1 text-xs font-semibold text-ink">
+                  {plural(lines.length, 'line')} · {units(total)}
                 </span>
               </div>
-            ) : null}
-
-            <div className="border-b border-line px-5 py-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-ink">
-                  Selected items ({formatCount(lines.length)})
-                </h3>
-                <Button variant="ghost" size="sm" disabled={cmd.pending} onClick={() => setStep(2)}>
-                  Edit items
-                </Button>
-              </div>
-              <Table caption="Selected items and quantities to send">
-                <thead>
-                  <tr>
-                    <Th>Item &amp; serial / tag</Th>
-                    <Th align="right" className="w-28">
-                      Available
-                    </Th>
-                    <Th align="right" className="w-32">
-                      Quantity
-                    </Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {lines.map((r) => (
-                    <Tr key={r.allocationId}>
-                      <Td>
-                        <span className="block font-medium text-ink">{r.name}</span>
-                        {r.serialOrTag ? <Sub mono>{r.serialOrTag}</Sub> : null}
-                      </Td>
-                      <Td align="right" className="text-ink-3">
-                        {formatCount(r.quantity)}
-                      </Td>
-                      <Td align="right" className="font-semibold text-brand-navy">
-                        {formatCount(Number(picked[r.allocationId]))}
-                      </Td>
-                    </Tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="bg-subtle/70">
-                    <td
-                      colSpan={2}
-                      className="border-t border-line px-3.5 py-2.5 text-xs font-semibold text-ink-2"
-                    >
-                      Total ({plural(lines.length, 'line')})
-                    </td>
-                    <td className="tabular border-t border-line px-3.5 py-2.5 text-right text-sm font-semibold text-brand-navy">
-                      {units(total)}
-                    </td>
-                  </tr>
-                </tfoot>
-              </Table>
+              {stepper}
             </div>
 
-            <div className="px-5 py-4">
-              <Field
-                id="send-note"
-                label="Movement note"
-                optional
-                help={
-                  <span className="flex flex-wrap items-center justify-between gap-2">
-                    <span>Shown on the movement and its history. It can’t be changed later.</span>
-                    <span className="tabular font-medium text-ink-2">
-                      {formatCount(note.length)} / {NOTE_MAX}
-                    </span>
-                  </span>
+            <div className="space-y-5 p-6">
+              <Banner
+                tone="info"
+                title={
+                  type === 'central'
+                    ? `Sending does not transfer responsibility until the receiving ${LAB_MANAGER} accepts`
+                    : `Authorizing this transfer does not transfer responsibility until the receiving ${LAB_MANAGER} accepts`
                 }
-                className="mb-0"
               >
-                <Textarea
-                  id="send-note"
-                  aria-describedby="send-note-help"
-                  maxLength={NOTE_MAX}
-                  placeholder={NOTE_PLACEHOLDER}
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-              </Field>
+                {afterConfirm}
+              </Banner>
+
+              <dl className="dot-board grid min-w-0 grid-cols-3 gap-4 rounded-[24px] p-5">
+                <div className="min-w-0 rounded-[20px] bg-surface p-5 shadow-card">
+                  <dt className="text-xs font-medium text-ink-2">Movement type</dt>
+                  <dd className="mt-1.5 flex items-center gap-2 text-base font-semibold tracking-[-0.02em] text-ink">
+                    {type === 'central' ? (
+                      <Warehouse
+                        aria-hidden
+                        size={15}
+                        strokeWidth={1.75}
+                        className="shrink-0 text-ink"
+                      />
+                    ) : (
+                      <ArrowLeftRight
+                        aria-hidden
+                        size={15}
+                        strokeWidth={1.75}
+                        className="shrink-0 text-ink"
+                      />
+                    )}
+                    <span className="min-w-0">
+                      {type === 'central' ? 'Send from Central Store' : 'Transfer between campuses'}
+                    </span>
+                  </dd>
+                  <dd className="mt-2.5 flex flex-wrap items-center gap-1.5">{statusChange}</dd>
+                </div>
+
+                <div className="min-w-0 rounded-[20px] bg-surface p-5 shadow-card">
+                  <dt className="text-xs font-medium text-ink-2">Source</dt>
+                  <dd className="mt-1.5 text-lg font-semibold tracking-[-0.025em] break-words text-ink">
+                    {type === 'central' ? 'Central Store' : (from?.name ?? '—')}
+                  </dd>
+                  <dd className="mt-1 text-sm text-ink-2">
+                    {type === 'central'
+                      ? `Responsible now: ${responsibleNow || 'Central Manager'}`
+                      : `${LAB_MANAGER}: ${from?.labAssociate?.name ?? '—'}`}
+                  </dd>
+                </div>
+
+                <div className="min-w-0 rounded-[20px] bg-surface p-5 shadow-card">
+                  <dt className="text-xs font-medium text-ink-2">Destination</dt>
+                  <dd className="mt-1.5 text-lg font-semibold tracking-[-0.025em] break-words text-ink">
+                    {to?.name ?? '—'}
+                  </dd>
+                  <dd className="mt-1 text-sm text-ink-2">
+                    {LAB_MANAGER}: {to?.labAssociate?.name ?? '—'}
+                  </dd>
+                </div>
+              </dl>
+
+              {request ? (
+                <div className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-lilac px-4 py-3 text-sm text-ink">
+                  <ClipboardList
+                    aria-hidden
+                    size={14}
+                    strokeWidth={1.75}
+                    className="shrink-0 text-ink"
+                  />
+                  <span>
+                    Linked request from{' '}
+                    <span className="font-semibold text-ink">{request.labName}</span> (asked by{' '}
+                    {request.requestedBy}) — marked actioned when confirmed.
+                  </span>
+                </div>
+              ) : null}
+
+              <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
+                <div className="min-w-0">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-base font-semibold text-ink">
+                      Selected items ({formatCount(lines.length)})
+                    </h3>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={cmd.pending}
+                      onClick={() => setStep(2)}
+                    >
+                      Edit items
+                    </Button>
+                  </div>
+                  <Table
+                    caption="Selected items and quantities to send"
+                    className="rounded-2xl! shadow-none!"
+                  >
+                    <thead>
+                      <tr>
+                        <Th>Item &amp; serial / tag</Th>
+                        <Th align="right" className="w-28">
+                          Available
+                        </Th>
+                        <Th align="right" className="w-32">
+                          Quantity
+                        </Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lines.map((r) => (
+                        <Tr key={r.allocationId}>
+                          <Td>
+                            <span className="block font-medium text-ink">{r.name}</span>
+                            {r.serialOrTag ? <Sub mono>{r.serialOrTag}</Sub> : null}
+                          </Td>
+                          <Td align="right" className="text-ink-3">
+                            {formatCount(r.quantity)}
+                          </Td>
+                          <Td align="right" className="font-semibold text-brand-navy">
+                            {formatCount(Number(picked[r.allocationId]))}
+                          </Td>
+                        </Tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-brand-surface">
+                        <td
+                          colSpan={2}
+                          className="border-t border-line px-4 py-3 text-xs font-semibold text-ink-2"
+                        >
+                          Total ({plural(lines.length, 'line')})
+                        </td>
+                        <td className="tabular border-t border-line px-4 py-3 text-right text-sm font-semibold text-brand-navy">
+                          {units(total)}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </Table>
+                </div>
+
+                <div className="min-w-0 rounded-2xl bg-[#f4f5f1] p-5">
+                  <Field
+                    id="send-note"
+                    label="Movement note"
+                    optional
+                    help={
+                      <span className="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          Shown on the movement and its history. It can’t be changed later.
+                        </span>
+                        <span className="tabular font-medium text-ink-2">
+                          {formatCount(note.length)} / {NOTE_MAX}
+                        </span>
+                      </span>
+                    }
+                    className="mb-0!"
+                  >
+                    <Textarea
+                      id="send-note"
+                      className="min-h-[140px]!"
+                      aria-describedby="send-note-help"
+                      maxLength={NOTE_MAX}
+                      placeholder={NOTE_PLACEHOLDER}
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                    />
+                  </Field>
+                </div>
+              </div>
             </div>
           </div>
         </section>

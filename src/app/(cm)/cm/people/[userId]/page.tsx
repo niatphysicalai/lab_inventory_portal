@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Building2, Mail, Package } from 'lucide-react';
+import { ArrowLeftRight, Building2, IdCard, Mail, Package } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -42,7 +42,7 @@ export default async function PersonPage({ params }: { params: Promise<{ userId:
         crumbs={[{ label: 'People', href: '/cm/people' }, { label: person.name }]}
         title={person.name}
         badge={
-          <span className="inline-flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex flex-wrap items-center gap-1.5 tracking-normal">
             <Badge tone={person.role === 'LAB_ASSOCIATE' ? 'info' : 'neutral'}>
               {displayRole(person.role)}
             </Badge>
@@ -94,7 +94,7 @@ export default async function PersonPage({ params }: { params: Promise<{ userId:
       />
 
       {needsHandOver ? (
-        <Banner tone="info" title="Before this account is deactivated" className="mb-5">
+        <Banner tone="info" title="Before this account is deactivated" className="mb-6">
           {person.name} still looks after{' '}
           {person.labs.length
             ? person.labs.length === 1
@@ -122,83 +122,97 @@ export default async function PersonPage({ params }: { params: Promise<{ userId:
         </Banner>
       ) : null}
 
-      <Card className="mb-5">
-        <dl className="grid min-w-0 grid-cols-1 divide-y divide-line md:grid-cols-3 md:divide-x md:divide-y-0">
-          <div className="min-w-0 p-4">
-            <dt className="text-xs font-medium text-ink-3">Role &amp; sign-in</dt>
-            <dd className="mt-1.5 min-w-0">
-              <p className="text-sm font-medium text-brand-navy">{displayRole(person.role)}</p>
-              <p title={person.niatId} className="mt-0.5 truncate font-mono text-xs text-ink-2">
-                NIAT ID: {person.niatId || '—'}
+      <dl className="dot-board mb-8 grid min-w-0 grid-cols-3 gap-4 rounded-[24px] p-4 xl:gap-5 xl:p-5">
+        <Card className="p-5">
+          <dt className="flex min-h-11 items-center gap-3 text-sm font-medium text-ink-2">
+            <span
+              aria-hidden
+              className="grid size-11 shrink-0 place-items-center rounded-2xl bg-lilac text-ink"
+            >
+              <IdCard size={19} strokeWidth={1.75} />
+            </span>
+            Role &amp; sign-in
+          </dt>
+          <dd className="mt-4 min-w-0">
+            <p className="text-lg font-semibold text-ink">{displayRole(person.role)}</p>
+            <p title={person.niatId} className="mt-1 truncate font-mono text-xs text-ink-2">
+              NIAT ID: {person.niatId || '—'}
+            </p>
+            {person.email ? (
+              <p title={person.email} className="mt-1 truncate text-xs text-ink-2">
+                {person.email}
               </p>
-              {person.email ? (
-                <p title={person.email} className="mt-0.5 truncate text-xs text-ink-3">
-                  {person.email}
-                </p>
-              ) : null}
-            </dd>
-          </div>
+            ) : null}
+          </dd>
+        </Card>
 
-          <div className="min-w-0 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <dt className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-3">
-                <Building2 aria-hidden size={13} strokeWidth={1.75} className="text-ink-3" />
-                Assigned {person.labs.length === 1 ? 'lab' : 'labs'}
-              </dt>
-              {handOverHref ? (
-                <Link
-                  href={handOverHref}
-                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
-                >
-                  <ArrowLeftRight aria-hidden size={12} strokeWidth={1.75} />
-                  Replace
-                </Link>
-              ) : null}
-            </div>
-            <dd className="mt-1.5 min-w-0">
-              {person.labs.length ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {person.labs.map((l) => (
-                    <Link
-                      key={l.id}
-                      href={`/cm/labs/${l.id}`}
-                      className="inline-flex max-w-full cursor-pointer items-center rounded-md border border-line bg-brand-surface px-2 py-0.5 text-xs font-medium text-accent transition-colors duration-150 hover:border-accent-line hover:bg-accent-subtle hover:text-accent-hover"
-                    >
-                      <span className="truncate">{l.name}</span>
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <span className="text-sm text-ink-3">Not assigned</span>
-              )}
-            </dd>
-          </div>
-
-          <div className="min-w-0 p-4">
-            <dt className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-3">
-              <Package aria-hidden size={13} strokeWidth={1.75} className="text-ink-3" />
-              Responsible for
+        <Card className="p-5">
+          <div className="flex items-center justify-between gap-2">
+            <dt className="flex min-h-11 min-w-0 items-center gap-3 text-sm font-medium text-ink-2">
+              <span
+                aria-hidden
+                className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sky-soft text-ink"
+              >
+                <Building2 size={19} strokeWidth={1.75} />
+              </span>
+              Assigned {person.labs.length === 1 ? 'lab' : 'labs'}
             </dt>
-            <dd className="mt-1.5">
-              <p className="tabular text-lg font-semibold text-brand-navy">
-                {units(person.responsibleUnits)}
-              </p>
-              <p className="tabular mt-0.5 text-xs text-ink-3">
-                {formatCount(items.page.total)}{' '}
-                {items.page.total === 1 ? 'stock allocation' : 'stock allocations'}
-              </p>
-            </dd>
+            {handOverHref ? (
+              <Link
+                href={handOverHref}
+                className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-line px-3 text-xs font-semibold text-ink transition-colors duration-150 hover:border-line-strong hover:bg-brand-surface"
+              >
+                <ArrowLeftRight aria-hidden size={12} strokeWidth={1.75} />
+                Replace
+              </Link>
+            ) : null}
           </div>
-        </dl>
-      </Card>
+          <dd className="mt-4 min-w-0">
+            {person.labs.length ? (
+              <div className="flex flex-wrap gap-1.5">
+                {person.labs.map((l) => (
+                  <Link
+                    key={l.id}
+                    href={`/cm/labs/${l.id}`}
+                    className="inline-flex max-w-full cursor-pointer items-center rounded-full bg-neutral-bg px-3 py-1 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-sky-soft"
+                  >
+                    <span className="truncate">{l.name}</span>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <span className="text-lg text-ink-3">Not assigned</span>
+            )}
+          </dd>
+        </Card>
+
+        <Card className="p-5">
+          <dt className="flex min-h-11 min-w-0 items-center gap-3 text-sm font-medium text-ink-2">
+            <span
+              aria-hidden
+              className="grid size-11 shrink-0 place-items-center rounded-2xl bg-apricot text-ink"
+            >
+              <Package size={19} strokeWidth={1.75} />
+            </span>
+            Responsible for
+          </dt>
+          <dd className="mt-4">
+            <p className="tabular text-2xl font-semibold tracking-[-0.03em] text-ink">
+              {units(person.responsibleUnits)}
+            </p>
+            <p className="tabular mt-1 text-xs text-ink-2">
+              {formatCount(items.page.total)}{' '}
+              {items.page.total === 1 ? 'stock allocation' : 'stock allocations'}
+            </p>
+          </dd>
+        </Card>
+      </dl>
 
       <section className="min-w-0">
-        <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold tracking-[-0.01em] text-brand-navy">
-            Items this person is responsible for
-          </h2>
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-ink">Items this person is responsible for</h2>
           {items.data.length ? (
-            <span className="tabular text-xs font-medium text-ink-3">
+            <span className="tabular rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-2">
               {formatCount(items.page.total)} {items.page.total === 1 ? 'item line' : 'item lines'}
             </span>
           ) : null}
@@ -222,7 +236,7 @@ export default async function PersonPage({ params }: { params: Promise<{ userId:
                   <Td>
                     <Link
                       href={`/cm/items/${r.itemId}`}
-                      className="cursor-pointer font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+                      className="cursor-pointer font-semibold text-ink transition-colors duration-150 hover:text-accent hover:underline"
                     >
                       {r.name}
                     </Link>

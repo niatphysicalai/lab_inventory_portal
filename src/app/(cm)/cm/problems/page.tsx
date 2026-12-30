@@ -1,4 +1,11 @@
-import { ArrowRight, RotateCcw, TriangleAlert } from 'lucide-react';
+import {
+  ArrowRight,
+  Flag,
+  PackageX,
+  RotateCcw,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PROBLEM_SOURCES, ProblemListQuery, type ProblemSource } from '@/contracts';
@@ -23,10 +30,10 @@ import { Tabs } from '@/components/ui/Tabs';
 
 export const metadata: Metadata = { title: 'Problems' };
 
-const PROBLEM_BADGE: Record<ProblemSource, { tone: Tone; marker: string }> = {
-  AUDIT_MISSING: { tone: 'danger', marker: '▲' },
-  RETURN_MISSING_OR_DAMAGED: { tone: 'danger', marker: '●' },
-  FLAGGED_ON_RECEIPT: { tone: 'warning', marker: '●' },
+const PROBLEM_BADGE: Record<ProblemSource, { tone: Tone; icon: LucideIcon }> = {
+  AUDIT_MISSING: { tone: 'danger', icon: TriangleAlert },
+  RETURN_MISSING_OR_DAMAGED: { tone: 'danger', icon: PackageX },
+  FLAGGED_ON_RECEIPT: { tone: 'warning', icon: Flag },
 };
 
 const RESOLUTION_BADGE: Record<ResolutionKind, { label: string; tone: Tone }> = {
@@ -69,63 +76,72 @@ export default async function ProblemsPage({
         description="Equipment reported missing, damaged, or flagged on receipt. Review evidence and resolve items once handled."
       />
 
-      <Tabs
-        label="Problem status"
-        current={tab}
-        tabs={[
-          {
-            key: 'OPEN',
-            href: '/cm/problems',
-            label: (
-              <>
-                <span>Open</span>
-                <span className="tabular text-xs text-ink-3">{formatCount(result.openCount)}</span>
-              </>
-            ),
-          },
-          {
-            key: 'RESOLVED',
-            href: '/cm/problems?tab=resolved',
-            label: (
-              <>
-                <span>Resolved</span>
-                <span className="tabular text-xs text-ink-3">
-                  {formatCount(result.resolvedCount)}
-                </span>
-              </>
-            ),
-          },
-        ]}
-      />
+      <div className="mb-1 flex flex-wrap items-center gap-x-4">
+        <Tabs
+          label="Problem status"
+          current={tab}
+          tabs={[
+            {
+              key: 'OPEN',
+              href: '/cm/problems',
+              label: (
+                <>
+                  <span>Open</span>
+                  <span className="tabular rounded-full bg-current/12 px-2 text-xs leading-5">
+                    {formatCount(result.openCount)}
+                  </span>
+                </>
+              ),
+            },
+            {
+              key: 'RESOLVED',
+              href: '/cm/problems?tab=resolved',
+              label: (
+                <>
+                  <span>Resolved</span>
+                  <span className="tabular rounded-full bg-current/12 px-2 text-xs leading-5">
+                    {formatCount(result.resolvedCount)}
+                  </span>
+                </>
+              ),
+            },
+          ]}
+        />
 
-      <Toolbar
-        count={`${formatCount(result.total)} ${result.total === 1 ? 'problem' : 'problems'}`}
-      >
-        <FilterSelect
-          label="Source"
-          param="source"
-          allLabel="All sources"
-          options={PROBLEM_SOURCES.map((s) => ({ value: s, label: PROBLEM_SOURCE_LABEL[s] }))}
-        />
-        <FilterSelect
-          label="Campus"
-          param="labId"
-          allLabel="All campuses"
-          options={labs.map((l) => ({ value: l.id, label: l.name }))}
-        />
-        {filtered ? (
-          <Link
-            href={resetHref}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy"
+        <div className="min-w-[520px] flex-1">
+          <Toolbar
+            count={`${formatCount(result.total)} ${result.total === 1 ? 'problem' : 'problems'}`}
           >
-            <RotateCcw aria-hidden size={13} strokeWidth={1.75} />
-            Reset filters
-          </Link>
-        ) : null}
-      </Toolbar>
+            <FilterSelect
+              label="Source"
+              param="source"
+              allLabel="All sources"
+              options={PROBLEM_SOURCES.map((s) => ({ value: s, label: PROBLEM_SOURCE_LABEL[s] }))}
+            />
+            <FilterSelect
+              label="Campus"
+              param="labId"
+              allLabel="All campuses"
+              options={labs.map((l) => ({ value: l.id, label: l.name }))}
+            />
+            {filtered ? (
+              <Link
+                href={resetHref}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy"
+              >
+                <RotateCcw aria-hidden size={13} strokeWidth={1.75} />
+                Reset filters
+              </Link>
+            ) : null}
+          </Toolbar>
+        </div>
+      </div>
 
       {result.rows.length ? (
-        <Table caption={`Problems${filtered ? ', filtered' : ''}`}>
+        <Table
+          caption={`Problems${filtered ? ', filtered' : ''}`}
+          className="[&_td]:px-3 [&_td:first-child]:pl-5 [&_td:last-child]:pr-4 [&_th]:px-3 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5"
+        >
           <thead>
             <tr>
               <Th>Reported</Th>
@@ -142,28 +158,39 @@ export default async function ProblemsPage({
               const badge = PROBLEM_BADGE[p.source];
               return (
                 <Tr key={p.id}>
-                  <Td className="tabular whitespace-nowrap text-ink-2">
+                  <Td className="tabular py-4! whitespace-nowrap text-ink">
                     {formatDateTime(p.reportedAt)}
                     <Sub>{p.reportedBy.name}</Sub>
                   </Td>
-                  <Td className="whitespace-nowrap">
-                    <Badge tone={badge.tone} marker={badge.marker}>
+                  <Td>
+                    <Badge
+                      tone={badge.tone}
+                      icon={badge.icon}
+                      className="max-[1399px]:h-auto! max-[1399px]:py-1 max-[1399px]:whitespace-normal!"
+                    >
                       {PROBLEM_SOURCE_LABEL[p.source]}
                     </Badge>
                   </Td>
-                  <Td className="max-w-[200px]">
+                  <Td className="max-w-[260px] min-w-[120px]">
                     <Link
                       href={p.itemHistoryHref}
-                      className="cursor-pointer font-semibold text-brand-navy transition-colors duration-150 hover:text-accent hover:underline"
+                      className="cursor-pointer font-semibold break-words text-brand-navy transition-colors duration-150 hover:text-accent hover:underline"
                     >
                       {p.item.name}
                     </Link>
                   </Td>
-                  <Td align="right" className="tabular font-medium text-ink">
+                  <Td
+                    align="right"
+                    className="tabular text-base font-semibold tracking-[-0.02em] text-ink"
+                  >
                     {formatCount(p.quantity)}
                   </Td>
-                  <Td className="whitespace-nowrap text-ink">{p.lab?.name ?? 'Central Store'}</Td>
-                  <Td className="max-w-[260px] text-ink-2">
+                  <Td>
+                    <span className="inline-block max-w-[180px] truncate rounded-full bg-sky-soft px-3 py-1 align-middle text-xs font-semibold text-ink">
+                      {p.lab?.name ?? 'Central Store'}
+                    </span>
+                  </Td>
+                  <Td className="max-w-[320px] text-ink-2 min-[1400px]:min-w-[190px]">
                     {tab === 'RESOLVED' && p.resolution ? (
                       <div className="space-y-1">
                         <Badge tone={RESOLUTION_BADGE[p.resolution.kind].tone}>
@@ -180,8 +207,8 @@ export default async function ProblemsPage({
                       <span className="text-ink-3">—</span>
                     )}
                   </Td>
-                  <Td align="right" className="whitespace-nowrap">
-                    <div className="inline-flex items-center justify-end gap-2">
+                  <Td align="right" className="text-left!">
+                    <div className="flex items-center justify-end gap-1 max-[1399px]:flex-col max-[1399px]:items-end">
                       {tab === 'OPEN' ? (
                         <ResolveProblemButton
                           problem={{ id: p.id, itemName: p.item.name, quantity: p.quantity }}
@@ -189,7 +216,7 @@ export default async function ProblemsPage({
                       ) : null}
                       <Link
                         href={p.itemHistoryHref}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent transition-colors duration-150 hover:bg-accent-subtle hover:text-accent-hover"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-accent transition-colors duration-150 hover:bg-accent-subtle hover:text-accent-hover"
                       >
                         History
                         <ArrowRight aria-hidden size={13} strokeWidth={1.75} />

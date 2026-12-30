@@ -116,10 +116,10 @@ export function LabLifecycleButton({
               ]}
             />
             {hasAttention ? (
-              <div className="mt-3 flex items-start gap-2 rounded-md border border-warning-line bg-warning-bg px-3 py-2.5 text-xs text-warning-fg">
+              <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-apricot px-4 py-3 text-sm text-ink">
                 <AlertTriangle
                   aria-hidden
-                  size={15}
+                  size={17}
                   strokeWidth={1.75}
                   className="mt-0.5 shrink-0"
                 />

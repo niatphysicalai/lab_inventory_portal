@@ -6,6 +6,7 @@ import {
   Check,
   CircleAlert,
   GripVertical,
+  PencilLine,
   Plus,
   RotateCcw,
   Trash2,
@@ -16,6 +17,7 @@ import type { ChecklistVersion } from '@/contracts';
 import { updateChecklist } from '@/data-access/client';
 import { formatDate } from '@/client/format';
 import { useCommand } from '@/client/use-command';
+import { Badge } from '@/components/ui/Badge';
 import { Button, IconButton } from '@/components/ui/Button';
 import { ChangeSummary } from '@/components/ui/ChangeSummary';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -91,14 +93,14 @@ export function ChecklistEditor({ base, tomorrow }: { base: ChecklistVersion; to
 
   return (
     <div className="min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-subtle/50 px-4 py-2 text-xs text-ink-3">
+      <div className="mt-5 mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2">
         <span>Drag rows or use Up / Down to set the display order</span>
-        <span className="tabular font-medium text-ink-2">
+        <span className="tabular rounded-full bg-neutral-bg px-2.5 py-1 font-semibold text-ink">
           {rows.length} {rows.length === 1 ? 'item' : 'items'}
         </span>
       </div>
 
-      <ol aria-label="Checklist from tomorrow" className="divide-y divide-line">
+      <ol aria-label="Checklist from tomorrow">
         {rows.map((r, i) => {
           const isDragging = dragging === i;
           const isDropTarget = dragging !== null && dragOver === i && dragging !== i;
@@ -134,98 +136,100 @@ export function ChecklistEditor({ base, tomorrow }: { base: ChecklistVersion; to
                 setDragging(null);
                 setDragOver(null);
               }}
-              className={cn(
-                'group relative grid grid-cols-[24px_28px_minmax(0,1fr)_auto] items-center gap-2.5 border-l-2 border-l-transparent px-3.5 py-2 transition-colors duration-150 hover:border-l-accent-line hover:bg-brand-surface/70',
-                isDragging && 'border-l-accent-bright bg-subtle/80 opacity-60',
-                isDropTarget && 'bg-accent-subtle/35',
-              )}
+              className="group relative py-1"
             >
               {dropBefore ? (
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-accent-bright"
+                  className="pointer-events-none absolute inset-x-2 -top-0.5 h-1 rounded-full bg-accent-bright"
                 />
               ) : null}
               {dropAfter ? (
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-accent-bright"
+                  className="pointer-events-none absolute inset-x-2 -bottom-0.5 h-1 rounded-full bg-accent-bright"
                 />
               ) : null}
 
-              <span
-                aria-hidden
-                className="grid size-6 shrink-0 cursor-grab place-items-center rounded-sm text-ink-3 transition-colors duration-150 group-hover:text-ink-2 active:cursor-grabbing"
-              >
-                <GripVertical size={16} strokeWidth={1.75} />
-              </span>
-
-              <span
-                aria-hidden
+              <div
                 className={cn(
-                  'tabular inline-flex h-6 min-w-7 shrink-0 items-center justify-center rounded-md border px-1.5 text-xs font-semibold transition-colors duration-150',
+                  'grid grid-cols-[24px_28px_minmax(0,1fr)_auto] items-center gap-1.5 rounded-2xl p-2 xl:gap-2.5 xl:p-2.5 transition-colors duration-150',
                   isDragging
-                    ? 'border-accent-line bg-accent-subtle text-accent'
-                    : 'border-line bg-subtle text-ink-2',
+                    ? 'bg-apricot opacity-60'
+                    : isDropTarget
+                      ? 'bg-selected'
+                      : 'bg-[#f4f5f1] group-hover:bg-neutral-bg',
                 )}
               >
-                {i + 1}
-              </span>
+                <span
+                  aria-hidden
+                  className="grid size-6 shrink-0 cursor-grab place-items-center rounded-sm text-ink-3 transition-colors duration-150 group-hover:text-ink-2 active:cursor-grabbing"
+                >
+                  <GripVertical size={16} strokeWidth={1.75} />
+                </span>
 
-              <TextInput
-                ref={(el) => {
-                  if (el) inputRefs.current.set(r.key, el);
-                  else inputRefs.current.delete(r.key);
-                }}
-                aria-label={`Checklist item ${i + 1}`}
-                aria-invalid={!r.label.trim() ? true : undefined}
-                maxLength={200}
-                placeholder="Enter checklist item…"
-                value={r.label}
-                onChange={(e) => {
-                  const nextValue = e.target.value;
-                  setRows((rs) => rs.map((x, j) => (j === i ? { ...x, label: nextValue } : x)));
-                  if (error) setError(null);
-                }}
-                className="min-w-0"
-              />
+                <span
+                  aria-hidden
+                  className="tabular inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-semibold text-ink"
+                >
+                  {i + 1}
+                </span>
 
-              <span className="flex shrink-0 items-center gap-0.5">
-                <IconButton
-                  icon={ArrowUp}
-                  label={`Move “${r.label || 'item'}” up`}
-                  disabled={i === 0}
-                  onClick={() => move(i, i - 1)}
-                />
-                <IconButton
-                  icon={ArrowDown}
-                  label={`Move “${r.label || 'item'}” down`}
-                  disabled={i === rows.length - 1}
-                  onClick={() => move(i, i + 1)}
-                />
-                <span aria-hidden className="mx-0.5 h-4 w-px bg-line" />
-                <IconButton
-                  icon={Trash2}
-                  label={`Remove “${r.label || 'item'}”`}
-                  className="hover:bg-danger-bg hover:text-danger-fg"
-                  onClick={() => {
-                    setRows((rs) => rs.filter((_, j) => j !== i));
+                <TextInput
+                  ref={(el) => {
+                    if (el) inputRefs.current.set(r.key, el);
+                    else inputRefs.current.delete(r.key);
+                  }}
+                  aria-label={`Checklist item ${i + 1}`}
+                  aria-invalid={!r.label.trim() ? true : undefined}
+                  maxLength={200}
+                  placeholder="Enter checklist item…"
+                  value={r.label}
+                  onChange={(e) => {
+                    const nextValue = e.target.value;
+                    setRows((rs) => rs.map((x, j) => (j === i ? { ...x, label: nextValue } : x)));
                     if (error) setError(null);
                   }}
+                  className="min-w-0"
                 />
-              </span>
+
+                <span className="flex shrink-0 items-center gap-0.5">
+                  <IconButton
+                    icon={ArrowUp}
+                    label={`Move “${r.label || 'item'}” up`}
+                    disabled={i === 0}
+                    onClick={() => move(i, i - 1)}
+                  />
+                  <IconButton
+                    icon={ArrowDown}
+                    label={`Move “${r.label || 'item'}” down`}
+                    disabled={i === rows.length - 1}
+                    onClick={() => move(i, i + 1)}
+                  />
+                  <span aria-hidden className="mx-0.5 h-4 w-px bg-line" />
+                  <IconButton
+                    icon={Trash2}
+                    label={`Remove “${r.label || 'item'}”`}
+                    className="hover:bg-danger-bg hover:text-danger-fg"
+                    onClick={() => {
+                      setRows((rs) => rs.filter((_, j) => j !== i));
+                      if (error) setError(null);
+                    }}
+                  />
+                </span>
+              </div>
             </li>
           );
         })}
 
         {!rows.length ? (
-          <li className="px-4 py-8 text-center text-sm text-ink-2">
+          <li className="rounded-2xl bg-[#f4f5f1] px-4 py-10 text-center text-sm text-ink-2">
             The list is empty. Add at least one item before saving.
           </li>
         ) : null}
       </ol>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface px-4 py-2.5">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <Button
           variant="secondary"
           size="sm"
@@ -235,31 +239,29 @@ export function ChecklistEditor({ base, tomorrow }: { base: ChecklistVersion; to
         >
           Add item
         </Button>
-        <span className="tabular text-xs text-ink-3">{rows.length} / 100 max</span>
+        <span className="tabular text-xs text-ink-2">{rows.length} / 100 max</span>
       </div>
 
       {error ? (
         <div
           role="alert"
-          className="mx-4 mb-3 flex items-start gap-2 rounded-md border border-danger-line bg-danger-bg px-3 py-2 text-sm text-danger-fg"
+          className="mt-4 flex items-start gap-2.5 rounded-2xl bg-danger-bg px-4 py-3 text-sm font-medium text-danger-fg"
         >
           <CircleAlert aria-hidden size={16} strokeWidth={1.75} className="mt-0.5 shrink-0" />
           <span>{error}</span>
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-lg border-t border-line bg-subtle/50 px-4 py-3">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
         <div className="flex min-h-[28px] items-center">
           {dirty ? (
-            <span
-              role="status"
-              className="inline-flex items-center gap-1.5 rounded-md border border-warning-line bg-warning-bg px-2.5 py-0.5 text-xs font-medium text-warning-fg"
-            >
-              <span aria-hidden>●</span>
-              Unsaved changes
+            <span role="status">
+              <Badge tone="warning" icon={PencilLine}>
+                Unsaved changes
+              </Badge>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-xs text-ink-3">
+            <span className="inline-flex items-center gap-1.5 text-xs text-ink-2">
               <Check aria-hidden size={14} strokeWidth={1.75} className="text-success-fg" />
               No unsaved changes
             </span>
@@ -307,7 +309,7 @@ export function ChecklistEditor({ base, tomorrow }: { base: ChecklistVersion; to
           }
         }}
       >
-        <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
+        <ul className="list-disc space-y-1.5 break-words rounded-2xl bg-[#f4f5f1] py-3.5 pl-9 pr-4 text-sm text-ink">
           {added.map((a) => (
             <li key={`a-${a}`}>Added: “{a}”</li>
           ))}

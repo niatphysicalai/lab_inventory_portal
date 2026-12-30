@@ -1,4 +1,4 @@
-import { getDataSource, requireCentralManager } from '@/data-access/server';
+import { getDataSource, requireCentralManagerContext } from '@/data-access/server';
 import { getHttpRuntime } from '@/server/http/runtime';
 import { countOpenStudentIssues } from '@/server/services/overview/student-issues-service';
 import { Header } from '@/components/layout/Header';
@@ -9,14 +9,14 @@ export const dynamic = 'force-dynamic';
 
 /** Central Manager shell. Every /cm page is guarded here (and every command re-checks server-side). */
 export default async function CentralManagerLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireCentralManager();
+  const { user, ctx } = await requireCentralManagerContext();
   const data = getDataSource();
   // Incoming = hand-backs and campus-request shipments in transit (D-030); Requests = Waiting Lab Manager
   // requests; Problems = every record (never resolved in the portal, Q-02, Q-31). One query, same as Home.
   const runtime = await getHttpRuntime();
   const [counts, openStudentIssues] = await Promise.all([
     data.getNavCounts(),
-    countOpenStudentIssues(runtime.deps.db),
+    countOpenStudentIssues(runtime.deps.db, ctx),
   ]);
   return (
     <ToastProvider>
@@ -40,7 +40,7 @@ export default async function CentralManagerLayout({ children }: { children: Rea
             <main
               id="main"
               tabIndex={-1}
-              className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 pt-5 pb-12 focus:outline-none sm:px-6"
+              className="mx-auto w-full max-w-[1560px] min-w-0 flex-1 px-4 pt-3 pb-12 focus:outline-none sm:px-6"
             >
               {children}
             </main>
