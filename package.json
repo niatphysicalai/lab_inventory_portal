@@ -20,17 +20,11 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/server/db/migrate.ts",
-    "db:seed": "tsx src/server/db/seed/cli.ts seed",
-    "db:seed:demo": "tsx src/server/db/seed/cli.ts demo-seed",
-    "db:dev-students": "tsx src/server/db/seed/cli.ts dev-students",
-    "db:seed:photos": "tsx src/server/db/seed/cli.ts seed-photos",
+    "db:setup-cm": "tsx src/server/db/seed/cli.ts setup-cm",
     "db:attach:item-images": "tsx src/server/db/seed/attach-item-images.ts",
-    "db:dev-cm": "tsx src/server/db/seed/cli.ts dev-cm",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build",
     "bootstrap:cm": "tsx src/server/auth/bootstrap-cli.ts",
-    "dev:act": "tsx src/server/dev/act-cli.ts",
     "import:inventory": "tsx src/server/import/workbook/cli.ts",
-    "db:reset-dev": "tsx src/server/db/reset/cli.ts"
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",

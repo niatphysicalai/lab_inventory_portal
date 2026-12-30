@@ -50,6 +50,11 @@ const replitDevOrigins = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: {
+    // Prevents Next.js 16 Turbopack's persistent dev cache from getting stuck in a
+    // reload loop after editing files between dev-server restarts.
+    turbopackFileSystemCacheForDev: false,
+  },
   ...(isDev && replitDevOrigins.length > 0 ? { allowedDevOrigins: replitDevOrigins } : {}),
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
