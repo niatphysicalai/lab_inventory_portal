@@ -5,6 +5,7 @@
  */
 import type { ServiceDeps } from '@/server/services';
 import type { SessionPolicy } from '@/server/auth/session';
+import { createOtpDeliveryProvider, type OtpDeliveryProvider } from '@/server/auth/otp-delivery';
 import { ServiceError } from '@/server/services/shared/errors';
 import { createLocalPhotoStore, type PhotoStore } from '@/server/storage/photo-store';
 import { connectAppStoragePhotoStore } from '@/server/storage/replit-photo-store';
@@ -26,6 +27,7 @@ export interface HttpRuntime {
   deps: ServiceDeps;
   config: HttpConfig;
   photoStore: PhotoStore;
+  otpDelivery?: OtpDeliveryProvider;
 }
 
 let override: HttpRuntime | null = null;
@@ -79,6 +81,17 @@ export async function getHttpRuntime(): Promise<HttpRuntime> {
           : env.PHOTO_STORAGE_DRIVER === 'local' && env.LOCAL_PHOTO_DIR
             ? createLocalPhotoStore(env.LOCAL_PHOTO_DIR)
             : notConfiguredStore,
+      otpDelivery: createOtpDeliveryProvider({
+        nodeEnv: env.NODE_ENV,
+        resendApiKey: env.RESEND_API_KEY,
+        emailFrom: env.OTP_EMAIL_FROM,
+        emailWebhookUrl: env.OTP_EMAIL_WEBHOOK_URL,
+        twilioAccountSid: env.TWILIO_ACCOUNT_SID,
+        twilioAuthToken: env.TWILIO_AUTH_TOKEN,
+        twilioFromNumber: env.TWILIO_FROM_NUMBER,
+        smsWebhookUrl: env.OTP_SMS_WEBHOOK_URL,
+        webhookSecret: env.OTP_WEBHOOK_SECRET,
+      }),
     };
   })();
   return production;

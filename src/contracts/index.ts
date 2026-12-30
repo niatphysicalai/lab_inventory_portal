@@ -2,6 +2,7 @@
 export * from '@/contracts/domain/enums';
 export type * from '@/contracts/domain/entities';
 export * from '@/contracts/auth/permissions';
+export * from '@/contracts/auth/recovery';
 export type * from '@/contracts/auth/context';
 export * from '@/contracts/api/common';
 export * from '@/contracts/api/auth';

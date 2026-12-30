@@ -17,10 +17,12 @@ import {
   type SessionPolicy,
 } from '@/server/auth/session';
 
+const OTP_PASSWORD_CHANGE_WINDOW_MS = 15 * 60 * 1000;
+
 export type PageAccess =
   | { kind: 'allowed'; ctx: AuthContext; user: SessionUser }
   | { kind: 'sign-in' }
-  | { kind: 'change-password'; user: SessionUser }
+  | { kind: 'change-password'; user: SessionUser; viaOtp: boolean }
   | { kind: 'wrong-role'; user: SessionUser };
 
 /** Pure decision, testable without Next.js. */
@@ -34,7 +36,14 @@ export async function resolvePageAccess(
   const session = await resolveSession(db, token, now, policy);
   if (!session) return { kind: 'sign-in' };
   const user = sessionUser(session.user);
-  if (session.user.mustChangePassword) return { kind: 'change-password', user };
+  const viaOtp =
+    !!session.otpVerifiedAt &&
+    now.getTime() - session.otpVerifiedAt.getTime() <= OTP_PASSWORD_CHANGE_WINDOW_MS;
+  // Normal password sign-ins (including default/initial passwords) access the portal directly
+  // without forcing a password change. Only post-OTP recovery sign-ins show the optional reset prompt.
+  if (session.user.mustChangePassword && viaOtp) {
+    return { kind: 'change-password', user, viaOtp: true };
+  }
   if (session.user.role !== role) return { kind: 'wrong-role', user };
   return { kind: 'allowed', ctx: await buildAuthContext(db, session.user, session.idHash), user };
 }

@@ -12,42 +12,8 @@ export interface StockFileParser {
   parse(file: { name: string; type: string; bytes: Uint8Array }): unknown[];
 }
 
-/** RFC 4180 CSV: quoted fields, "" escapes, CRLF or LF, optional UTF-8 BOM. Blank lines are skipped. */
-export function parseCsvText(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = '';
-  let quoted = false;
-  const src = text.replace(/^﻿/, '');
-  for (let i = 0; i < src.length; i++) {
-    const c = src[i];
-    if (quoted) {
-      if (c === '"' && src[i + 1] === '"') {
-        field += '"';
-        i++;
-      } else if (c === '"') quoted = false;
-      else field += c;
-      continue;
-    }
-    if (c === '"') quoted = true;
-    else if (c === ',') {
-      row.push(field);
-      field = '';
-    } else if (c === '\n' || c === '\r') {
-      if (c === '\r' && src[i + 1] === '\n') i++;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = '';
-    } else field += c;
-  }
-  if (field !== '' || row.length) {
-    row.push(field);
-    rows.push(row);
-  }
-  return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
-}
-
+import { parseCsvText } from '@/domain/stock/spreadsheet';
+export { parseCsvText };
 const HEADER: Record<string, 'name' | 'quantity' | 'unitCost' | 'serialOrTag'> = {
   name: 'name',
   'item name': 'name',
@@ -57,6 +23,8 @@ const HEADER: Record<string, 'name' | 'quantity' | 'unitCost' | 'serialOrTag'> =
   'unit cost (₹)': 'unitCost',
   'serial or tag number': 'serialOrTag',
   'serial or tag': 'serialOrTag',
+  'serial number': 'serialOrTag',
+  'tag number': 'serialOrTag',
   serial: 'serialOrTag',
   tag: 'serialOrTag',
 };
@@ -90,12 +58,24 @@ export const csvStockParser: StockFileParser = {
         action: 'Save the spreadsheet as "CSV UTF-8" and upload it again.',
       });
     }
-    const [header, ...data] = parseCsvText(text);
+    let parsed: string[][];
+    try {
+      parsed = parseCsvText(text);
+    } catch {
+      throw new ServiceError('VALIDATION_FAILED', 'Close the quoted cell before importing.');
+    }
+    const [header, ...data] = parsed;
     if (!header)
       throw new ServiceError('VALIDATION_FAILED', 'The file is empty.', {
         rowErrors: [{ row: 0, message: 'The file is empty.' }],
       });
     const columns = header.map((h) => HEADER[h.trim().toLowerCase()] ?? h.trim());
+    const keys = columns.filter(Boolean).map((c) => c.toLowerCase());
+    if (new Set(keys).size !== keys.length)
+      throw new ServiceError(
+        'VALIDATION_FAILED',
+        'Use one column per field, including a single serial or tag column.',
+      );
     const missing = (['name', 'quantity', 'unitCost'] as const).filter((c) => !columns.includes(c));
     if (missing.length)
       throw new ServiceError('VALIDATION_FAILED', 'The first row must name the columns.', {
@@ -106,7 +86,12 @@ export const csvStockParser: StockFileParser = {
           message: `Column "${c === 'unitCost' ? 'Unit cost' : c[0]!.toUpperCase() + c.slice(1)}" is missing.`,
         })),
       });
-    return data.map((cells) => {
+    return data.map((cells, index) => {
+      if (cells.slice(columns.length).some((c) => c.trim()))
+        throw new ServiceError(
+          'VALIDATION_FAILED',
+          `Row ${index + 1} has more values than headers. Check commas and column names.`,
+        );
       const extra: Record<string, string> = {};
       const row: Record<string, unknown> = {};
       columns.forEach((col, i) => {

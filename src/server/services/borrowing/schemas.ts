@@ -30,7 +30,7 @@ export const RejectInput = z.object({
 
 export const StudentStepInput = z.object({ version });
 
-/** Four handover photos by position. Mandatory for serialized items or unit cost >= Rs 5,000; optional otherwise. */
+/** Four handover photos by position. Required for every handover. */
 export const HandOverInput = z.object({
   version,
   photos: z
@@ -52,7 +52,7 @@ export const CancelHandOverInput = z.object({
 
 export const AcceptReturnInput = z.object({
   version,
-  photoId: uuid,
+  photos: z.object({ FRONT: uuid, BACK: uuid, LEFT: uuid, RIGHT: uuid }).strict(),
   note: text(500).optional(),
 });
 

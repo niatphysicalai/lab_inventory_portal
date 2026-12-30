@@ -39,6 +39,7 @@ export async function createSession(
   now: Date,
   policy: SessionPolicy,
   userAgent?: string | null,
+  options?: { otpVerifiedAt?: Date | null },
 ): Promise<{ token: string; idHash: string; expiresAt: Date }> {
   const token = newSessionToken();
   const idHash = hashToken(token);
@@ -51,6 +52,7 @@ export async function createSession(
     lastSeenAt: now,
     expiresAt,
     userAgentHash: userAgent ? hashToken(userAgent) : null,
+    otpVerifiedAt: options?.otpVerifiedAt ?? null,
   });
   return { token, idHash, expiresAt };
 }
@@ -59,6 +61,7 @@ export interface ResolvedSession {
   idHash: string;
   user: UserRow;
   expiresAt: Date;
+  otpVerifiedAt: Date | null;
 }
 
 /** Returns the live session for a cookie token, or null (missing, expired, or account not active). */
@@ -87,7 +90,7 @@ export async function resolveSession(
     expiresAt = expiryFor(session.createdAt, now, policy);
     await authRecordsRepository.touchSession(db, idHash, now, expiresAt);
   }
-  return { idHash, user, expiresAt };
+  return { idHash, user, expiresAt, otpVerifiedAt: session.otpVerifiedAt ?? null };
 }
 
 export async function destroySession(db: DbExecutor, token: string | null | undefined) {
@@ -100,6 +103,7 @@ export const sessionUser = (u: UserRow): SessionUser => ({
   role: u.role,
   niatId: u.niatId,
   email: u.email,
+  phone: u.phone ?? null,
 });
 
 /** Builds the AuthContext from the database only (API_CONTRACTS §2). */

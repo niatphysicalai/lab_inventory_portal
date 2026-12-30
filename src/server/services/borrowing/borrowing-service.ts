@@ -6,12 +6,14 @@
  * Authorization comes only from the AuthContext: permission + lab scope, and the state machine re-checks the named
  * actor (the lab's Instructor, the lab's Lab Manager, the student the item was handed to).
  *
- * Instructor and Student steps are SHARED operations: their screens are later modules (D-030 §5). Today they run
- * only from tests and the development-only command `src/server/dev/act-cli.ts`, through these same services.
+ * Instructor and Student borrowing steps run through these same shared services and state machine.
  *
  * Not decided by the PRD and therefore NOT encoded (Q-03): the status after a missing or damaged return. Recording
  * the problem writes a history line and a Problems record; the item stays Returned with the student responsible.
  */
+import { eq } from 'drizzle-orm';
+import { returnPhotos } from '@/server/db/schema';
+import { requireUserPhone } from '@/server/auth/recovery';
 import type { AuthContext } from '@/contracts/auth/context';
 import type { HistoryLineView } from '@/contracts';
 import {
@@ -25,7 +27,6 @@ import { inLabScope } from '@/domain/inventory/transitions';
 import {
   ConflictError,
   historyRepository,
-  itemsRepository,
   problemsRepository,
   type AllocationRow,
   type DbExecutor,
@@ -170,9 +171,7 @@ async function summarize(db: DbExecutor, rows: ListedRow[]): Promise<BorrowingRe
         approvedAt: r.status === 'REJECTED' ? null : iso(r.decidedAt),
         dueAt: iso(r.dueAt),
         isOverdue: Boolean(
-          r.dueAt &&
-          r.dueAt.getTime() < Date.now() &&
-          ((units.WITH_STUDENT ?? 0) > 0 || (units.RETURNED ?? 0) > 0),
+          r.dueAt && r.dueAt.getTime() < Date.now() && (units.WITH_STUDENT ?? 0) > 0,
         ),
         units,
         handedOverAt: time(r.id, 'HANDED_OVER'),
@@ -233,6 +232,7 @@ export const borrowingService = {
       },
       async (tx, now) => {
         const req = parseInput(CreateStudentRequestInput, input);
+        await requireUserPhone(tx, ctx.userId);
         const scope = ctx.labScope;
         if (scope.kind !== 'STUDENT_LAB' || !scope.labId)
           throw new ServiceError('NOT_FOUND', 'Your college has no lab yet.');
@@ -433,19 +433,14 @@ export const borrowingService = {
           });
         checkVersion(req, version);
 
-        const item = await itemsRepository.findById(tx, req.itemId);
-        const photosRequired = Boolean(item?.serialOrTag) || (item?.unitCostPaise ?? 0) >= 500_000;
-        const providedPositions = PHOTO_POSITIONS.filter((p) => Boolean(photos[p]));
-        if (photosRequired) {
-          const missing = PHOTO_POSITIONS.filter((p) => !photos[p]);
-          if (missing.length)
-            throw new ServiceError(
-              'PHOTO_REQUIRED',
-              `Four photos are needed to hand over this item. Still missing: ${missing.map((p) => PHOTO_POSITION_LABEL[p]).join(', ')}.`,
-              { action: 'Take or choose a photo for each missing side, then try again.' },
-            );
-        }
-        const ids = providedPositions.map((p) => photos[p] as string);
+        const missing = PHOTO_POSITIONS.filter((p) => !photos[p]);
+        if (missing.length)
+          throw new ServiceError(
+            'PHOTO_REQUIRED',
+            `Four photos are needed to hand over this item. Still missing: ${missing.map((p) => PHOTO_POSITION_LABEL[p]).join(', ')}.`,
+            { action: 'Take or choose a photo for each missing side, then try again.' },
+          );
+        const ids = PHOTO_POSITIONS.map((p) => photos[p] as string);
         if (new Set(ids).size !== ids.length)
           throw new ServiceError('VALIDATION_FAILED', 'The same photo is used for two positions.', {
             action: 'Take a separate photo of each side.',
@@ -462,49 +457,44 @@ export const borrowingService = {
             { action: 'Refresh the page to see the current status.' },
           );
 
-        if (ids.length) {
-          for (const id of ids) await assertPhoto(tx, id, 'HAND_OVER', ctx.userId);
-          if ((await borrowingRepository.photosAlreadyInHandover(tx, ids)).length)
-            throw new ServiceError(
-              'VALIDATION_FAILED',
-              'This photo is already used on another record.',
-              {
-                action: 'Take or choose a new photo for this item.',
-              },
-            );
-          const rows = await borrowingRepository.photosByIds(tx, ids);
-          if (new Set(rows.map((r) => r.sha256)).size !== ids.length)
-            throw new ServiceError('VALIDATION_FAILED', 'Two of the photos are the same image.', {
-              action: 'Take each photo from a different side of the item.',
-            });
-        }
-
+        for (const id of ids) await assertPhoto(tx, id, 'HAND_OVER', ctx.userId);
+        if ((await borrowingRepository.photosAlreadyInHandover(tx, ids)).length)
+          throw new ServiceError(
+            'VALIDATION_FAILED',
+            'This photo is already used on another record.',
+            {
+              action: 'Take or choose a new photo for this item.',
+            },
+          );
+        const rows = await borrowingRepository.photosByIds(tx, ids);
+        if (new Set(rows.map((r) => r.sha256)).size !== ids.length)
+          throw new ServiceError('VALIDATION_FAILED', 'Two of the photos are the same image.', {
+            action: 'Take each photo from a different side of the item.',
+          });
         const actor = actorOf(ctx);
         const correlationId = newCorrelationId();
-        const primaryPhotoId = (photos.FRONT ?? ids[0]) as string | undefined;
         for (const a of reserved)
           await transition(tx, {
             action: 'HAND_OVER',
             actor,
             allocationId: a.id,
             expectedVersion: a.version,
-            evidence: primaryPhotoId ? { photoId: primaryPhotoId } : {},
+            evidence: { photoId: photos.FRONT! },
             sourceLab: lab,
             correlationId,
             now,
           });
-        if (providedPositions.length) {
-          await borrowingRepository.insertHandoverPhotos(
-            tx,
-            providedPositions.map((position: PhotoPosition) => ({
-              studentRequestId: req.id,
-              photoId: photos[position] as string,
-              position,
-              attachedById: ctx.userId,
-              createdAt: now,
-            })),
-          );
-        }
+
+        await borrowingRepository.insertHandoverPhotos(
+          tx,
+          PHOTO_POSITIONS.map((position: PhotoPosition) => ({
+            studentRequestId: req.id,
+            photoId: photos[position] as string,
+            position,
+            attachedById: ctx.userId,
+            createdAt: now,
+          })),
+        );
         await borrowingRepository.updateRequest(tx, req.id, req.version, { status: 'HANDED_OVER' });
         return { requestId: req.id, quantity: req.quantity, status: 'HANDED_OVER' as const };
       },
@@ -655,7 +645,7 @@ export const borrowingService = {
     );
   },
 
-  /* ---------- Lab Manager takes back (FR-15, T-12; one photo, optional note) ---------- */
+  /* ---------- Lab Manager takes back (FR-15, T-12; four photos, optional note) ---------- */
 
   acceptReturn(
     deps: ServiceDeps,
@@ -674,7 +664,7 @@ export const borrowingService = {
         guard: () => requirePermission(ctx, 'return.accept'),
       },
       async (tx, now) => {
-        const { version, photoId, note } = parseInput(AcceptReturnInput, input ?? {});
+        const { version, photos, note } = parseInput(AcceptReturnInput, input ?? {});
         const req = await lockRequestOrNotFound(tx, requestId);
         requireLabScope(ctx, req.labId, 'this request');
         checkVersion(req, version);
@@ -690,7 +680,21 @@ export const borrowingService = {
               action: 'Refresh the page to see its current status.',
             },
           );
-        await assertPhoto(tx, photoId, 'RETURN', ctx.userId);
+        const ids = PHOTO_POSITIONS.map((p) => photos[p]);
+        for (const id of ids) await assertPhoto(tx, id, 'RETURN', ctx.userId);
+        const rows = await borrowingRepository.photosByIds(tx, ids);
+        if (new Set(rows.map((r) => r.sha256)).size !== PHOTO_POSITIONS.length)
+          throw new ServiceError('VALIDATION_FAILED', 'Take a different photo of each side.');
+        await tx.insert(returnPhotos).values(
+          PHOTO_POSITIONS.map((position) => ({
+            studentRequestId: req.id,
+            position,
+            photoId: photos[position],
+            attachedById: ctx.userId,
+            createdAt: now,
+          })),
+        );
+        const photoId = photos.FRONT;
         const actor = actorOf(ctx);
         const correlationId = newCorrelationId();
         for (const a of returned)
@@ -837,7 +841,8 @@ export const borrowingService = {
     const [row] = await borrowingRepository.listRequests(deps.db, { id: requestId });
     if (!row || !inLabScope(actorOf(ctx), row.request.labId)) return null;
     const [summary] = await summarize(deps.db, [row]);
-    const [photos, history, allocs, times] = await Promise.all([
+    const [returns, photos, history, allocs, times] = await Promise.all([
+      deps.db.select().from(returnPhotos).where(eq(returnPhotos.studentRequestId, requestId)),
       borrowingRepository.handoverPhotosFor(deps.db, [requestId]),
       historyViews(deps.db, requestId),
       borrowingRepository.allocationsForRequests(deps.db, [requestId]),
@@ -855,6 +860,9 @@ export const borrowingService = {
       : null;
     return {
       ...summary!,
+      returnPhotos: Object.fromEntries(
+        returns.map((p) => [p.position, { photoId: p.photoId, url: photoUrl(p.photoId) }]),
+      ),
       handoverPhotos,
       legacyHandoverPhoto: legacyId ? { photoId: legacyId, url: photoUrl(legacyId) } : null,
       history,

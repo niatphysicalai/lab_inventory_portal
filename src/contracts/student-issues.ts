@@ -19,6 +19,7 @@ export const STUDENT_ISSUE_STATUS_LABELS: Record<StudentIssueStatus, string> = {
 };
 
 export interface StudentIssueView {
+  events: { status: string; at: string; note: string | null }[];
   id: string;
   category: StudentIssueCategory;
   subject: string;
@@ -26,6 +27,7 @@ export interface StudentIssueView {
   status: StudentIssueStatus;
   createdAt: string;
   student: {
+    role: string;
     id: string;
     name: string;
     studentId: string | null;

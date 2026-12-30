@@ -34,6 +34,7 @@ import {
 import { ServiceError, notFound } from '@/server/services/shared/errors';
 import { iso, isoRequired, parseInput, toList } from '@/server/services/shared/mappers';
 import { lockLabs, newCorrelationId, transition } from '@/server/services/shared/transition';
+import { requireUserPhone } from '@/server/auth/recovery';
 import {
   alertCentralManagers,
   lockWaitingRequest,
@@ -129,6 +130,7 @@ export const transfersService = {
       },
       async (tx, now) => {
         const req = parseInput(CreateTransferRequestRequest, input);
+        await requireUserPhone(tx, ctx.userId);
         const actor = actorOf(ctx);
         const labId = actor.labIds === 'ALL' ? undefined : actor.labIds[0];
         if (!labId) throw new ServiceError('FORBIDDEN', 'You are not assigned to a lab.');

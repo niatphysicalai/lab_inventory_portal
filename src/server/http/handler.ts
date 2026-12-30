@@ -273,12 +273,6 @@ export function api(
           },
           token ? { 'Set-Cookie': clearSessionCookie(config) } : undefined,
         );
-      if (session?.user.mustChangePassword && !options.allowWhileMustChangePassword)
-        throw fail(
-          'FORBIDDEN',
-          'You need to set a new password first.',
-          'Change your password, then try again.',
-        );
       const ctx = session
         ? await buildAuthContext(deps.db, session.user, session.idHash, requestId)
         : anonymous(requestId);

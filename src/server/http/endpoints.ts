@@ -15,6 +15,13 @@ import {
   type ApiRequest,
 } from '@/server/http/handler';
 import { changePassword, signIn, skipPasswordChange } from '@/server/auth/sign-in';
+import { createOtpDeliveryProvider } from '@/server/auth/otp-delivery';
+import {
+  lookupRecoveryChannels,
+  requestPasswordResetOtp,
+  updateRecoveryContact,
+  verifyPasswordResetOtp,
+} from '@/server/auth/recovery';
 import { destroySession, sessionUser } from '@/server/auth/session';
 import { csvStockParser } from '@/server/import/stock-csv';
 import {
@@ -93,9 +100,53 @@ export const auth = {
     return jsonResponse(204, null, r.requestId);
   }),
 
-  skipPasswordChange: api({ allowWhileMustChangePassword: true }, async (r) => {
-    await skipPasswordChange(r.runtime.deps.db, r.ctx.userId);
+  skipPasswordChange: api({ body: 'json', allowWhileMustChangePassword: true }, async (r) => {
+    await skipPasswordChange(r.runtime.deps.db, r.ctx.userId, r.sessionToken, r.body);
     return jsonResponse(204, null, r.requestId);
+  }),
+
+  recoveryLookup: api({ auth: 'public', body: 'json' }, async (r) => {
+    const { config, deps } = r.runtime;
+    const result = await lookupRecoveryChannels(deps.db, r.body, {
+      ip: clientIp(r.request, config.trustedProxyHops),
+      now: r.now,
+    });
+    return data(result);
+  }),
+
+  recoveryRequestOtp: api({ auth: 'public', body: 'json' }, async (r) => {
+    const { config, deps } = r.runtime;
+    const delivery = r.runtime.otpDelivery ?? createOtpDeliveryProvider({ nodeEnv: 'test' });
+    const result = await requestPasswordResetOtp(
+      deps.db,
+      r.body,
+      { ip: clientIp(r.request, config.trustedProxyHops), now: r.now },
+      delivery,
+    );
+    return data(result);
+  }),
+
+  recoveryVerifyOtp: api({ auth: 'public', body: 'json' }, async (r) => {
+    const { config, deps } = r.runtime;
+    const previous = readCookie(r.request, SESSION_COOKIE_NAME);
+    const result = await verifyPasswordResetOtp(deps.db, r.body, {
+      ip: clientIp(r.request, config.trustedProxyHops),
+      userAgent: r.request.headers.get('user-agent'),
+      now: r.now,
+      policy: config.session,
+    });
+    if (previous) await destroySession(deps.db, previous);
+    return jsonResponse(
+      200,
+      data({ user: result.user, mustChangePassword: result.mustChangePassword }),
+      r.requestId,
+      { 'Set-Cookie': sessionCookie(result.token, config) },
+    );
+  }),
+
+  updateRecoveryContact: api({ body: 'json', allowWhileMustChangePassword: true }, async (r) => {
+    const user = await updateRecoveryContact(r.runtime.deps.db, r.ctx.userId, r.body);
+    return data({ user });
   }),
 };
 

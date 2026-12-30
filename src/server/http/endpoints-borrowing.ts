@@ -8,7 +8,7 @@
  *   GET  /student-requests?view=handover|awaiting|returns   Lab Manager lists for their own lab
  *   GET  /student-requests/:id                              one request with its photos and history
  *   POST /student-requests/:id/handover                     four photos → Handed over (T-09)
- *   POST /returns/:id/accept                                one photo (+ optional note) → In lab (T-12)
+ *   POST /returns/:id/accept                                four photos (+ optional note) → In lab (T-12)
  *   POST /returns/:id/problem                               missing or damaged return → Problems (status unchanged, Q-03)
  * `:id` is the student request id (one item line).
  */

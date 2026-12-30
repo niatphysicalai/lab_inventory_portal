@@ -13,13 +13,18 @@
  *   a client-supplied X-Forwarded-For is never trusted.
  */
 import { createHash } from 'node:crypto';
-import { ChangePasswordRequest, SignInRequest } from '@/contracts/api/auth';
+import {
+  ChangePasswordRequest,
+  SignInRequest,
+  SkipPasswordChangeRequest,
+} from '@/contracts/api/auth';
 import type { SessionUser } from '@/contracts/auth/context';
-import { usersRepository, type DbExecutor } from '@/server/repositories';
+import { sessionsRepository, usersRepository, type DbExecutor } from '@/server/repositories';
 import { authRecordsRepository } from '@/server/repositories/access/auth-records';
 import { ServiceError } from '@/server/services/shared/errors';
 import { parseInput } from '@/server/services/shared/mappers';
 import { hashPassword, newPasswordProblem, verifyPassword } from '@/server/auth/password';
+import { OTP_POLICY, resolveContactPatch } from '@/server/auth/recovery';
 import { createSession, hashToken, sessionUser, type SessionPolicy } from '@/server/auth/session';
 
 export const THROTTLE = {
@@ -126,7 +131,10 @@ export async function signIn(
 
 /**
  * Changes the signed-in person's password. Clears "must change password" and ends their OTHER sessions.
- * Wrong current passwords are limited (5 per 15 minutes) so a stolen session can't be used to guess it.
+ * - Normal password changes require `currentPassword` (throttled: 5 failures per 15 minutes).
+ * - Immediately after OTP recovery sign-in (`sessions.otpVerifiedAt` within 15 min AND `mustChangePassword`),
+ *   `currentPassword` is not required; saving consumes the one-time `otpVerifiedAt` privilege.
+ * - Optionally saves recovery `email` / `phone` in the same atomic transaction.
  */
 export async function changePassword(
   db: DbExecutor,
@@ -138,37 +146,62 @@ export async function changePassword(
   const req = parseInput(ChangePasswordRequest, input);
   const key = `change-password:${userId}`;
   const since = new Date(now.getTime() - THROTTLE.windowMinutes * 60 * 1000);
+  const currentSessionHash = hashToken(currentSessionToken);
+  const otpWindowMs = OTP_POLICY.otpSessionChangeWindowMinutes * 60 * 1000;
+
   const outcome = await db.transaction(async (tx) => {
     await authRecordsRepository.lockKey(tx, key);
-    if (
-      (await authRecordsRepository.countFailures(tx, { emailKey: key }, since)) >=
-      THROTTLE.changePasswordFailures
-    )
-      return 'limited' as const;
-    const user = await usersRepository.findById(tx, userId);
-    if (!user || user.status !== 'ACTIVE') return 'forbidden' as const;
-    const ok = await verifyPassword(user.passwordHash, req.currentPassword);
-    await authRecordsRepository.recordAttempt(tx, {
-      emailKey: key,
-      ipHash: 'n/a',
-      succeeded: ok,
-      attemptedAt: now,
+    const sessionPair = await authRecordsRepository.findSessionWithUser(tx, currentSessionHash);
+    const user = sessionPair?.user ?? (await usersRepository.findById(tx, userId));
+    if (!user || user.id !== userId || user.status !== 'ACTIVE') return 'forbidden' as const;
+
+    const isOtpRecovery =
+      user.mustChangePassword &&
+      !!sessionPair?.session.otpVerifiedAt &&
+      now.getTime() - sessionPair.session.otpVerifiedAt.getTime() <= otpWindowMs;
+
+    if (!isOtpRecovery) {
+      if (
+        (await authRecordsRepository.countFailures(tx, { emailKey: key }, since)) >=
+        THROTTLE.changePasswordFailures
+      )
+        return 'limited' as const;
+      if (!req.currentPassword) return 'wrong' as const;
+      const ok = await verifyPassword(user.passwordHash, req.currentPassword);
+      await authRecordsRepository.recordAttempt(tx, {
+        emailKey: key,
+        ipHash: 'n/a',
+        succeeded: ok,
+        attemptedAt: now,
+      });
+      if (!ok) return 'wrong' as const;
+    }
+
+    const contactPatch = await resolveContactPatch(tx, user, {
+      email: req.email,
+      phone: req.phone,
     });
-    if (!ok) return 'wrong' as const;
+    const effectiveEmail = contactPatch.email !== undefined ? contactPatch.email : user.email;
     const problem = newPasswordProblem(req.newPassword, {
       niatId: user.niatId,
-      email: user.email,
-      currentPassword: req.currentPassword,
+      email: effectiveEmail,
+      currentPassword: isOtpRecovery ? undefined : req.currentPassword,
     });
     if (problem) return { problem };
+
+    let current = user;
+    if (Object.keys(contactPatch).length > 0) {
+      current = await usersRepository.updateProfile(tx, current.id, current.version, contactPatch);
+    }
     await usersRepository.setPasswordHash(
       tx,
-      user.id,
-      user.version,
+      current.id,
+      current.version,
       await hashPassword(req.newPassword),
       false,
     );
-    await authRecordsRepository.deleteSessionsOfUser(tx, user.id, hashToken(currentSessionToken));
+    await sessionsRepository.clearOtpVerified(tx, currentSessionHash);
+    await authRecordsRepository.deleteSessionsOfUser(tx, current.id, currentSessionHash);
     return 'changed' as const;
   });
   if (outcome === 'changed') return;
@@ -188,15 +221,30 @@ export async function changePassword(
 }
 
 /**
- * Dismisses the first-login password change prompt so a user can keep their initial password if they wish.
+ * Dismisses the first-login or post-OTP password change prompt so a user can continue directly.
+ * Optionally saves any recovery email/phone entered before skipping, and clears one-time OTP privilege.
  */
-export async function skipPasswordChange(db: DbExecutor, userId: string): Promise<void> {
+export async function skipPasswordChange(
+  db: DbExecutor,
+  userId: string,
+  currentSessionToken?: string | null,
+  input?: unknown,
+): Promise<void> {
+  const req =
+    input !== undefined && input !== null ? parseInput(SkipPasswordChangeRequest, input) : {};
   await db.transaction(async (tx) => {
-    const user = await usersRepository.findById(tx, userId);
+    let user = await usersRepository.findById(tx, userId);
     if (!user || user.status !== 'ACTIVE')
       throw new ServiceError('FORBIDDEN', 'This account is not active.');
+    const contactPatch = await resolveContactPatch(tx, user, req);
+    if (Object.keys(contactPatch).length > 0) {
+      user = await usersRepository.updateProfile(tx, user.id, user.version, contactPatch);
+    }
     if (user.mustChangePassword) {
       await usersRepository.clearMustChangePassword(tx, user.id, user.version);
+    }
+    if (currentSessionToken) {
+      await sessionsRepository.clearOtpVerified(tx, hashToken(currentSessionToken));
     }
   });
 }

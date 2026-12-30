@@ -32,6 +32,15 @@ const EnvSchema = z
      * 0 (default) = trust no client IP header; per-IP sign-in limits are then not applied (security audit S3).
      */
     TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+    /** Optional OTP email / SMS delivery providers (falls back to dev console outside production). */
+    RESEND_API_KEY: z.string().optional(),
+    OTP_EMAIL_FROM: z.string().optional(),
+    OTP_EMAIL_WEBHOOK_URL: z.string().optional(),
+    TWILIO_ACCOUNT_SID: z.string().optional(),
+    TWILIO_AUTH_TOKEN: z.string().optional(),
+    TWILIO_FROM_NUMBER: z.string().optional(),
+    OTP_SMS_WEBHOOK_URL: z.string().optional(),
+    OTP_WEBHOOK_SECRET: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && env.PHOTO_STORAGE_DRIVER === 'local') {

@@ -108,6 +108,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'photo.read',
   ],
   LAB_ASSOCIATE: [
+    'studentIssue.createOwn',
     'stock.read',
     'item.history.read',
     'shipment.read',
@@ -131,6 +132,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'photo.read',
   ],
   INSTRUCTOR: [
+    'studentIssue.createOwn',
     'stock.read',
     'item.history.read',
     'studentRequest.decide',

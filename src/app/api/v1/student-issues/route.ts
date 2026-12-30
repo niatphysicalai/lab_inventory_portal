@@ -5,11 +5,12 @@ export const runtime = 'nodejs';
 
 export const GET = api(
   {
-    query: ['status', 'category', 'labId'],
-    permission: ['studentIssue.createOwn', 'studentIssue.review'],
+    query: ['status', 'category', 'labId', 'page'],
+    permission: 'studentIssue.review',
   },
   async (r: ApiRequest) =>
     studentIssuesService.list(r.runtime.deps, r.ctx, {
+      page: Number(r.query.page),
       status: typeof r.query.status === 'string' ? r.query.status : undefined,
       category: typeof r.query.category === 'string' ? r.query.category : undefined,
       labId: typeof r.query.labId === 'string' ? r.query.labId : undefined,

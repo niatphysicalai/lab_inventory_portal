@@ -234,6 +234,7 @@ export const borrowingRepository = {
         labName: labs.name,
         itemName: items.name,
         serialOrTag: items.serialOrTag,
+        imageUrl: items.imageUrl,
         unitCostPaise: items.unitCostPaise,
         isConsumable: items.isConsumable,
         studentName: student.name,

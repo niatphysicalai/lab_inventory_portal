@@ -12,6 +12,8 @@ export interface UsersRepository {
   findByNiatId(db: DbExecutor, niatId: string): Promise<UserRow | undefined>;
   /** Case-insensitive lookup by email (optional contact field). */
   findByEmail(db: DbExecutor, email: string): Promise<UserRow | undefined>;
+  /** Lookup by normalized phone number (optional recovery contact). */
+  findByPhone(db: DbExecutor, phone: string): Promise<UserRow | undefined>;
   insertStaff(
     tx: DbExecutor,
     staff: {
@@ -39,13 +41,19 @@ export interface UsersRepository {
     tx: DbExecutor,
     id: string,
     expectedVersion: number,
-    patch: Partial<Pick<UserRow, 'name' | 'niatId' | 'email'>>,
+    patch: Partial<Pick<UserRow, 'name' | 'niatId' | 'email' | 'phone'>>,
   ): Promise<UserRow>;
   setPasswordHash(
     tx: DbExecutor,
     id: string,
     expectedVersion: number,
     passwordHash: string,
+    mustChange: boolean,
+  ): Promise<UserRow>;
+  setMustChangePassword(
+    tx: DbExecutor,
+    id: string,
+    expectedVersion: number,
     mustChange: boolean,
   ): Promise<UserRow>;
   clearMustChangePassword(tx: DbExecutor, id: string, expectedVersion: number): Promise<UserRow>;
@@ -104,6 +112,10 @@ export const usersRepository: UsersRepository = {
       .where(sql`lower(${users.email}) = lower(${email})`);
     return row;
   },
+  async findByPhone(db, phone) {
+    const [row] = await db.select().from(users).where(eq(users.phone, phone));
+    return row;
+  },
   async insertStaff(tx, s) {
     const email = s.email?.trim() ? s.email.trim().toLowerCase() : null;
     const [row] = await tx
@@ -145,9 +157,14 @@ export const usersRepository: UsersRepository = {
       ...(patch.email !== undefined
         ? { email: patch.email?.trim() ? patch.email.trim().toLowerCase() : null }
         : {}),
+      ...(patch.phone !== undefined
+        ? { phone: patch.phone?.trim() ? patch.phone.trim() : null }
+        : {}),
     }),
   setPasswordHash: (tx, id, v, passwordHash, mustChangePassword) =>
     versioned(tx, id, v, { passwordHash, mustChangePassword }),
+  setMustChangePassword: (tx, id, v, mustChangePassword) =>
+    versioned(tx, id, v, { mustChangePassword }),
   clearMustChangePassword: (tx, id, v) => versioned(tx, id, v, { mustChangePassword: false }),
   async deactivate(tx, id, expectedVersion) {
     const row = await versioned(tx, id, expectedVersion, {
@@ -276,9 +293,13 @@ export interface SessionsRepository {
   insert(
     tx: DbExecutor,
     s: Pick<SessionRow, 'id' | 'userId' | 'expiresAt'> &
-      Partial<Pick<SessionRow, 'createdAt' | 'lastSeenAt'>> & { userAgentHash?: string | null },
+      Partial<Pick<SessionRow, 'createdAt' | 'lastSeenAt'>> & {
+        userAgentHash?: string | null;
+        otpVerifiedAt?: Date | null;
+      },
   ): Promise<SessionRow>;
   findValid(db: DbExecutor, idHash: string, now: Date): Promise<SessionRow | undefined>;
+  clearOtpVerified(tx: DbExecutor, idHash: string): Promise<void>;
   delete(tx: DbExecutor, idHash: string): Promise<void>;
 }
 
@@ -293,6 +314,9 @@ export const sessionsRepository: SessionsRepository = {
       .from(sessions)
       .where(and(eq(sessions.id, idHash), gt(sessions.expiresAt, now)));
     return row;
+  },
+  async clearOtpVerified(tx, idHash) {
+    await tx.update(sessions).set({ otpVerifiedAt: null }).where(eq(sessions.id, idHash));
   },
   async delete(tx, idHash) {
     await tx.delete(sessions).where(eq(sessions.id, idHash));

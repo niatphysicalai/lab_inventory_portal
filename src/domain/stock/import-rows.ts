@@ -5,7 +5,10 @@
  */
 import type { RowError } from '@/domain/errors';
 
+import catalogue from '@/contracts/component-images.json';
+const images = new Map(catalogue.map((i) => [i.name.trim().toLowerCase(), i.imageUrl]));
 export interface StockRowInput {
+  isConsumable?: boolean;
   name: string;
   quantity: number;
   unitCostPaise: number;
@@ -14,6 +17,8 @@ export interface StockRowInput {
 }
 
 export interface ValidStockRow {
+  imageUrl?: string;
+  isConsumable?: boolean;
   name: string;
   quantity: number;
   unitCostPaise: number;
@@ -101,7 +106,18 @@ export function validateStockRows(
       }
     }
 
+    const imageKey = Object.keys(extra).find((k) => k.toLowerCase() === 'image');
+    const imageUrl = imageKey ? images.get(extra[imageKey]!.toLowerCase()) : undefined;
+    if (imageKey && !imageUrl)
+      errors.push({
+        row,
+        column: 'Image',
+        message: 'Choose a component name from the image library or leave Image blank.',
+      });
+    if (imageKey) delete extra[imageKey];
     out.push({
+      ...(imageUrl ? { imageUrl } : {}),
+      ...(r.isConsumable === true ? { isConsumable: true } : {}),
       name,
       quantity: quantityOk ? (quantity as number) : 0,
       unitCostPaise: typeof cost === 'number' ? cost : 0,

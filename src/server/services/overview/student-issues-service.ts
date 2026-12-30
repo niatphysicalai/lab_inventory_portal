@@ -1,55 +1,66 @@
-/**
- * Student issue escalations sent directly to the Central Manager (Lab Manager, Instructor, Lab Facilities).
- *
- * Security & privacy:
- * - Only Students (`studentIssue.createOwn`) can submit issues; studentId and labId always come from the session.
- * - Students can view only their own issues.
- * - Only the Central Manager (`studentIssue.review`) can view all issues and verify/resolve them.
- * - Lab Managers and Instructors have NO access (403), since students may report issues about them.
- */
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { AuthContext } from '@/contracts/auth/context';
 import {
   STUDENT_ISSUE_CATEGORIES,
+  STUDENT_ISSUE_CATEGORY_LABELS,
   STUDENT_ISSUE_STATUSES,
   type StudentIssueCategory,
   type StudentIssueStatus,
   type StudentIssueView,
 } from '@/contracts/student-issues';
-import { labs, studentIssues, users } from '@/server/db/schema';
+import { issueEvents, labs, studentIssues, users } from '@/server/db/schema';
 import type { DbExecutor } from '@/server/repositories';
 import { runCommand } from '@/server/services/shared/command';
-import { actorOf, requirePermission, type ServiceDeps } from '@/server/services/shared/context';
-import { forbidden, notFound } from '@/server/services/shared/errors';
+import { requirePermission, type ServiceDeps } from '@/server/services/shared/context';
+import { ServiceError, forbidden, notFound } from '@/server/services/shared/errors';
 import { iso, isoRequired, parseInput } from '@/server/services/shared/mappers';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const CreateStudentIssueInput = z.object({
   category: z.enum(STUDENT_ISSUE_CATEGORIES),
-  subject: z.string().trim().min(3, 'Write a short subject (at least 3 characters).').max(150),
+  subject: z.string().trim().max(150).optional(),
   description: z.string().trim().min(10, 'Describe the issue in at least 10 characters.').max(2000),
 });
 
 export const VerifyStudentIssueInput = z.object({
   status: z.enum(['VERIFIED', 'RESOLVED']),
-  note: z.string().trim().min(1, 'Write a short verification note for the student.').max(1000),
+  note: z
+    .string()
+    .trim()
+    .min(1, 'Write a short verification note for the private record.')
+    .max(1000),
 });
 
-export async function countOpenStudentIssues(db: DbExecutor): Promise<number> {
-  const [row] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(studentIssues)
-    .where(eq(studentIssues.status, 'OPEN'));
-  return row?.n ?? 0;
+async function bindSession(tx: DbExecutor, ctx: AuthContext) {
+  await tx.execute(sql`select set_config('portal.issue_session',${ctx.sessionId},true)`);
+}
+
+function review<T>(db: DbExecutor, ctx: AuthContext, read: (tx: DbExecutor) => Promise<T>) {
+  requirePermission(ctx, 'studentIssue.review');
+  if (ctx.role !== 'CENTRAL_MANAGER') throw forbidden();
+  return db.transaction(async (tx) => {
+    await bindSession(tx, ctx);
+    return read(tx);
+  });
+}
+export function countOpenStudentIssues(db: DbExecutor, ctx: AuthContext) {
+  return review(db, ctx, async (db) => {
+    const [row] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(studentIssues)
+      .where(eq(studentIssues.status, 'OPEN'));
+    return row?.n ?? 0;
+  });
 }
 
 async function queryIssueRows(
   db: DbExecutor,
   where: ReturnType<typeof and> | ReturnType<typeof eq> | undefined,
-  limit = 200,
+  offset: number,
+  limit: number,
 ): Promise<StudentIssueView[]> {
   const student = alias(users, 'issue_student');
   const verifier = alias(users, 'issue_verifier');
@@ -60,6 +71,7 @@ async function queryIssueRows(
     .select({
       issue: studentIssues,
       studentName: student.name,
+      reporterRole: student.role,
       studentNumber: student.studentId,
       studentNiatId: student.niatId,
       labName: labs.name,
@@ -74,10 +86,26 @@ async function queryIssueRows(
     .leftJoin(inst, eq(inst.id, labs.instructorId))
     .leftJoin(verifier, eq(verifier.id, studentIssues.verifiedById))
     .where(where)
-    .orderBy(desc(studentIssues.createdAt))
+    .orderBy(desc(studentIssues.createdAt), desc(studentIssues.id))
+    .offset(offset)
     .limit(limit);
 
+  const events = raw.length
+    ? await db
+        .select()
+        .from(issueEvents)
+        .where(
+          inArray(
+            issueEvents.issueId,
+            raw.map((r) => r.issue.id),
+          ),
+        )
+        .orderBy(desc(issueEvents.createdAt))
+    : [];
   return raw.map((r) => ({
+    events: events
+      .filter((e) => e.issueId === r.issue.id)
+      .map((e) => ({ status: e.status, note: e.note, at: isoRequired(e.createdAt) })),
     id: r.issue.id,
     category: r.issue.category as StudentIssueCategory,
     subject: r.issue.subject,
@@ -86,6 +114,7 @@ async function queryIssueRows(
     createdAt: isoRequired(r.issue.createdAt),
     student: {
       id: r.issue.studentId,
+      role: r.reporterRole,
       name: r.studentName,
       studentId: r.studentNumber ?? null,
       niatId: r.studentNiatId ?? null,
@@ -108,21 +137,23 @@ async function queryIssueRows(
   }));
 }
 
-export async function listOwnStudentIssues(
+export function listAllStudentIssues(
   db: DbExecutor,
-  studentId: string,
-): Promise<StudentIssueView[]> {
-  return queryIssueRows(db, eq(studentIssues.studentId, studentId), 100);
+  ctx: AuthContext,
+  filter: Parameters<typeof queryAll>[1],
+) {
+  return review(db, ctx, (tx) => queryAll(tx, filter));
 }
-
-export async function listAllStudentIssues(
+async function queryAll(
   db: DbExecutor,
   filter: {
     status?: StudentIssueStatus;
     category?: StudentIssueCategory;
     labId?: string;
+    page?: number;
   },
 ): Promise<{
+  page: import('@/contracts').Page;
   rows: StudentIssueView[];
   counts: { open: number; verified: number; resolved: number };
 }> {
@@ -147,14 +178,27 @@ export async function listAllStudentIssues(
       : undefined,
   ].filter((c) => c !== undefined);
 
-  const rows = await queryIssueRows(db, fullConds.length ? and(...fullConds) : undefined, 200);
+  const counts = {
+    open: countsRow?.open ?? 0,
+    verified: countsRow?.verified ?? 0,
+    resolved: countsRow?.resolved ?? 0,
+  };
+  const total = filter.status
+    ? counts[filter.status.toLowerCase() as keyof typeof counts]
+    : counts.open + counts.verified + counts.resolved;
+  const pageSize = 50,
+    totalPages = Math.ceil(total / pageSize);
+  const page = Math.min(Math.max(1, totalPages), Math.max(1, Math.trunc(filter.page || 1)));
+  const rows = await queryIssueRows(
+    db,
+    fullConds.length ? and(...fullConds) : undefined,
+    (page - 1) * pageSize,
+    pageSize,
+  );
   return {
     rows,
-    counts: {
-      open: countsRow?.open ?? 0,
-      verified: countsRow?.verified ?? 0,
-      resolved: countsRow?.resolved ?? 0,
-    },
+    counts,
+    page: { page, pageSize, total, totalPages },
   };
 }
 
@@ -162,13 +206,8 @@ export const studentIssuesService = {
   async list(
     deps: ServiceDeps,
     ctx: AuthContext,
-    query: { status?: string; category?: string; labId?: string },
+    query: { status?: string; category?: string; labId?: string; page?: number },
   ) {
-    if (ctx.role === 'STUDENT') {
-      requirePermission(ctx, 'studentIssue.createOwn');
-      const rows = await listOwnStudentIssues(deps.db, ctx.userId);
-      return { data: rows };
-    }
     if (ctx.role === 'CENTRAL_MANAGER') {
       requirePermission(ctx, 'studentIssue.review');
       const status = (STUDENT_ISSUE_STATUSES as readonly string[]).includes(query.status ?? '')
@@ -179,14 +218,15 @@ export const studentIssuesService = {
       )
         ? (query.category as StudentIssueCategory)
         : undefined;
-      const res = await listAllStudentIssues(deps.db, {
+      const res = await listAllStudentIssues(deps.db, ctx, {
         status,
         category,
         labId: query.labId,
+        page: query.page,
       });
-      return { data: res.rows, counts: res.counts };
+      return { data: res.rows, counts: res.counts, page: res.page };
     }
-    throw forbidden('Only students and the Central Manager can access student issue reports.');
+    throw forbidden('Only the Central Manager can access student issue reports.');
   },
 
   create(deps: ServiceDeps, ctx: AuthContext, input: unknown, idempotencyKey: string) {
@@ -194,37 +234,38 @@ export const studentIssuesService = {
       deps,
       ctx,
       {
-        name: 'studentIssue.create',
+        name: 'studentIssue.submit',
         idempotencyKey,
         input,
         guard: () => {
           requirePermission(ctx, 'studentIssue.createOwn');
-          if (ctx.role !== 'STUDENT') throw forbidden('Only students can submit issue reports.');
+          if (ctx.role === 'CENTRAL_MANAGER') throw forbidden();
         },
       },
       async (tx, now) => {
         const body = parseInput(CreateStudentIssueInput, input);
-        const labId = actorOf(ctx).labIds[0] ?? null;
-        const [created] = await tx
-          .insert(studentIssues)
-          .values({
-            studentId: ctx.userId,
-            labId,
-            category: body.category,
-            subject: body.subject,
-            description: body.description,
-            status: 'OPEN',
-            createdAt: now,
-          })
-          .returning();
-
-        return {
-          id: created!.id,
-          category: created!.category as StudentIssueCategory,
-          subject: created!.subject,
-          status: created!.status as StudentIssueStatus,
-          createdAt: isoRequired(created!.createdAt),
-        };
+        await bindSession(tx, ctx);
+        const scope = ctx.labScope;
+        const labId =
+          scope.kind === 'STUDENT_LAB'
+            ? scope.labId
+            : scope.kind === 'LABS' && scope.labIds.length === 1
+              ? scope.labIds[0]
+              : null;
+        const resolvedSubject =
+          body.subject && body.subject.length >= 3
+            ? body.subject
+            : `${STUDENT_ISSUE_CATEGORY_LABELS[body.category]} report`;
+        await tx.insert(studentIssues).values({
+          studentId: ctx.userId,
+          labId,
+          category: body.category,
+          subject: resolvedSubject,
+          description: body.description,
+          status: 'OPEN',
+          createdAt: now,
+        });
+        return { submitted: true };
       },
     );
   },
@@ -253,11 +294,18 @@ export const studentIssuesService = {
       async (tx, now) => {
         if (!UUID_RE.test(issueId)) throw notFound('this student issue');
         const body = parseInput(VerifyStudentIssueInput, input);
+        await bindSession(tx, ctx);
         const [existing] = await tx
           .select()
           .from(studentIssues)
-          .where(eq(studentIssues.id, issueId));
+          .where(eq(studentIssues.id, issueId))
+          .for('update');
         if (!existing) throw notFound('this student issue');
+        if (existing.status === 'RESOLVED' || existing.status === body.status)
+          throw new ServiceError(
+            'ITEM_CHANGED',
+            'This report was already reviewed. Refresh to see its status.',
+          );
 
         const [updated] = await tx
           .update(studentIssues)
@@ -274,7 +322,6 @@ export const studentIssuesService = {
           id: updated!.id,
           status: updated!.status as StudentIssueStatus,
           verifiedAt: iso(updated!.verifiedAt),
-          verificationNote: updated!.verificationNote,
         };
       },
     );

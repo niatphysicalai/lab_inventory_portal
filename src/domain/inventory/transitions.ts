@@ -206,7 +206,7 @@ export const TRANSITIONS: Readonly<Record<TransitionAction, TransitionRule>> = {
     event: 'HANDED_OVER',
     responsibility: 'KEEP',
     actorMustHold: true,
-    photo: 'OPTIONAL',
+    photo: 'REQUIRED',
     note: 'NONE',
     prd: 'FR-14, W3.3',
   },

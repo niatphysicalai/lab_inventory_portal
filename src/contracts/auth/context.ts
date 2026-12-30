@@ -31,4 +31,5 @@ export interface SessionUser {
   role: Role;
   niatId: string | null;
   email: string | null;
+  phone: string | null;
 }

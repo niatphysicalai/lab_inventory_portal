@@ -15,6 +15,7 @@
  * version-checked so a second prepare or ship of the same thing fails (first action wins).
  */
 import { z } from 'zod';
+import { requireUserPhone } from '@/server/auth/recovery';
 import type { AuthContext } from '@/contracts/auth/context';
 import type { ApiList } from '@/contracts/api/common';
 import { ExpectedVersion, ListQuery, Uuid } from '@/contracts/api/common';
@@ -177,6 +178,7 @@ export const centralRequestsService = {
       },
       async (tx, now) => {
         const req = parseInput(CreateCentralRequestInput, input);
+        await requireUserPhone(tx, ctx.userId);
         const lab = (await lockLabs(tx, [req.labId], 'share')).get(req.labId);
         if (!lab) throw notFound('this campus');
         if (lab.lifecycle !== 'ACTIVE')
