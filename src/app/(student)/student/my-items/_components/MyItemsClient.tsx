@@ -3,24 +3,13 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import {
-  ArrowRight,
-  Calendar,
-  CheckCircle2,
-  ClipboardCheck,
-  Clock,
-  CornerDownLeft,
-  History,
-  MapPin,
-  Package,
-  RotateCcw,
-} from 'lucide-react';
+import { ArrowRight, Calendar, CheckCircle2, Clock, CornerDownLeft, MapPin } from 'lucide-react';
 import { PHOTO_POSITIONS } from '@/contracts/domain/enums';
 import { formatDate, formatDateTime, units } from '@/client/format';
 import { useCommand } from '@/client/use-command';
 import { PhotoThumb } from '@/components/domain/PhotoThumb';
-import { StatusBadge } from '@/components/domain/StatusBadge';
-import { Badge, type Tone } from '@/components/ui/Badge';
+import { StatusBadge, studentProgressIcon } from '@/components/domain/StatusBadge';
+import { Badge } from '@/components/ui/Badge';
 import { Banner } from '@/components/ui/Banner';
 import { Button, LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -39,21 +28,12 @@ import { HandoverPhotoGallery } from '@/app/(student)/student/my-items/_componen
 
 type TabKey = 'awaiting' | 'held' | 'returns' | 'history' | 'all';
 
-const TONE_MARKER: Record<Tone, string> = {
-  neutral: '●',
-  success: '●',
-  info: '●',
-  warning: '→',
-  reserved: '◆',
-  danger: '▲',
-};
-
 function ItemSummaryBox({ record }: { record: StudentBorrowingRecord }) {
   return (
-    <div className="mb-3 rounded-md border border-line bg-brand-surface px-3.5 py-2.5 text-sm">
+    <div className="mb-4 rounded-2xl bg-[#f4f5f1] px-4 py-3.5 text-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="font-semibold text-brand-navy">{record.item.name}</p>
-        <span className="tabular font-medium text-ink">{units(record.quantity)}</span>
+        <p className="text-base font-semibold text-ink">{record.item.name}</p>
+        <span className="tabular font-semibold text-ink">{units(record.quantity)}</span>
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-2">
         {record.item.serialOrTag ? (
@@ -133,7 +113,7 @@ export function StudentItemActionButtons({ record }: { record: StudentBorrowingR
             error={acceptCmd.error}
           >
             <ItemSummaryBox record={record} />
-            <p className="text-sm text-ink">
+            <p className="text-sm leading-relaxed text-ink">
               By accepting, you confirm that you have received the listed equipment. You will be
               responsible for it until the Lab Manager accepts its return.
             </p>
@@ -169,7 +149,7 @@ export function StudentItemActionButtons({ record }: { record: StudentBorrowingR
             error={returnCmd.error}
           >
             <ItemSummaryBox record={record} />
-            <p className="text-sm text-ink">
+            <p className="text-sm leading-relaxed text-ink">
               Return this equipment physically to your Lab Manager. You remain responsible until the
               Lab Manager inspects and accepts it.
             </p>
@@ -188,28 +168,37 @@ function AwaitingAcceptanceCard({
   onAcceptClick: (record: StudentBorrowingRecord) => void;
 }) {
   return (
-    <Card className="p-4 sm:p-5">
+    <Card className="p-5 sm:p-6">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[15px] font-semibold text-brand-navy">{record.item.name}</h3>
-            <StatusBadge status="HANDED_OVER" />
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
-            <span className="tabular font-medium text-ink">{units(record.quantity)}</span>
-            {record.item.serialOrTag ? (
-              <span className="font-mono text-ink-2">Tag: {record.item.serialOrTag}</span>
-            ) : null}
-            <span className="inline-flex items-center gap-1">
-              <MapPin aria-hidden="true" size={13} strokeWidth={1.75} className="text-ink-3" />
-              {record.lab.name}
-            </span>
-            {record.handedOverAt ? (
-              <span className="tabular inline-flex items-center gap-1">
-                <Calendar aria-hidden="true" size={13} strokeWidth={1.75} className="text-ink-3" />
-                Handed over {formatDateTime(record.handedOverAt)} IST
+        <div className="min-w-[min(100%,320px)] flex-1">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-lg font-semibold tracking-[-0.02em] break-words text-ink">
+                {record.item.name}
+              </h3>
+              <StatusBadge status="HANDED_OVER" />
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink-2">
+              <span className="tabular font-semibold text-ink">{units(record.quantity)}</span>
+              {record.item.serialOrTag ? (
+                <span className="font-mono text-xs text-ink-2">Tag: {record.item.serialOrTag}</span>
+              ) : null}
+              <span className="inline-flex items-center gap-1">
+                <MapPin aria-hidden="true" size={13} strokeWidth={1.75} className="text-ink-3" />
+                {record.lab.name}
               </span>
-            ) : null}
+              {record.handedOverAt ? (
+                <span className="tabular inline-flex items-center gap-1">
+                  <Calendar
+                    aria-hidden="true"
+                    size={13}
+                    strokeWidth={1.75}
+                    className="text-ink-3"
+                  />
+                  Handed over {formatDateTime(record.handedOverAt)} IST
+                </span>
+              ) : null}
+            </div>
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -232,7 +221,7 @@ function AwaitingAcceptanceCard({
         </div>
       </div>
 
-      <div className="mt-4 border-t border-line pt-3.5">
+      <div className="mt-5 border-t border-line pt-5">
         <HandoverPhotoGallery
           handoverPhotos={record.handoverPhotos}
           legacyHandoverPhoto={record.legacyHandoverPhoto}
@@ -253,39 +242,48 @@ function CurrentlyHeldCard({
 }) {
   const overdue = record.isOverdue;
   return (
-    <Card className="p-4 sm:p-5">
+    <Card className="p-5 sm:p-6">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[15px] font-semibold text-brand-navy">{record.item.name}</h3>
-            <StatusBadge status="WITH_STUDENT" />
-            {overdue ? <Badge tone="danger">Overdue</Badge> : null}
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
-            <span className="tabular font-medium text-ink">{units(record.quantity)}</span>
-            {record.dueAt ? (
-              <span className={overdue ? 'font-medium text-danger-fg' : 'text-ink-2'}>
-                Due {formatDate(record.dueAt)}
+        <div className="min-w-[min(100%,320px)] flex-1">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-lg font-semibold tracking-[-0.02em] break-words text-ink">
+                {record.item.name}
+              </h3>
+              <StatusBadge status="WITH_STUDENT" />
+              {overdue ? <Badge tone="danger">Overdue</Badge> : null}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink-2">
+              <span className="tabular font-semibold text-ink">{units(record.quantity)}</span>
+              {record.dueAt ? (
+                <span className={overdue ? 'font-medium text-danger-fg' : 'text-ink-2'}>
+                  Due {formatDate(record.dueAt)}
+                </span>
+              ) : null}
+              {record.item.serialOrTag ? (
+                <span className="font-mono text-xs text-ink-2">Tag: {record.item.serialOrTag}</span>
+              ) : null}
+              <span className="inline-flex items-center gap-1">
+                <MapPin aria-hidden="true" size={13} strokeWidth={1.75} className="text-ink-3" />
+                {record.lab.name}
               </span>
-            ) : null}
-            {record.item.serialOrTag ? (
-              <span className="font-mono text-ink-2">Tag: {record.item.serialOrTag}</span>
-            ) : null}
-            <span className="inline-flex items-center gap-1">
-              <MapPin aria-hidden="true" size={13} strokeWidth={1.75} className="text-ink-3" />
-              {record.lab.name}
-            </span>
-            {record.acceptedAt ? (
-              <span className="tabular inline-flex items-center gap-1">
-                <Calendar aria-hidden="true" size={13} strokeWidth={1.75} className="text-ink-3" />
-                Accepted {formatDateTime(record.acceptedAt)} IST
-              </span>
-            ) : null}
+              {record.acceptedAt ? (
+                <span className="tabular inline-flex items-center gap-1">
+                  <Calendar
+                    aria-hidden="true"
+                    size={13}
+                    strokeWidth={1.75}
+                    className="text-ink-3"
+                  />
+                  Accepted {formatDateTime(record.acceptedAt)} IST
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-2.5 text-sm leading-relaxed text-ink-3">
+              You are responsible for this equipment until the Lab Manager inspects and accepts its
+              return.
+            </p>
           </div>
-          <p className="mt-2 text-xs text-ink-3">
-            You are responsible for this equipment until the Lab Manager inspects and accepts its
-            return.
-          </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <LinkButton
@@ -312,28 +310,32 @@ function CurrentlyHeldCard({
 
 function ReturnInProgressCard({ record }: { record: StudentBorrowingRecord }) {
   return (
-    <Card className="p-4 sm:p-5">
+    <Card className="p-5 sm:p-6">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[15px] font-semibold text-brand-navy">{record.item.name}</h3>
-            <StatusBadge status="RETURNED" />
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
-            <span className="tabular font-medium text-ink">{units(record.quantity)}</span>
-            {record.item.serialOrTag ? (
-              <span className="font-mono text-ink-2">Tag: {record.item.serialOrTag}</span>
-            ) : null}
-            <span className="inline-flex items-center gap-1">
-              <MapPin aria-hidden="true" size={13} strokeWidth={1.75} className="text-ink-3" />
-              {record.lab.name}
-            </span>
-            {record.returnStartedAt ? (
-              <span className="tabular inline-flex items-center gap-1">
-                <Clock aria-hidden="true" size={13} strokeWidth={1.75} className="text-ink-3" />
-                Return started {formatDateTime(record.returnStartedAt)} IST
+        <div className="min-w-[min(100%,320px)] flex-1">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-lg font-semibold tracking-[-0.02em] break-words text-ink">
+                {record.item.name}
+              </h3>
+              <StatusBadge status="RETURNED" />
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink-2">
+              <span className="tabular font-semibold text-ink">{units(record.quantity)}</span>
+              {record.item.serialOrTag ? (
+                <span className="font-mono text-xs text-ink-2">Tag: {record.item.serialOrTag}</span>
+              ) : null}
+              <span className="inline-flex items-center gap-1">
+                <MapPin aria-hidden="true" size={13} strokeWidth={1.75} className="text-ink-3" />
+                {record.lab.name}
               </span>
-            ) : null}
+              {record.returnStartedAt ? (
+                <span className="tabular inline-flex items-center gap-1">
+                  <Clock aria-hidden="true" size={13} strokeWidth={1.75} className="text-ink-3" />
+                  Return started {formatDateTime(record.returnStartedAt)} IST
+                </span>
+              ) : null}
+            </div>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -348,11 +350,7 @@ function ReturnInProgressCard({ record }: { record: StudentBorrowingRecord }) {
         </div>
       </div>
 
-      <Banner
-        tone="warning"
-        title="Waiting for Lab Manager physical verification"
-        className="mt-3.5"
-      >
+      <Banner tone="warning" title="Waiting for Lab Manager physical verification" className="mt-5">
         Hand the equipment physically to your Lab Manager at {record.lab.name}. You remain
         responsible for it until the Lab Manager inspects and accepts the return.
       </Banner>
@@ -364,7 +362,7 @@ function ReturnInProgressCard({ record }: { record: StudentBorrowingRecord }) {
       ) : null}
 
       {record.returnPhoto ? (
-        <div className="mt-3.5 border-t border-line pt-3">
+        <div className="mt-5">
           <HandoverPhotoGallery
             handoverPhotos={{}}
             returnPhoto={record.returnPhoto}
@@ -391,27 +389,31 @@ function HistoryRecordCard({ record }: { record: StudentBorrowingRecord }) {
   const returnedWhen = returnedDate ? ` on ${formatDateTime(returnedDate)} IST` : '';
 
   return (
-    <Card className="p-4">
+    <Card className="p-5 sm:p-6">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[15px] font-semibold text-ink">{record.item.name}</h3>
-            <Badge tone={progress.tone} marker={TONE_MARKER[progress.tone]}>
-              {progress.label}
-            </Badge>
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
-            <span className="tabular font-medium text-ink">{units(record.quantity)}</span>
-            {record.item.serialOrTag ? (
-              <span className="font-mono text-ink-2">Tag: {record.item.serialOrTag}</span>
-            ) : null}
-            <span>{record.lab.name}</span>
+        <div className="min-w-[min(100%,320px)] flex-1">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-lg font-semibold tracking-[-0.02em] break-words text-ink">
+                {record.item.name}
+              </h3>
+              <Badge tone={progress.tone} icon={studentProgressIcon(record)}>
+                {progress.label}
+              </Badge>
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2">
+              <span className="tabular font-semibold text-ink">{units(record.quantity)}</span>
+              {record.item.serialOrTag ? (
+                <span className="font-mono text-xs text-ink-2">Tag: {record.item.serialOrTag}</span>
+              ) : null}
+              <span>{record.lab.name}</span>
+            </div>
           </div>
         </div>
         <div className="shrink-0">
           <Link
             href={`/student/my-items/${record.id}`}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink transition-colors duration-150 hover:border-brand-navy/40 hover:bg-subtle"
+            className="inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 text-[13px] font-semibold whitespace-nowrap text-ink transition-colors duration-150 hover:border-ink/40 hover:bg-brand-surface"
           >
             View timeline
             <ArrowRight aria-hidden="true" size={13} strokeWidth={1.75} />
@@ -419,33 +421,35 @@ function HistoryRecordCard({ record }: { record: StudentBorrowingRecord }) {
         </div>
       </div>
 
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-xs sm:grid-cols-4">
-        <div className="min-w-0">
-          <dt className="text-ink-3">Requested</dt>
-          <dd className="tabular mt-0.5 font-medium text-ink">{formatDate(record.requestedAt)}</dd>
+      <dl className="mt-5 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+        <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3">
+          <dt className="font-medium text-ink-2">Requested</dt>
+          <dd className="tabular mt-1 text-sm font-semibold text-ink">
+            {formatDate(record.requestedAt)}
+          </dd>
         </div>
-        <div className="min-w-0">
-          <dt className="text-ink-3">Handed over</dt>
-          <dd className="tabular mt-0.5 font-medium text-ink">
+        <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3">
+          <dt className="font-medium text-ink-2">Handed over</dt>
+          <dd className="tabular mt-1 text-sm font-semibold text-ink">
             {record.handedOverAt ? formatDate(record.handedOverAt) : '—'}
           </dd>
         </div>
-        <div className="min-w-0">
-          <dt className="text-ink-3">Accepted</dt>
-          <dd className="tabular mt-0.5 font-medium text-ink">
+        <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3">
+          <dt className="font-medium text-ink-2">Accepted</dt>
+          <dd className="tabular mt-1 text-sm font-semibold text-ink">
             {record.acceptedAt ? formatDate(record.acceptedAt) : '—'}
           </dd>
         </div>
-        <div className="min-w-0">
-          <dt className="text-ink-3">Returned</dt>
-          <dd className="tabular mt-0.5 font-medium text-ink">
+        <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3">
+          <dt className="font-medium text-ink-2">Returned</dt>
+          <dd className="tabular mt-1 text-sm font-semibold text-ink">
             {returnedDate ? formatDate(returnedDate) : '—'}
           </dd>
         </div>
       </dl>
 
       {record.status === 'REJECTED' && record.decisionNote ? (
-        <div className="mt-3 rounded-md border border-danger-line bg-danger-bg/60 px-3 py-2 text-xs text-ink">
+        <div className="mt-3 rounded-2xl bg-danger-bg px-4 py-3 text-sm break-words text-ink">
           <span className="font-semibold text-danger-fg">Instructor note: </span>
           {record.decisionNote}
         </div>
@@ -458,8 +462,8 @@ function HistoryRecordCard({ record }: { record: StudentBorrowingRecord }) {
       ) : null}
 
       {hasAnyPhotos ? (
-        <div className="mt-3 border-t border-line pt-3">
-          <p className="mb-2 text-xs font-medium text-ink-3">Recorded photos</p>
+        <div className="mt-5 border-t border-line pt-4">
+          <p className="mb-3 text-sm font-semibold text-ink">Recorded photos</p>
           <div className="flex flex-wrap items-center gap-3">
             {fourPhotos.map(({ position, photo }) => (
               <div key={position} className="flex flex-col items-center gap-1">
@@ -469,7 +473,7 @@ function HistoryRecordCard({ record }: { record: StudentBorrowingRecord }) {
                   description={`${PHOTO_POSITION_LABEL[position]} photograph recorded at handover${handedWhen}.`}
                   small
                 />
-                <span className="text-[11px] text-ink-3">{PHOTO_POSITION_LABEL[position]}</span>
+                <span className="text-xs text-ink-2">{PHOTO_POSITION_LABEL[position]}</span>
               </div>
             ))}
             {fourPhotos.length === 0 && record.legacyHandoverPhoto ? (
@@ -480,7 +484,7 @@ function HistoryRecordCard({ record }: { record: StudentBorrowingRecord }) {
                   description={`Handover photograph recorded by the Lab Manager${handedWhen}.`}
                   small
                 />
-                <span className="text-[11px] text-ink-3">Handover</span>
+                <span className="text-xs text-ink-2">Handover</span>
               </div>
             ) : null}
             {record.returnPhoto ? (
@@ -491,7 +495,7 @@ function HistoryRecordCard({ record }: { record: StudentBorrowingRecord }) {
                   description={`Return photograph recorded by the Lab Manager${returnedWhen}.`}
                   small
                 />
-                <span className="text-[11px] text-ink-3">
+                <span className="text-xs text-ink-2">
                   {record.problemRecorded ? 'Return discrepancy' : 'Return'}
                 </span>
               </div>
@@ -615,232 +619,240 @@ export function MyItemsClient({ data }: { data: StudentMyItemsPageData }) {
 
   return (
     <div className="min-w-0">
-      <div
-        role="tablist"
-        aria-label="My items sections"
-        className="mb-5 flex flex-wrap gap-x-5 gap-y-1 border-b border-line"
-      >
-        {tabs.map((tab) => {
-          const selected = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              id={`tab-${tab.key}`}
-              aria-selected={selected}
-              aria-controls={`panel-${tab.key}`}
-              onClick={() => setActiveTab(tab.key)}
-              className={cn(
-                '-mb-px inline-flex cursor-pointer items-center gap-2 border-b-2 py-2.5 text-sm font-medium transition-colors duration-150',
-                selected
-                  ? 'border-accent-bright font-semibold text-brand-navy'
-                  : 'border-transparent text-ink-2 hover:border-line-strong hover:text-brand-navy',
-              )}
-            >
-              <span>{tab.label}</span>
-              <span
-                className={cn(
-                  'tabular inline-flex h-5 min-w-5 items-center justify-center rounded-md border px-1.5 text-xs font-medium',
-                  tab.badgeTone === 'warning'
-                    ? 'border-warning-line bg-warning-bg text-warning-fg'
-                    : tab.badgeTone === 'info'
-                      ? 'border-info-line bg-info-bg text-info-fg'
-                      : tab.badgeTone === 'danger'
-                        ? 'border-danger-line bg-danger-bg text-danger-fg'
-                        : 'border-neutral-line bg-neutral-bg text-neutral-fg',
-                )}
-              >
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div
-        id={`panel-${activeTab}`}
-        role="tabpanel"
-        aria-labelledby={`tab-${activeTab}`}
-        className="min-w-0 space-y-6"
-      >
-        {activeTab === 'all' && totalCount === 0 ? (
-          <EmptyState
-            icon={Package}
-            title="You have no borrowed equipment yet"
-            action={
-              <LinkButton href="/student/stock" variant="primary">
-                Browse available stock
-              </LinkButton>
-            }
+      <div className="rounded-[24px] border border-line bg-surface p-5 shadow-card sm:p-6">
+        <div className="flex justify-center border-b border-line pb-5">
+          <div
+            role="tablist"
+            aria-label="My items sections"
+            className="flex w-fit max-w-full flex-wrap justify-center gap-1 rounded-[24px] border border-line bg-neutral-bg p-1"
           >
-            Once your Instructor approves a borrowing request and your Lab Manager hands over the
-            equipment, it will appear here for acceptance and tracking.
-          </EmptyState>
-        ) : null}
-
-        {showAwaiting ? (
-          <section aria-labelledby="section-awaiting" className="min-w-0">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <div className="min-w-0">
-                <h2
-                  id="section-awaiting"
-                  className="text-base font-semibold tracking-[-0.01em] text-brand-navy"
+            {tabs.map((tab) => {
+              const selected = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  id={`tab-${tab.key}`}
+                  aria-selected={selected}
+                  aria-controls={`panel-${tab.key}`}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={cn(
+                    'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full pr-2 pl-4 text-sm font-medium whitespace-nowrap transition-colors duration-150',
+                    selected
+                      ? 'bg-[#3c3c39] font-semibold text-white'
+                      : 'text-ink-2 hover:bg-black/[0.05] hover:text-ink',
+                  )}
                 >
-                  Awaiting acceptance
-                </h2>
-                <p className="mt-0.5 text-sm text-ink-2">
-                  Review the four handover photographs before confirming that you have received the
-                  equipment.
-                </p>
-              </div>
-              <span className="tabular text-xs font-medium text-ink-3">
-                {data.awaitingAcceptance.length}{' '}
-                {data.awaitingAcceptance.length === 1 ? 'item' : 'items'}
-              </span>
-            </div>
-            {data.awaitingAcceptance.length > 0 ? (
-              <div className="space-y-3.5">
-                {data.awaitingAcceptance.map((record) => (
-                  <AwaitingAcceptanceCard
-                    key={record.id}
-                    record={record}
-                    onAcceptClick={openAcceptDialog}
-                  />
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={ClipboardCheck}
-                title="No items awaiting your acceptance"
-                action={
-                  data.currentlyHeld.length > 0 ? (
-                    <Button variant="secondary" onClick={() => setActiveTab('held')}>
-                      View currently held ({data.currentlyHeld.length})
-                    </Button>
-                  ) : undefined
-                }
-              >
-                When your Lab Manager hands over approved equipment, the handover photos will appear
-                here for you to review and accept.
-              </EmptyState>
-            )}
-          </section>
-        ) : null}
+                  <span>{tab.label}</span>
+                  <span
+                    className={cn(
+                      'tabular inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-xs font-semibold',
+                      tab.badgeTone === 'warning'
+                        ? 'bg-apricot text-ink'
+                        : tab.badgeTone === 'info'
+                          ? 'bg-sky-soft text-ink'
+                          : tab.badgeTone === 'danger'
+                            ? 'bg-coral text-ink'
+                            : 'bg-surface text-ink',
+                    )}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-        {showHeld ? (
-          <section aria-labelledby="section-held" className="min-w-0">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <div className="min-w-0">
-                <h2
-                  id="section-held"
-                  className="text-base font-semibold tracking-[-0.01em] text-brand-navy"
-                >
-                  Currently held
-                </h2>
-                <p className="mt-0.5 text-sm text-ink-2">
-                  Equipment currently in your care. Start a return when you are ready to bring it
-                  back to your Lab Manager.
-                </p>
-              </div>
-              <span className="tabular text-xs font-medium text-ink-3">
-                {data.currentlyHeld.length} {data.currentlyHeld.length === 1 ? 'item' : 'items'}
-              </span>
-            </div>
-            {data.currentlyHeld.length > 0 ? (
-              <div className="space-y-3">
-                {data.currentlyHeld.map((record) => (
-                  <CurrentlyHeldCard
-                    key={record.id}
-                    record={record}
-                    onReturnClick={openReturnDialog}
-                  />
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                icon={Package}
-                title="No equipment currently held"
-                action={
-                  <LinkButton href="/student/stock" variant="secondary">
-                    Browse available stock
-                  </LinkButton>
-                }
-              >
-                Equipment you accept from your Lab Manager will be listed here until you return it.
-              </EmptyState>
-            )}
-          </section>
-        ) : null}
+        <div
+          id={`panel-${activeTab}`}
+          role="tabpanel"
+          aria-labelledby={`tab-${activeTab}`}
+          className="min-w-0 space-y-9 pt-6"
+        >
+          {activeTab === 'all' && totalCount === 0 ? (
+            <EmptyState
+              title="You have no borrowed equipment yet"
+              className="border-0 bg-transparent py-10"
+              action={
+                <LinkButton href="/student/stock" variant="primary">
+                  Browse available stock
+                </LinkButton>
+              }
+            >
+              Once your Instructor approves a borrowing request and your Lab Manager hands over the
+              equipment, it will appear here for acceptance and tracking.
+            </EmptyState>
+          ) : null}
 
-        {showReturns ? (
-          <section aria-labelledby="section-returns" className="min-w-0">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <div className="min-w-0">
-                <h2
-                  id="section-returns"
-                  className="text-base font-semibold tracking-[-0.01em] text-brand-navy"
+          {showAwaiting ? (
+            <section aria-labelledby="section-awaiting" className="min-w-0">
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                <div className="min-w-0">
+                  <h2
+                    id="section-awaiting"
+                    className="text-xl font-semibold tracking-[-0.025em] text-ink"
+                  >
+                    Awaiting acceptance
+                  </h2>
+                  <p className="mt-0.5 text-sm text-ink-2">
+                    Review the four handover photographs before confirming that you have received
+                    the equipment.
+                  </p>
+                </div>
+                <span className="tabular rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-2">
+                  {data.awaitingAcceptance.length}{' '}
+                  {data.awaitingAcceptance.length === 1 ? 'item' : 'items'}
+                </span>
+              </div>
+              {data.awaitingAcceptance.length > 0 ? (
+                <div className="space-y-4">
+                  {data.awaitingAcceptance.map((record) => (
+                    <AwaitingAcceptanceCard
+                      key={record.id}
+                      record={record}
+                      onAcceptClick={openAcceptDialog}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  title="No items awaiting your acceptance"
+                  className="border-0 bg-transparent py-8"
+                  action={
+                    data.currentlyHeld.length > 0 ? (
+                      <Button variant="secondary" onClick={() => setActiveTab('held')}>
+                        View currently held ({data.currentlyHeld.length})
+                      </Button>
+                    ) : undefined
+                  }
                 >
-                  Returns in progress
-                </h2>
-                <p className="mt-0.5 text-sm text-ink-2">
-                  Equipment waiting for physical inspection and acceptance by your Lab Manager.
-                </p>
-              </div>
-              <span className="tabular text-xs font-medium text-ink-3">
-                {data.returnsInProgress.length}{' '}
-                {data.returnsInProgress.length === 1 ? 'item' : 'items'}
-              </span>
-            </div>
-            {data.returnsInProgress.length > 0 ? (
-              <div className="space-y-3">
-                {data.returnsInProgress.map((record) => (
-                  <ReturnInProgressCard key={record.id} record={record} />
-                ))}
-              </div>
-            ) : (
-              <EmptyState icon={RotateCcw} title="No returns in progress">
-                When you start a return for an item you hold, it will appear here until your Lab
-                Manager completes physical inspection.
-              </EmptyState>
-            )}
-          </section>
-        ) : null}
+                  When your Lab Manager hands over approved equipment, the handover photos will
+                  appear here for you to review and accept.
+                </EmptyState>
+              )}
+            </section>
+          ) : null}
 
-        {showHistory ? (
-          <section aria-labelledby="section-history" className="min-w-0">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <div className="min-w-0">
-                <h2
-                  id="section-history"
-                  className="text-base font-semibold tracking-[-0.01em] text-brand-navy"
+          {showHeld ? (
+            <section aria-labelledby="section-held" className="min-w-0">
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                <div className="min-w-0">
+                  <h2
+                    id="section-held"
+                    className="text-xl font-semibold tracking-[-0.025em] text-ink"
+                  >
+                    Currently held
+                  </h2>
+                  <p className="mt-0.5 text-sm text-ink-2">
+                    Equipment currently in your care. Start a return when you are ready to bring it
+                    back to your Lab Manager.
+                  </p>
+                </div>
+                <span className="tabular rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-2">
+                  {data.currentlyHeld.length} {data.currentlyHeld.length === 1 ? 'item' : 'items'}
+                </span>
+              </div>
+              {data.currentlyHeld.length > 0 ? (
+                <div className="space-y-4">
+                  {data.currentlyHeld.map((record) => (
+                    <CurrentlyHeldCard
+                      key={record.id}
+                      record={record}
+                      onReturnClick={openReturnDialog}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  title="No equipment currently held"
+                  className="border-0 bg-transparent py-8"
+                  action={
+                    <LinkButton href="/student/stock" variant="secondary">
+                      Browse available stock
+                    </LinkButton>
+                  }
                 >
-                  Borrowing history
-                </h2>
-                <p className="mt-0.5 text-sm text-ink-2">
-                  Completed returns and past request decisions. These historical records are
-                  read-only.
-                </p>
+                  Equipment you accept from your Lab Manager will be listed here until you return
+                  it.
+                </EmptyState>
+              )}
+            </section>
+          ) : null}
+
+          {showReturns ? (
+            <section aria-labelledby="section-returns" className="min-w-0">
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                <div className="min-w-0">
+                  <h2
+                    id="section-returns"
+                    className="text-xl font-semibold tracking-[-0.025em] text-ink"
+                  >
+                    Returns in progress
+                  </h2>
+                  <p className="mt-0.5 text-sm text-ink-2">
+                    Equipment waiting for physical inspection and acceptance by your Lab Manager.
+                  </p>
+                </div>
+                <span className="tabular rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-2">
+                  {data.returnsInProgress.length}{' '}
+                  {data.returnsInProgress.length === 1 ? 'item' : 'items'}
+                </span>
               </div>
-              <span className="tabular text-xs font-medium text-ink-3">
-                {data.borrowingHistory.length}{' '}
-                {data.borrowingHistory.length === 1 ? 'record' : 'records'}
-              </span>
-            </div>
-            {data.borrowingHistory.length > 0 ? (
-              <div className="space-y-3">
-                {data.borrowingHistory.map((record) => (
-                  <HistoryRecordCard key={record.id} record={record} />
-                ))}
+              {data.returnsInProgress.length > 0 ? (
+                <div className="space-y-4">
+                  {data.returnsInProgress.map((record) => (
+                    <ReturnInProgressCard key={record.id} record={record} />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState title="No returns in progress" className="border-0 bg-transparent py-8">
+                  When you start a return for an item you hold, it will appear here until your Lab
+                  Manager completes physical inspection.
+                </EmptyState>
+              )}
+            </section>
+          ) : null}
+
+          {showHistory ? (
+            <section aria-labelledby="section-history" className="min-w-0">
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                <div className="min-w-0">
+                  <h2
+                    id="section-history"
+                    className="text-xl font-semibold tracking-[-0.025em] text-ink"
+                  >
+                    Borrowing history
+                  </h2>
+                  <p className="mt-0.5 text-sm text-ink-2">
+                    Completed returns and past request decisions. These historical records are
+                    read-only.
+                  </p>
+                </div>
+                <span className="tabular rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-2">
+                  {data.borrowingHistory.length}{' '}
+                  {data.borrowingHistory.length === 1 ? 'record' : 'records'}
+                </span>
               </div>
-            ) : (
-              <EmptyState icon={History} title="No borrowing history yet">
-                Completed returns, cancelled requests, and past decisions will remain here as a
-                read-only record.
-              </EmptyState>
-            )}
-          </section>
-        ) : null}
+              {data.borrowingHistory.length > 0 ? (
+                <div className="space-y-4">
+                  {data.borrowingHistory.map((record) => (
+                    <HistoryRecordCard key={record.id} record={record} />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  title="No borrowing history yet"
+                  className="border-0 bg-transparent py-8"
+                >
+                  Completed returns, cancelled requests, and past decisions will remain here as a
+                  read-only record.
+                </EmptyState>
+              )}
+            </section>
+          ) : null}
+        </div>
       </div>
 
       {/* Confirm Accept Equipment Dialog */}
@@ -860,7 +872,7 @@ export function MyItemsClient({ data }: { data: StudentMyItemsPageData }) {
         error={acceptCmd.error}
       >
         {acceptTarget ? <ItemSummaryBox record={acceptTarget} /> : null}
-        <p className="text-sm text-ink">
+        <p className="text-sm leading-relaxed text-ink">
           By accepting, you confirm that you have received the listed equipment. You will be
           responsible for it until the Lab Manager accepts its return.
         </p>
@@ -883,7 +895,7 @@ export function MyItemsClient({ data }: { data: StudentMyItemsPageData }) {
         error={returnCmd.error}
       >
         {returnTarget ? <ItemSummaryBox record={returnTarget} /> : null}
-        <p className="text-sm text-ink">
+        <p className="text-sm leading-relaxed text-ink">
           Return this equipment physically to your Lab Manager. You remain responsible until the Lab
           Manager inspects and accepts it.
         </p>

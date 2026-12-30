@@ -1,4 +1,4 @@
-import { Boxes } from 'lucide-react';
+import { Boxes, Info } from 'lucide-react';
 import type { Metadata } from 'next';
 import { listInstructorStock } from '@/data-access/instructor/queries';
 import { formatCount } from '@/client/format';
@@ -51,12 +51,17 @@ export default async function InstructorStockPage({
         <InstructorStockFilters assignedLabs={stock.assignedLabs} />
       </Toolbar>
 
-      <p className="mb-3.5 text-sm text-ink-2">
-        <strong className="font-medium text-ink">Available</strong> counts only units{' '}
-        <strong className="font-medium text-ink">In lab</strong>. Units reserved for a student or a
-        transfer, handed over, with a student, returned, in transit or flagged are not available to
-        borrow.
-      </p>
+      <div className="mb-5 flex min-w-0 items-center gap-3 px-1 text-sm text-ink-2">
+        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sky-soft text-ink">
+          <Info aria-hidden="true" size={18} strokeWidth={1.75} />
+        </span>
+        <p className="max-w-4xl min-w-0">
+          <strong className="font-semibold text-brand-navy">Available</strong> counts only units{' '}
+          <strong className="font-semibold text-brand-navy">In lab</strong>. Units reserved for a
+          student or a transfer, handed over, with a student, returned, in transit or flagged are
+          not available to borrow.
+        </p>
+      </div>
 
       {stock.data.length > 0 ? (
         <InstructorStockTable

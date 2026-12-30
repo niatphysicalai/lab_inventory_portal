@@ -59,7 +59,7 @@ export default async function InstructorRequestsPage({
                     label="waiting for approval"
                   />
                 ) : (
-                  <span className="tabular text-xs text-ink-3">0</span>
+                  <span className="tabular text-xs opacity-75">0</span>
                 )}
               </>
             ),
@@ -70,7 +70,7 @@ export default async function InstructorRequestsPage({
             label: (
               <>
                 <span>Approved</span>
-                <span className="tabular text-xs text-ink-3">
+                <span className="tabular text-xs opacity-75">
                   {formatCount(data.countsByStatus.APPROVED)}
                 </span>
               </>
@@ -82,7 +82,7 @@ export default async function InstructorRequestsPage({
             label: (
               <>
                 <span>Rejected</span>
-                <span className="tabular text-xs text-ink-3">
+                <span className="tabular text-xs opacity-75">
                   {formatCount(data.countsByStatus.REJECTED)}
                 </span>
               </>
@@ -94,7 +94,7 @@ export default async function InstructorRequestsPage({
             label: (
               <>
                 <span>All requests</span>
-                <span className="tabular text-xs text-ink-3">{formatCount(totalCount)}</span>
+                <span className="tabular text-xs opacity-75">{formatCount(totalCount)}</span>
               </>
             ),
           },

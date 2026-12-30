@@ -59,7 +59,7 @@ export default async function InstructorItemDetailPage({
         description={
           item.serialOrTag ? (
             <span className="inline-flex flex-wrap items-center gap-2">
-              <span className="inline-block rounded-sm border border-line bg-subtle px-1.5 py-0.5 font-mono text-xs text-ink">
+              <span className="inline-block rounded-full bg-neutral-bg px-3 py-1 font-mono text-xs text-ink">
                 {item.serialOrTag}
               </span>
               <span>Serialized unit</span>
@@ -70,31 +70,23 @@ export default async function InstructorItemDetailPage({
         }
       />
 
-      {item.imageUrl ? (
-        <div className="mb-5 max-w-xs">
-          <ItemThumbnail src={item.imageUrl} alt={item.name} size="lg" />
-        </div>
-      ) : null}
-
       <div
         aria-label="Availability summary"
-        className="mb-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2"
+        className="mb-6 grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-2"
       >
-        <Card className="p-4">
-          <div className="flex items-center gap-2 text-xs font-medium text-ink-3">
-            <PackageCheck
-              aria-hidden="true"
-              size={15}
-              strokeWidth={1.75}
-              className="shrink-0 text-success-fg"
-            />
+        <Card className="p-5">
+          <div className="flex items-center gap-3 text-sm font-medium text-ink-2">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sage text-ink">
+              <PackageCheck aria-hidden="true" size={18} strokeWidth={1.75} />
+            </span>
+
             <span>Available (In lab)</span>
           </div>
           <p
             className={
               detail.availableQuantityInScope > 0
-                ? 'tabular mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-brand-navy'
-                : 'tabular mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-ink-3'
+                ? 'tabular mt-4 text-2xl font-semibold tracking-[-0.03em] text-brand-navy'
+                : 'tabular mt-4 text-2xl font-semibold tracking-[-0.03em] text-ink-3'
             }
           >
             {units(detail.availableQuantityInScope)}
@@ -104,17 +96,15 @@ export default async function InstructorItemDetailPage({
           </p>
         </Card>
 
-        <Card className="p-4">
-          <div className="flex items-center gap-2 text-xs font-medium text-ink-3">
-            <Layers
-              aria-hidden="true"
-              size={15}
-              strokeWidth={1.75}
-              className="shrink-0 text-accent"
-            />
+        <Card className="p-5">
+          <div className="flex items-center gap-3 text-sm font-medium text-ink-2">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sky text-ink">
+              <Layers aria-hidden="true" size={18} strokeWidth={1.75} />
+            </span>
+
             <span>Total in assigned campuses</span>
           </div>
-          <p className="tabular mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-brand-navy">
+          <p className="tabular mt-4 text-2xl font-semibold tracking-[-0.03em] text-brand-navy">
             {units(detail.totalQuantityInScope)}
           </p>
           <p className="tabular mt-1 text-xs text-ink-3">
@@ -125,61 +115,76 @@ export default async function InstructorItemDetailPage({
         </Card>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(260px,1fr)_2fr]">
-        <section aria-labelledby="item-details-heading" className="min-w-0">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[264px_minmax(0,1fr)] min-[87.5rem]:grid-cols-[310px_minmax(0,1fr)] min-[106.25rem]:grid-cols-[360px_minmax(0,1fr)]">
+        <section
+          aria-labelledby="item-details-heading"
+          className="min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card"
+        >
           <h2
             id="item-details-heading"
-            className="mb-2.5 text-base font-semibold tracking-[-0.01em] text-ink"
+            className="mb-4 text-lg font-semibold tracking-[-0.02em] text-ink"
           >
             Equipment details
           </h2>
-          <Card className="px-4">
-            <dl className="divide-y divide-line text-sm">
-              <div className="grid grid-cols-[120px_1fr] gap-3 py-2.5">
-                <dt className="text-ink-2">Tracking</dt>
-                <dd className="min-w-0 font-medium text-ink">
-                  {item.serialOrTag ? 'Serialized unit' : 'Quantity-tracked'}
-                </dd>
+          {item.imageUrl ? (
+            <div className="mb-4">
+              <ItemThumbnail src={item.imageUrl} alt={item.name} size="lg" />
+            </div>
+          ) : null}
+          <dl className="grid gap-2 text-sm lg:max-xl:grid-cols-2">
+            <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 rounded-2xl bg-[#f4f5f1] px-4 py-3">
+              <dt className="text-ink-2">Tracking</dt>
+              <dd className="min-w-0 font-medium text-ink">
+                {item.serialOrTag ? 'Serialized unit' : 'Quantity-tracked'}
+              </dd>
+            </div>
+            <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 rounded-2xl bg-[#f4f5f1] px-4 py-3">
+              <dt className="text-ink-2">Serial or tag</dt>
+              <dd className="min-w-0">
+                {item.serialOrTag ? (
+                  <span className="font-mono text-xs break-all text-ink">{item.serialOrTag}</span>
+                ) : (
+                  <span className="text-ink-3">None</span>
+                )}
+              </dd>
+            </div>
+            <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 rounded-2xl bg-[#f4f5f1] px-4 py-3">
+              <dt className="text-ink-2">Added on</dt>
+              <dd className="tabular min-w-0 font-medium text-ink">{formatDate(item.createdAt)}</dd>
+            </div>
+            {extras.map(([key, value]) => (
+              <div
+                key={key}
+                className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 rounded-2xl bg-[#f4f5f1] px-4 py-3"
+              >
+                <dt className="text-ink-2">{key}</dt>
+                <dd className="min-w-0 font-medium break-words text-ink">{value}</dd>
               </div>
-              <div className="grid grid-cols-[120px_1fr] gap-3 py-2.5">
-                <dt className="text-ink-2">Serial or tag</dt>
-                <dd className="min-w-0">
-                  {item.serialOrTag ? (
-                    <span className="font-mono text-xs text-ink">{item.serialOrTag}</span>
-                  ) : (
-                    <span className="text-ink-3">None</span>
-                  )}
-                </dd>
-              </div>
-              <div className="grid grid-cols-[120px_1fr] gap-3 py-2.5">
-                <dt className="text-ink-2">Added on</dt>
-                <dd className="tabular min-w-0 text-ink">{formatDate(item.createdAt)}</dd>
-              </div>
-              {extras.map(([key, value]) => (
-                <div key={key} className="grid grid-cols-[120px_1fr] gap-3 py-2.5">
-                  <dt className="text-ink-2">{key}</dt>
-                  <dd className="min-w-0 break-words text-ink">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </Card>
+            ))}
+          </dl>
         </section>
 
-        <section aria-labelledby="allocations-heading" className="min-w-0">
-          <div className="mb-2.5 flex min-w-0 flex-wrap items-baseline justify-between gap-2">
+        <section
+          aria-labelledby="allocations-heading"
+          className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface shadow-card"
+        >
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-5 py-4">
             <h2
               id="allocations-heading"
-              className="text-base font-semibold tracking-[-0.01em] text-ink"
+              className="text-lg font-semibold tracking-[-0.02em] text-ink"
             >
               Allocations in your assigned campuses
             </h2>
-            <span className="tabular text-xs font-medium text-ink-3">
+            <span className="tabular rounded-full bg-neutral-bg px-3 py-1 text-xs font-medium text-ink">
               {formatCount(allocations.length)}{' '}
               {allocations.length === 1 ? 'allocation' : 'allocations'}
             </span>
           </div>
           {allocations.length > 0 ? (
-            <Table caption="Allocations for this equipment in your assigned campuses">
+            <Table
+              caption="Allocations for this equipment in your assigned campuses"
+              className="rounded-none! border-0! shadow-none! max-lg:[&_td]:px-2.5! max-lg:[&_th]:px-2.5! max-2xl:[&_td]:px-3.5 max-2xl:[&_th]:px-3.5 [&_td:first-child]:pl-5! [&_td:last-child]:pr-5! [&_th]:border-t [&_th:first-child]:pl-5 [&_th:last-child]:pr-5"
+            >
               <thead>
                 <tr>
                   <Th>Campus</Th>
@@ -192,7 +197,7 @@ export default async function InstructorItemDetailPage({
               <tbody>
                 {allocations.map((alloc) => (
                   <Tr key={alloc.allocationId}>
-                    <Td className="min-w-[140px]">
+                    <Td className="lg:min-w-[140px]">
                       <span className="block font-medium text-ink">{alloc.lab.name}</span>
                       {alloc.movement ? (
                         <Sub>
@@ -201,16 +206,16 @@ export default async function InstructorItemDetailPage({
                         </Sub>
                       ) : null}
                     </Td>
-                    <Td align="right" className="font-medium">
+                    <Td align="right" className="text-base font-semibold">
                       {formatCount(alloc.quantity)}
                     </Td>
                     <Td className="whitespace-nowrap">
                       <StatusBadge status={alloc.status} />
                     </Td>
-                    <Td className="min-w-[160px]">
+                    <Td className="lg:min-w-[160px]">
                       <Responsible person={alloc.responsible} status={alloc.status} />
                     </Td>
-                    <Td className="min-w-[140px]">
+                    <Td className="lg:min-w-[140px]">
                       {alloc.student ? (
                         <Link
                           href={`/instructor/students/${alloc.student.id}`}
@@ -227,35 +232,39 @@ export default async function InstructorItemDetailPage({
               </tbody>
             </Table>
           ) : (
-            <Card className="p-6 text-center text-sm text-ink-2">
+            <p className="border-t border-line px-6 py-8 text-center text-sm text-ink-2">
               No active allocations in your assigned campuses.
-            </Card>
+            </p>
           )}
         </section>
       </div>
 
-      <section aria-labelledby="history-heading" className="mt-6 min-w-0" id="history">
-        <div className="mb-2.5 flex min-w-0 flex-wrap items-center justify-between gap-2">
-          <h2 id="history-heading" className="text-base font-semibold tracking-[-0.01em] text-ink">
+      <section
+        aria-labelledby="history-heading"
+        className="mt-6 min-w-0 scroll-mt-20 overflow-hidden rounded-lg border border-line bg-surface shadow-card"
+        id="history"
+      >
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
+          <h2 id="history-heading" className="text-lg font-semibold tracking-[-0.02em] text-ink">
             History in your assigned campuses
           </h2>
-          <p className="inline-flex items-center gap-1.5 text-xs text-ink-3">
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-neutral-bg px-3 py-1 text-xs text-ink-2">
             <Lock aria-hidden="true" size={12} strokeWidth={1.75} className="shrink-0" />
             <span>History can&apos;t be edited or deleted. Times in IST.</span>
           </p>
         </div>
         {history.length > 0 ? (
-          <Card className="overflow-hidden">
+          <div className="px-2 pb-2 [&_li:last-child>div]:border-b-0">
             <HistoryTimeline
               lines={history.map(withShipmentNote)}
               highlightId={highlightId}
               labNames={labNames}
             />
-          </Card>
+          </div>
         ) : (
-          <Card className="p-6 text-center text-sm text-ink-2">
+          <p className="px-6 py-8 text-center text-sm text-ink-2">
             No history recorded in your assigned campuses yet.
-          </Card>
+          </p>
         )}
       </section>
     </div>

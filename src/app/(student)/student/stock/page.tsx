@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/Badge';
 import { LinkButton } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { SearchField, Toolbar } from '@/components/ui/ListToolbar';
+import { categoriesFor } from '@/domain/stock/categories';
+import { FilterSelect, SearchField, Toolbar } from '@/components/ui/ListToolbar';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { listStudentAvailableStock } from '@/data-access/student/queries';
 import type { StudentCatalogItem } from '@/data-access/student/views';
@@ -32,10 +33,17 @@ function CatalogCard({ item }: { item: StudentCatalogItem }) {
     : `Request ${item.name}`;
 
   return (
-    <Card className="flex h-full flex-col justify-between gap-4 p-4 transition-colors duration-150 hover:border-line-strong">
-      <div className="min-w-0 space-y-2">
-        <ItemThumbnail src={item.imageUrl} alt={item.name} size="lg" />
-        <h2 className="text-[15px] leading-snug font-semibold break-words text-ink">{item.name}</h2>
+    <Card className="flex h-full flex-col justify-between gap-4 p-4 transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-rail">
+      <div className="min-w-0 space-y-2.5">
+        <ItemThumbnail
+          src={item.imageUrl}
+          alt={item.name}
+          size="lg"
+          className="mb-3.5 h-40! rounded-2xl! border-0! bg-[#f4f5f1]! p-4! [&>img]:mix-blend-multiply"
+        />
+        <h2 className="text-lg leading-snug font-semibold tracking-[-0.02em] break-words text-ink">
+          {item.name}
+        </h2>
 
         {item.serialized && item.serialOrTag ? (
           <div className="flex flex-wrap items-center gap-1.5">
@@ -57,10 +65,10 @@ function CatalogCard({ item }: { item: StudentCatalogItem }) {
         ) : null}
       </div>
 
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2.5 border-t border-line pt-3">
-        <Badge tone="success" marker="●" className="tabular">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2.5">
+        <span className="tabular text-xs font-medium text-success-fg">
           {formatCount(item.availableQuantity)} available in lab
-        </Badge>
+        </span>
         <LinkButton
           href={`/student/request?itemId=${encodeURIComponent(item.itemId)}`}
           variant="primary"
@@ -116,9 +124,17 @@ export default async function StudentStockPage({
     );
   }
 
-  const countText = data.query
-    ? `${formatCount(data.items.length)} of ${formatCount(data.totalAvailableItems)} equipment ${data.totalAvailableItems === 1 ? 'item' : 'items'} available`
-    : `${formatCount(data.items.length)} equipment ${data.items.length === 1 ? 'item' : 'items'} available`;
+  const category = first(sp.category);
+  const categories = new Map<string, string>();
+  for (const item of data.items)
+    for (const label of categoriesFor(item)) categories.set(label.toLowerCase(), label);
+  const visible = category
+    ? data.items.filter((item) => categoriesFor(item).some((c) => c.toLowerCase() === category))
+    : data.items;
+  const countText =
+    data.query || category
+      ? `${formatCount(visible.length)} of ${formatCount(data.totalAvailableItems)} equipment ${data.totalAvailableItems === 1 ? 'item' : 'items'} available`
+      : `${formatCount(visible.length)} equipment ${data.items.length === 1 ? 'item' : 'items'} available`;
 
   return (
     <div className="min-w-0">
@@ -128,6 +144,14 @@ export default async function StudentStockPage({
       />
 
       <Toolbar count={countText}>
+        <FilterSelect
+          label="Category"
+          param="category"
+          allLabel="All categories"
+          options={Array.from(categories, ([value, label]) => ({ value, label })).sort((a, b) =>
+            a.label.localeCompare(b.label),
+          )}
+        />
         <SearchField
           label="Search available equipment"
           placeholder="Search robotics kits, sensors, boards…"
@@ -135,14 +159,14 @@ export default async function StudentStockPage({
         />
       </Toolbar>
 
-      {data.items.length > 0 ? (
+      {visible.length > 0 ? (
         <>
-          <div className="mb-3.5 flex min-w-0 items-start gap-2 rounded-md border border-line bg-brand-surface px-3 py-2 text-xs leading-relaxed text-ink-2">
+          <div className="mb-5 flex min-w-0 items-start gap-2.5 px-1.5 text-sm leading-relaxed text-ink-2">
             <Info
               aria-hidden="true"
-              size={14}
+              size={16}
               strokeWidth={1.75}
-              className="mt-0.5 shrink-0 text-accent"
+              className="mt-[3px] shrink-0 text-accent"
             />
             <p className="min-w-0">
               Selecting <strong className="font-semibold text-brand-navy">Request</strong> pre-fills
@@ -153,22 +177,22 @@ export default async function StudentStockPage({
 
           <ul
             aria-label={`Available equipment in ${data.lab.name}`}
-            className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3"
+            className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:gap-5 2xl:grid-cols-4"
           >
-            {data.items.map((item) => (
+            {visible.map((item) => (
               <li key={item.itemId} className="min-w-0">
                 <CatalogCard item={item} />
               </li>
             ))}
           </ul>
         </>
-      ) : data.query ? (
+      ) : data.query || category ? (
         <EmptyState
           icon={SearchX}
-          title={`No available equipment matches '${data.query}'.`}
+          title="No equipment matches these filters"
           action={
             <LinkButton href="/student/stock" variant="secondary">
-              Clear search
+              Clear filters
             </LinkButton>
           }
         >

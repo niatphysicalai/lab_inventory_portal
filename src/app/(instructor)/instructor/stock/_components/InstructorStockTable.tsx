@@ -66,19 +66,16 @@ function Breakdown({ group, id }: { group: InstructorStockGroupView; id: string 
   const campusCount = group.labNames.length;
 
   return (
-    <div
-      id={id}
-      className="max-w-full min-w-0 border-l-2 border-accent-bright bg-brand-surface px-3 py-3 sm:px-4 sm:pl-9"
-    >
-      <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs text-ink-3">
-        <span className="tabular font-medium text-ink-2">
+    <div id={id} className="dot-board m-1 max-w-full min-w-0 rounded-[24px] p-3 xl:m-2 xl:p-4">
+      <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="tabular rounded-full border border-line bg-surface px-3 py-1 font-medium text-ink-2">
           Allocation breakdown · {formatCount(entryCount)} {entryCount === 1 ? 'entry' : 'entries'}{' '}
           across {formatCount(campusCount)} {campusCount === 1 ? 'campus' : 'campuses'}
         </span>
       </div>
       <Table
         caption={`Where ${group.name} is across your assigned campuses`}
-        className="shadow-none"
+        className="max-xl:[&_td]:px-2.5 max-xl:[&_th]:px-2.5"
       >
         <thead>
           <tr>
@@ -97,11 +94,11 @@ function Breakdown({ group, id }: { group: InstructorStockGroupView; id: string 
         <tbody>
           {group.allocations.map((alloc) => (
             <Tr key={alloc.allocationId}>
-              <Td className="h-10 min-w-[140px] py-2 font-medium text-ink">{alloc.lab.name}</Td>
+              <Td className="min-w-[130px] py-3 font-medium text-ink">{alloc.lab.name}</Td>
               {group.serialized ? (
-                <Td className="h-10 py-2 whitespace-nowrap">
+                <Td className="py-3 whitespace-nowrap">
                   {alloc.serialOrTag ? (
-                    <span className="inline-block rounded-sm border border-line bg-subtle px-1.5 py-0.5 font-mono text-xs text-ink">
+                    <span className="inline-block rounded-full bg-neutral-bg px-2.5 py-1 font-mono text-xs text-ink">
                       {alloc.serialOrTag}
                     </span>
                   ) : (
@@ -109,10 +106,10 @@ function Breakdown({ group, id }: { group: InstructorStockGroupView; id: string 
                   )}
                 </Td>
               ) : null}
-              <Td align="right" className="h-10 py-2 font-medium">
+              <Td align="right" className="py-3 text-base font-semibold">
                 {formatCount(alloc.quantity)}
               </Td>
-              <Td className="h-10 min-w-[160px] py-2">
+              <Td className="min-w-[150px] py-3">
                 <StatusBadge status={alloc.status} />
                 {alloc.movement ? (
                   <Sub>
@@ -121,10 +118,10 @@ function Breakdown({ group, id }: { group: InstructorStockGroupView; id: string 
                   </Sub>
                 ) : null}
               </Td>
-              <Td className="h-10 min-w-[170px] py-2">
+              <Td className="min-w-[150px] py-3">
                 <AllocationResponsible alloc={alloc} />
               </Td>
-              <Td align="right" className="h-10 py-2 whitespace-nowrap">
+              <Td align="right" className="py-3 whitespace-nowrap">
                 <Link
                   href={`/instructor/items/${alloc.itemId}`}
                   className="cursor-pointer text-sm font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
@@ -178,7 +175,10 @@ export function InstructorStockTable({
     });
 
   return (
-    <Table caption={caption} className="min-w-0">
+    <Table
+      caption={caption}
+      className="min-w-0 max-xl:[&>table>tbody>tr>td:not([colspan])]:px-2.5 max-xl:[&>table>thead>tr>th]:px-2.5 max-xl:[&>table>thead>tr>th]:whitespace-normal [&>table>thead>tr>th:first-child]:pl-5 [&>table>tbody>tr>td:first-child:not([colspan])]:pl-5 [&>table>tbody>tr>td:last-child:not([colspan])]:pr-5"
+    >
       <thead>
         <tr>
           <Th>Equipment</Th>
@@ -203,18 +203,26 @@ export function InstructorStockTable({
 
           return (
             <Fragment key={group.key}>
-              <Tr className={cn(expanded && '[&>td]:bg-brand-surface/70')}>
+              <Tr
+                className={cn(
+                  '[&>td]:py-3.5',
+                  expanded && '[&>td]:border-b-0! [&>td]:bg-brand-surface',
+                )}
+              >
                 <Td
-                  className={cn('min-w-[230px]', expanded && isLastGroup && 'border-b border-line')}
+                  className={cn(
+                    'min-w-[170px] xl:min-w-[230px]',
+                    expanded && isLastGroup && 'border-b border-line',
+                  )}
                 >
                   <div className="min-w-0">
-                    <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex min-w-0 items-center gap-3">
                       <ItemThumbnail src={group.imageUrl} alt={group.name} size="sm" />
                       <div className="min-w-0">
                         {group.itemId ? (
                           <Link
                             href={`/instructor/items/${group.itemId}`}
-                            className="cursor-pointer font-semibold text-brand-navy transition-colors duration-150 hover:text-accent hover:underline"
+                            className="cursor-pointer text-base font-semibold text-brand-navy transition-colors duration-150 hover:text-accent hover:underline"
                           >
                             {group.name}
                           </Link>
@@ -224,35 +232,38 @@ export function InstructorStockTable({
                             aria-expanded={expanded}
                             aria-controls={expanded ? panelId : undefined}
                             onClick={() => toggle(group.key)}
-                            className="cursor-pointer text-left font-semibold text-brand-navy transition-colors duration-150 hover:text-accent"
+                            className="cursor-pointer text-left text-base font-semibold text-brand-navy transition-colors duration-150 hover:text-accent"
                           >
                             {group.name}
                           </button>
                         )}
+                        <Sub>
+                          {group.serialized ? (
+                            <span className="inline-flex flex-wrap items-center gap-1.5">
+                              <span>
+                                Serialized · {formatCount(group.allocationCount)}{' '}
+                                {group.allocationCount === 1 ? 'unit' : 'units'}
+                              </span>
+                              {singleSerial ? (
+                                <span className="rounded-full bg-neutral-bg px-2 py-0.5 font-mono text-[11px] text-ink">
+                                  {singleSerial}
+                                </span>
+                              ) : null}
+                            </span>
+                          ) : (
+                            'Quantity-tracked'
+                          )}
+                        </Sub>
                       </div>
                     </div>
-                    <Sub>
-                      {group.serialized ? (
-                        <span className="inline-flex flex-wrap items-center gap-1.5">
-                          <span>
-                            Serialized · {formatCount(group.allocationCount)}{' '}
-                            {group.allocationCount === 1 ? 'unit' : 'units'}
-                          </span>
-                          {singleSerial ? (
-                            <span className="rounded-sm border border-line bg-subtle px-1.5 py-0.5 font-mono text-[11px] text-ink">
-                              {singleSerial}
-                            </span>
-                          ) : null}
-                        </span>
-                      ) : (
-                        'Quantity-tracked'
-                      )}
-                    </Sub>
                   </div>
                 </Td>
 
                 <Td
-                  className={cn('min-w-[160px]', expanded && isLastGroup && 'border-b border-line')}
+                  className={cn(
+                    'min-w-[120px] xl:min-w-[160px]',
+                    expanded && isLastGroup && 'border-b border-line',
+                  )}
                 >
                   <CampusesSummary labNames={group.labNames} />
                 </Td>
@@ -260,8 +271,10 @@ export function InstructorStockTable({
                 <Td align="right" className={cn(expanded && isLastGroup && 'border-b border-line')}>
                   <span
                     className={cn(
-                      'tabular',
-                      group.availableQuantity > 0 ? 'font-semibold text-success-fg' : 'text-ink-3',
+                      'tabular inline-block min-w-11 rounded-full px-3 py-1 text-center text-sm font-semibold',
+                      group.availableQuantity > 0
+                        ? 'bg-sage/65 text-ink'
+                        : 'bg-neutral-bg text-ink-2',
                     )}
                   >
                     {formatCount(group.availableQuantity)}
@@ -269,7 +282,7 @@ export function InstructorStockTable({
                 </Td>
 
                 <Td align="right" className={cn(expanded && isLastGroup && 'border-b border-line')}>
-                  <span className="tabular font-semibold text-ink">
+                  <span className="tabular text-lg font-semibold tracking-[-0.03em] text-ink">
                     {formatCount(group.totalQuantity)}
                   </span>
                   {partial ? (
@@ -287,7 +300,7 @@ export function InstructorStockTable({
                     expanded && isLastGroup && 'border-b border-line',
                   )}
                 >
-                  <div className="inline-flex items-center justify-end gap-3">
+                  <div className="inline-flex items-center justify-end gap-2 xl:gap-3">
                     {group.itemId ? (
                       <Link
                         href={`/instructor/items/${group.itemId}`}
@@ -302,10 +315,10 @@ export function InstructorStockTable({
                       aria-controls={expanded ? panelId : undefined}
                       onClick={() => toggle(group.key)}
                       className={cn(
-                        'inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition-colors duration-150',
+                        'inline-flex h-[34px] cursor-pointer items-center gap-1 rounded-full border px-3 text-[13px] font-semibold transition-colors duration-150',
                         expanded
-                          ? 'border-accent-line bg-accent-subtle text-accent'
-                          : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:bg-subtle hover:text-brand-navy',
+                          ? 'border-black/10 bg-apricot text-ink'
+                          : 'border-line-strong bg-surface text-ink hover:border-ink/40 hover:bg-sky-soft',
                       )}
                     >
                       {expanded ? (

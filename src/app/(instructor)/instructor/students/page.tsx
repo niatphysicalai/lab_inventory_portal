@@ -1,4 +1,4 @@
-import { ChevronRight, Users } from 'lucide-react';
+import { ChevronRight, Clock, GraduationCap, UserCheck, Users } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { InstructorStudentsFilter } from '@/app/(instructor)/instructor/students/_components/InstructorStudentsFilter';
@@ -39,7 +39,10 @@ export default async function InstructorStudentsPage({
       </Toolbar>
 
       {students.length > 0 ? (
-        <Table caption="Students at your assigned campuses">
+        <Table
+          caption="Students at your assigned campuses"
+          className="max-xl:[&_td]:px-2.5 max-xl:[&_th]:px-2.5 max-lg:[&_th]:whitespace-normal [&_td:first-child]:pl-5! [&_td:last-child]:pr-5! [&_th:first-child]:pl-5 [&_th:last-child]:pr-5"
+        >
           <thead>
             <tr>
               <Th>Student</Th>
@@ -65,16 +68,21 @@ export default async function InstructorStudentsPage({
               return (
                 <Tr key={s.id}>
                   <Td>
-                    <Link
-                      href={`/instructor/students/${s.id}`}
-                      className="cursor-pointer font-medium text-brand-navy transition-colors duration-150 hover:text-accent hover:underline"
-                    >
-                      {s.name}
-                    </Link>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="hidden size-10 shrink-0 place-items-center rounded-2xl bg-[#f4f5f1] text-ink lg:grid">
+                        <GraduationCap aria-hidden="true" size={18} strokeWidth={1.75} />
+                      </span>
+                      <Link
+                        href={`/instructor/students/${s.id}`}
+                        className="min-w-0 cursor-pointer font-semibold text-brand-navy transition-colors duration-150 hover:text-accent hover:underline"
+                      >
+                        {s.name}
+                      </Link>
+                    </div>
                   </Td>
                   <Td>
                     {s.studentNumber ? (
-                      <span className="font-mono text-xs text-ink-2">{s.studentNumber}</span>
+                      <span className="font-mono text-[13px] text-ink-2">{s.studentNumber}</span>
                     ) : (
                       <span className="text-ink-3">—</span>
                     )}
@@ -83,7 +91,7 @@ export default async function InstructorStudentsPage({
                   <Td align="right">
                     <div className="flex flex-col items-end">
                       {s.currentlyHeldUnits > 0 ? (
-                        <Badge tone="info" marker="●" className="tabular">
+                        <Badge tone="info" icon={UserCheck} className="tabular">
                           {units(s.currentlyHeldUnits)}
                         </Badge>
                       ) : (
@@ -100,7 +108,7 @@ export default async function InstructorStudentsPage({
                   </Td>
                   <Td align="right">
                     {s.pendingRequestCount > 0 ? (
-                      <Badge tone="warning" marker="●" className="tabular">
+                      <Badge tone="warning" icon={Clock} className="tabular">
                         {formatCount(s.pendingRequestCount)}
                       </Badge>
                     ) : (

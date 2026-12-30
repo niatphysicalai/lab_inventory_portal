@@ -31,14 +31,14 @@ export default async function InstructorLayout({ children }: { children: React.R
             user={user}
           />
           <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-            <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-end gap-2 border-b border-line bg-surface/95 px-4 backdrop-blur-[2px] sm:px-6">
+            <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-end gap-2 bg-canvas/90 px-4 text-sm backdrop-blur-[6px] sm:px-6">
               <ChangePasswordButton />
               <SignOutButton />
             </header>
             <main
               id="main"
               tabIndex={-1}
-              className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 pt-5 pb-12 focus:outline-none sm:px-6"
+              className="mx-auto w-full max-w-[1560px] min-w-0 flex-1 px-4 pt-3 pb-12 focus:outline-none sm:px-6"
             >
               {children}
             </main>

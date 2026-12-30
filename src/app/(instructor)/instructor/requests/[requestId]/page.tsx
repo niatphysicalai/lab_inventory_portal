@@ -1,4 +1,13 @@
-import { ArrowLeft, MapPin, Package, ShieldCheck, User } from 'lucide-react';
+import {
+  ArrowLeft,
+  Boxes,
+  ClipboardCheck,
+  ClipboardList,
+  MapPin,
+  Package,
+  ShieldCheck,
+  User,
+} from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -65,14 +74,21 @@ export default async function InstructorRequestDetailPage({
       />
 
       {isWaiting ? (
-        <Card className="mb-5 border-accent-line bg-brand-surface/50 p-5">
-          <div className="flex min-w-0 flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <h2 className="text-base font-semibold text-brand-navy">Decision required</h2>
-              <p className="mt-1 text-sm text-ink-2">
-                Review the student&apos;s reason and current campus availability, then approve to
-                reserve stock for handover by the Lab Manager or reject with a note.
-              </p>
+        <Card className="mb-6 border-transparent! bg-apricot/35! p-5 shadow-none! sm:p-6">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-4">
+            <div className="flex min-w-0 flex-1 basis-[360px] items-start gap-3.5">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-apricot text-ink">
+                <ClipboardCheck aria-hidden="true" size={20} strokeWidth={1.75} />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">
+                  Decision required
+                </h2>
+                <p className="mt-0.5 max-w-3xl text-sm text-ink-2">
+                  Review the student&apos;s reason and current campus availability, then approve to
+                  reserve stock for handover by the Lab Manager or reject with a note.
+                </p>
+              </div>
             </div>
             <RequestDecisionActions
               request={{
@@ -90,7 +106,11 @@ export default async function InstructorRequestDetailPage({
             />
           </div>
           {stockShort ? (
-            <Banner tone="warning" title="Campus stock may be short right now" className="mt-4">
+            <Banner
+              tone="warning"
+              title="Campus stock may be short right now"
+              className="mt-5 border-0! bg-surface/75!"
+            >
               Currently{' '}
               <span className="tabular font-medium text-ink">
                 {units(request.availableInLab)} In lab
@@ -102,7 +122,7 @@ export default async function InstructorRequestDetailPage({
           ) : null}
         </Card>
       ) : request.status === 'REJECTED' ? (
-        <Banner tone="danger" title="Request rejected" className="mb-5">
+        <Banner tone="danger" title="Request rejected" className="mb-6">
           <p>
             {request.instructor ? `Rejected by ${request.instructor.name}` : 'Rejected'}
             {request.decidedAt ? (
@@ -114,7 +134,7 @@ export default async function InstructorRequestDetailPage({
             . No equipment was reserved.
           </p>
           {request.decisionNote ? (
-            <p className="mt-2 rounded-md border border-danger-line bg-surface px-3 py-2 text-sm break-words whitespace-pre-line text-ink">
+            <p className="mt-3 rounded-2xl bg-surface px-4 py-3 text-sm break-words whitespace-pre-line text-ink">
               <span className="block text-xs font-semibold text-danger-fg">
                 Rejection note shown to student
               </span>
@@ -123,7 +143,7 @@ export default async function InstructorRequestDetailPage({
           ) : null}
         </Banner>
       ) : request.status === 'APPROVED' ? (
-        <Banner tone="info" title="Approved and reserved for handover" className="mb-5">
+        <Banner tone="info" title="Approved and reserved for handover" className="mb-6">
           {request.instructor ? `Approved by ${request.instructor.name}` : 'Approved'}
           {request.decidedAt ? (
             <>
@@ -135,36 +155,39 @@ export default async function InstructorRequestDetailPage({
           {request.student.name} accepts the equipment.
         </Banner>
       ) : request.status === 'HANDED_OVER' ? (
-        <Banner tone="info" title="Handed over to student" className="mb-5">
+        <Banner tone="info" title="Handed over to student" className="mb-6">
           Equipment has been handed over at {request.lab.name}.
           {request.responsible ? ` Current responsible person: ${request.responsible.name}.` : ''}
         </Banner>
       ) : request.status === 'CLOSED' ? (
-        <Banner tone="success" title="Borrowing request closed" className="mb-5">
+        <Banner tone="success" title="Borrowing request closed" className="mb-6">
           All borrowing steps for this request have been completed.
         </Banner>
       ) : (
-        <Banner tone="info" title="Request cancelled by student" className="mb-5">
+        <Banner tone="info" title="Request cancelled by student" className="mb-6">
           This request was cancelled before approval. No equipment was reserved.
         </Banner>
       )}
 
-      <div className="mb-5 grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-3">
+      <div className="mb-6 grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-3">
         <Card className="p-5 lg:col-span-2">
-          <h2 className="text-base font-semibold tracking-[-0.01em] text-brand-navy">
-            Request details
-          </h2>
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sky text-ink">
+              <ClipboardList aria-hidden="true" size={20} strokeWidth={1.75} />
+            </span>
+            <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">Request details</h2>
+          </div>
 
-          <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
-            <div className="min-w-0">
-              <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
+          <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+            <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-2">
                 <User aria-hidden="true" size={14} strokeWidth={1.75} />
                 Student
               </dt>
               <dd className="mt-1 min-w-0">
                 <Link
                   href={`/instructor/students/${request.student.id}`}
-                  className="font-medium text-brand-navy transition-colors hover:text-accent hover:underline"
+                  className="font-semibold text-brand-navy transition-colors hover:text-accent hover:underline"
                 >
                   {request.student.name}
                 </Link>
@@ -176,23 +199,23 @@ export default async function InstructorRequestDetailPage({
               </dd>
             </div>
 
-            <div className="min-w-0">
-              <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
+            <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-2">
                 <MapPin aria-hidden="true" size={14} strokeWidth={1.75} />
                 Campus
               </dt>
-              <dd className="mt-1 font-medium text-ink">{request.lab.name}</dd>
+              <dd className="mt-1 font-semibold text-ink">{request.lab.name}</dd>
             </div>
 
-            <div className="min-w-0">
-              <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
+            <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-2">
                 <Package aria-hidden="true" size={14} strokeWidth={1.75} />
                 Equipment
               </dt>
               <dd className="mt-1 min-w-0">
                 <Link
                   href={`/instructor/items/${request.item.id}`}
-                  className="font-medium text-brand-navy transition-colors hover:text-accent hover:underline"
+                  className="font-semibold text-brand-navy transition-colors hover:text-accent hover:underline"
                 >
                   {request.item.name}
                 </Link>
@@ -204,15 +227,15 @@ export default async function InstructorRequestDetailPage({
               </dd>
             </div>
 
-            <div className="min-w-0">
-              <dt className="text-xs font-medium text-ink-3">Quantity requested</dt>
-              <dd className="tabular mt-1 font-semibold text-brand-navy">
+            <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+              <dt className="text-xs font-medium text-ink-2">Quantity requested</dt>
+              <dd className="tabular mt-1 text-lg font-semibold tracking-[-0.02em] text-brand-navy">
                 {units(request.quantity)}
               </dd>
             </div>
 
-            <div className="min-w-0">
-              <dt className="text-xs font-medium text-ink-3">Submitted</dt>
+            <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+              <dt className="text-xs font-medium text-ink-2">Submitted</dt>
               <dd className="tabular mt-1 text-ink">
                 <time dateTime={request.requestedAt}>
                   {formatDateTime(request.requestedAt)} IST
@@ -220,8 +243,8 @@ export default async function InstructorRequestDetailPage({
               </dd>
             </div>
 
-            <div className="min-w-0">
-              <dt className="text-xs font-medium text-ink-3">Decision</dt>
+            <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+              <dt className="text-xs font-medium text-ink-2">Decision</dt>
               <dd className="mt-1 text-ink">
                 {request.decidedAt ? (
                   <>
@@ -241,21 +264,17 @@ export default async function InstructorRequestDetailPage({
             </div>
           </dl>
 
-          <div className="mt-5 border-t border-line pt-4">
-            <h3 className="text-xs font-semibold tracking-[0.02em] text-ink-2 uppercase">
-              Student&apos;s reason
-            </h3>
-            <div className="mt-2 rounded-md border border-line bg-canvas p-4 text-sm leading-relaxed break-words whitespace-pre-line text-ink">
+          <div className="mt-5">
+            <h3 className="text-sm font-semibold text-ink">Student&apos;s reason</h3>
+            <div className="mt-2 rounded-2xl bg-[#f4f5f1] p-4 text-sm leading-relaxed break-words whitespace-pre-line text-ink">
               {request.reason}
             </div>
           </div>
 
           {request.decisionNote && request.status !== 'REJECTED' ? (
-            <div className="mt-4 border-t border-line pt-4">
-              <h3 className="text-xs font-semibold tracking-[0.02em] text-ink-2 uppercase">
-                Decision note
-              </h3>
-              <div className="mt-2 rounded-md border border-line bg-subtle p-3.5 text-sm break-words whitespace-pre-line text-ink">
+            <div className="mt-5">
+              <h3 className="text-sm font-semibold text-ink">Decision note</h3>
+              <div className="mt-2 rounded-2xl bg-[#f4f5f1] p-4 text-sm break-words whitespace-pre-line text-ink">
                 {request.decisionNote}
               </div>
             </div>
@@ -263,32 +282,43 @@ export default async function InstructorRequestDetailPage({
         </Card>
 
         <Card className="p-5">
-          <h2 className="text-base font-semibold tracking-[-0.01em] text-brand-navy">
-            Stock &amp; custody
-          </h2>
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-sage text-ink">
+              <Boxes aria-hidden="true" size={20} strokeWidth={1.75} />
+            </span>
+            <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">
+              Stock &amp; custody
+            </h2>
+          </div>
 
-          <dl className="mt-4 space-y-4 text-sm">
-            <div className="min-w-0 rounded-md border border-line bg-canvas p-3.5">
-              <dt className="text-xs font-medium text-ink-3">
+          <dl className="mt-4 space-y-3 text-sm">
+            <div
+              className={
+                stockShort
+                  ? 'min-w-0 rounded-2xl bg-apricot/35 p-4'
+                  : 'min-w-0 rounded-2xl bg-sky-soft/45 p-4'
+              }
+            >
+              <dt className="text-xs font-medium text-ink-2">
                 Available now at {request.lab.name}
               </dt>
               <dd
                 className={
                   stockShort
-                    ? 'tabular mt-1 text-lg font-semibold text-warning-fg'
-                    : 'tabular mt-1 text-lg font-semibold text-success-fg'
+                    ? 'tabular mt-1.5 text-2xl font-semibold tracking-[-0.03em] text-ink'
+                    : 'tabular mt-1.5 text-2xl font-semibold tracking-[-0.03em] text-ink'
                 }
               >
                 {units(request.availableInLab)} In lab
               </dd>
-              <p className="mt-1 text-xs text-ink-3">
+              <p className="mt-1.5 text-xs text-ink-2">
                 Counts only units currently In lab. Reserved, handed-over, or borrowed units are
                 excluded.
               </p>
             </div>
 
-            <div className="min-w-0">
-              <dt className="text-xs font-medium text-ink-3">Inventory status for this request</dt>
+            <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+              <dt className="text-xs font-medium text-ink-2">Inventory status for this request</dt>
               <dd className="mt-1.5">
                 {unitEntries.length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
@@ -302,8 +332,8 @@ export default async function InstructorRequestDetailPage({
               </dd>
             </div>
 
-            <div className="min-w-0">
-              <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
+            <div className="min-w-0 rounded-2xl bg-[#f4f5f1] px-4 py-3.5">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-2">
                 <ShieldCheck aria-hidden="true" size={14} strokeWidth={1.75} />
                 Current responsible person
               </dt>
@@ -342,7 +372,7 @@ export default async function InstructorRequestDetailPage({
                         description={`${label} photo recorded at handover for ${request.item.name}.`}
                       />
                     ) : (
-                      <span className="grid size-16 place-items-center rounded-md border border-dashed border-line text-ink-3">
+                      <span className="grid size-16 place-items-center rounded-2xl border border-dashed border-line text-ink-3">
                         —
                       </span>
                     )}
@@ -368,10 +398,12 @@ export default async function InstructorRequestDetailPage({
 
       {request.history.length > 0 ? (
         <Section title="Request & borrowing history" flush>
-          <HistoryTimeline
-            lines={request.history}
-            labNames={{ [request.lab.id]: request.lab.name }}
-          />
+          <div className="px-1 pb-2 [&_li:last-child>div]:border-b-0">
+            <HistoryTimeline
+              lines={request.history}
+              labNames={{ [request.lab.id]: request.lab.name }}
+            />
+          </div>
         </Section>
       ) : null}
     </div>

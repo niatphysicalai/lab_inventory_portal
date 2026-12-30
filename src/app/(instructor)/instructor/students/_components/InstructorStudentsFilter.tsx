@@ -41,7 +41,7 @@ export function InstructorStudentsFilter({ labs }: { labs: CampusOption[] }) {
       onChange={(e) => onChange(e.target.value)}
       className={cn(
         controlClass,
-        'w-full max-w-[280px] cursor-pointer pr-8 sm:w-auto sm:min-w-[200px]',
+        'read-only:bg-surface! read-only:text-ink! w-full max-w-[280px] cursor-pointer pr-8 sm:w-auto sm:min-w-[200px]',
       )}
     >
       <option value="">All assigned campuses</option>

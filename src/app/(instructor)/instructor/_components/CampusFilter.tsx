@@ -32,10 +32,10 @@ export function CampusFilter({ labs, selectedLabId }: CampusFilterProps) {
   }
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-3">
       <label
         htmlFor="instructor-campus-filter"
-        className="text-sm font-medium whitespace-nowrap text-ink-2"
+        className="text-sm font-medium whitespace-nowrap text-ink"
       >
         Assigned campus
       </label>
@@ -47,7 +47,7 @@ export function CampusFilter({ labs, selectedLabId }: CampusFilterProps) {
         onChange={(e) => handleChange(e.target.value)}
         className={cn(
           controlClass,
-          'w-full max-w-full min-w-[200px] cursor-pointer pr-8 sm:w-auto',
+          'read-only:bg-surface! read-only:text-ink! w-full max-w-full min-w-[220px] cursor-pointer pr-8 sm:w-auto',
         )}
       >
         <option value="">All assigned campuses</option>

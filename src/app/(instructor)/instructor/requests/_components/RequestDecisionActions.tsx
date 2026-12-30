@@ -3,39 +3,20 @@
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
-import { REQUEST_STATUS_LABEL, type RequestStatus } from '@/contracts';
 import { approveStudentRequest, rejectStudentRequest } from '@/data-access/client-borrowing-is';
 import { units } from '@/client/format';
 import { useCommand } from '@/client/use-command';
-import { StatusBadge } from '@/components/domain/StatusBadge';
-import { Badge, type Tone } from '@/components/ui/Badge';
+import { RequestStatusBadge, StatusBadge } from '@/components/domain/StatusBadge';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { Change, ChangeSummary } from '@/components/ui/ChangeSummary';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { Field, Textarea, describedBy } from '@/components/ui/Field';
+import { Field, Textarea, controlClass, describedBy } from '@/components/ui/Field';
 import { focusFirstInvalid } from '@/components/ui/FieldError';
 import { useToast } from '@/components/ui/Toast';
 import { cn } from '@/components/ui/cn';
 
-const REQUEST_STATUS_STYLE: Record<RequestStatus, [Tone, string]> = {
-  WAITING: ['warning', '●'],
-  APPROVED: ['reserved', '◆'],
-  HANDED_OVER: ['info', '→'],
-  CLOSED: ['success', '●'],
-  REJECTED: ['danger', '▲'],
-  CANCELLED: ['neutral', '●'],
-};
-
-/** Status badge for student borrowing requests using exact PRD wording and shape markers. */
-export function RequestStatusBadge({ status }: { status: RequestStatus }) {
-  const [tone, marker] = REQUEST_STATUS_STYLE[status];
-  return (
-    <Badge tone={tone} marker={marker}>
-      {REQUEST_STATUS_LABEL[status]}
-    </Badge>
-  );
-}
+export { RequestStatusBadge };
 
 export interface RequestDecisionTarget {
   id: string;
@@ -165,7 +146,7 @@ export function RequestDecisionActions({
         error={approveCmd.error}
       >
         {stockShort ? (
-          <Banner tone="warning" title="Campus stock may be short right now" className="mb-3">
+          <Banner tone="warning" title="Campus stock may be short right now" className="mb-4">
             Currently{' '}
             <span className="tabular font-medium text-ink">
               {units(request.availableInLab)} In lab
@@ -184,7 +165,7 @@ export function RequestDecisionActions({
           <strong className="font-semibold">{request.labName}</strong> for {studentDisplay}.
         </p>
 
-        <div className="my-3">
+        <div className="my-4">
           <Field
             id={dueDateId}
             label="Return due date"
@@ -196,7 +177,7 @@ export function RequestDecisionActions({
               value={dueDate}
               min={new Date().toISOString().slice(0, 10)}
               onChange={(e) => setDueDate(e.target.value)}
-              className="h-9 w-full max-w-[220px] rounded-md border border-line bg-surface px-3 text-sm text-ink transition-colors focus:border-accent focus:outline-none"
+              className={cn(controlClass, 'tabular w-full max-w-[220px] cursor-pointer')}
             />
           </Field>
         </div>
@@ -247,7 +228,7 @@ export function RequestDecisionActions({
           at {request.labName}.
         </p>
 
-        <p className="mt-2 rounded-md border border-line bg-subtle px-3 py-2 text-xs text-ink-2">
+        <p className="mt-3 rounded-2xl bg-[#f4f5f1] px-4 py-3 text-sm text-ink-2">
           This rejection note will be visible to the student. No equipment will be reserved.
         </p>
 

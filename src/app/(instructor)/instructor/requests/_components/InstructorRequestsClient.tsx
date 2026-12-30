@@ -76,7 +76,10 @@ export function InstructorRequestsClient({
       </Toolbar>
 
       {requests.length > 0 ? (
-        <Table caption="Student borrowing requests">
+        <Table
+          caption="Student borrowing requests"
+          className="max-xl:[&_td]:px-2.5 max-xl:[&_th]:px-2.5 [&_td:first-child]:pl-5! [&_td:last-child]:pr-5! [&_th:first-child]:pl-5 [&_th:last-child]:pr-5"
+        >
           <thead>
             <tr>
               <Th>Student</Th>
@@ -93,11 +96,11 @@ export function InstructorRequestsClient({
               const isWaiting = r.status === 'WAITING';
               const stockShort = isWaiting && r.availableInLab < r.quantity;
               return (
-                <Tr key={r.id}>
+                <Tr key={r.id} className="[&>td]:py-4 [&>td]:align-top">
                   <Td>
                     <Link
                       href={`/instructor/students/${r.student.id}`}
-                      className="font-medium text-brand-navy transition-colors hover:text-accent hover:underline"
+                      className="font-semibold text-brand-navy transition-colors hover:text-accent hover:underline"
                     >
                       {r.student.name}
                     </Link>
@@ -121,7 +124,9 @@ export function InstructorRequestsClient({
                   </Td>
 
                   <Td className="whitespace-nowrap">
-                    <span className="tabular font-medium text-ink">{formatCount(r.quantity)}</span>
+                    <span className="tabular text-lg font-semibold tracking-[-0.02em] text-ink">
+                      {formatCount(r.quantity)}
+                    </span>
                     {isWaiting ? (
                       <Sub>
                         <span
@@ -137,7 +142,7 @@ export function InstructorRequestsClient({
                     ) : null}
                   </Td>
 
-                  <Td className="hidden max-w-[220px] lg:table-cell">
+                  <Td className="hidden max-w-[260px] lg:table-cell 2xl:max-w-[400px]">
                     <p title={r.reason} className="line-clamp-2 text-sm break-words text-ink-2">
                       {r.reason}
                     </p>
@@ -273,16 +278,16 @@ export function InstructorRequestsClient({
               </Banner>
             ) : null}
 
-            <dl className="grid grid-cols-1 gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2">
-              <div className="min-w-0">
-                <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0 rounded-2xl bg-[#f4f5f1] p-4">
+                <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-2">
                   <User aria-hidden="true" size={14} strokeWidth={1.75} />
                   Student
                 </dt>
-                <dd className="mt-1 min-w-0">
+                <dd className="mt-1.5 min-w-0">
                   <Link
                     href={`/instructor/students/${reviewing.student.id}`}
-                    className="font-medium text-brand-navy transition-colors hover:text-accent hover:underline"
+                    className="font-semibold text-brand-navy transition-colors hover:text-accent hover:underline"
                   >
                     {reviewing.student.name}
                   </Link>
@@ -294,23 +299,23 @@ export function InstructorRequestsClient({
                 </dd>
               </div>
 
-              <div className="min-w-0">
-                <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
+              <div className="min-w-0 rounded-2xl bg-[#f4f5f1] p-4">
+                <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-2">
                   <MapPin aria-hidden="true" size={14} strokeWidth={1.75} />
                   Campus
                 </dt>
-                <dd className="mt-1 font-medium text-ink">{reviewing.lab.name}</dd>
+                <dd className="mt-1.5 font-semibold text-ink">{reviewing.lab.name}</dd>
               </div>
 
-              <div className="min-w-0 sm:col-span-2">
-                <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-3">
+              <div className="min-w-0 rounded-2xl bg-[#f4f5f1] p-4 sm:col-span-2">
+                <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-2">
                   <Package aria-hidden="true" size={14} strokeWidth={1.75} />
                   Requested equipment
                 </dt>
-                <dd className="mt-1 min-w-0">
+                <dd className="mt-1.5 min-w-0">
                   <Link
                     href={`/instructor/items/${reviewing.item.id}`}
-                    className="font-medium text-brand-navy transition-colors hover:text-accent hover:underline"
+                    className="font-semibold text-brand-navy transition-colors hover:text-accent hover:underline"
                   >
                     {reviewing.item.name}
                   </Link>
@@ -322,20 +327,20 @@ export function InstructorRequestsClient({
                 </dd>
               </div>
 
-              <div className="min-w-0">
-                <dt className="text-xs font-medium text-ink-3">Quantity requested</dt>
-                <dd className="tabular mt-1 text-base font-semibold text-brand-navy">
+              <div className="min-w-0 rounded-2xl bg-[#f4f5f1] p-4">
+                <dt className="text-xs font-medium text-ink-2">Quantity requested</dt>
+                <dd className="tabular mt-1.5 text-xl font-semibold tracking-[-0.03em] text-brand-navy">
                   {units(reviewing.quantity)}
                 </dd>
               </div>
 
-              <div className="min-w-0">
-                <dt className="text-xs font-medium text-ink-3">Available now (In lab)</dt>
+              <div className="min-w-0 rounded-2xl bg-[#f4f5f1] p-4">
+                <dt className="text-xs font-medium text-ink-2">Available now (In lab)</dt>
                 <dd
                   className={
                     reviewing.availableInLab < reviewing.quantity
-                      ? 'tabular mt-1 text-base font-semibold text-warning-fg'
-                      : 'tabular mt-1 text-base font-semibold text-success-fg'
+                      ? 'tabular mt-1.5 text-xl font-semibold tracking-[-0.03em] text-warning-fg'
+                      : 'tabular mt-1.5 text-xl font-semibold tracking-[-0.03em] text-success-fg'
                   }
                 >
                   {units(reviewing.availableInLab)}
@@ -344,10 +349,8 @@ export function InstructorRequestsClient({
             </dl>
 
             <div className="min-w-0">
-              <h3 className="text-xs font-semibold tracking-[0.02em] text-ink-2 uppercase">
-                Student&apos;s reason
-              </h3>
-              <div className="mt-1.5 rounded-md border border-line bg-canvas p-3.5 text-sm leading-relaxed break-words whitespace-pre-line text-ink">
+              <h3 className="text-sm font-semibold text-ink">Student&apos;s reason</h3>
+              <div className="mt-2 rounded-2xl bg-[#f4f5f1] p-4 text-sm leading-relaxed break-words whitespace-pre-line text-ink">
                 {reviewing.reason}
               </div>
             </div>

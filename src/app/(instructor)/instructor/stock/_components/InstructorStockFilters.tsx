@@ -62,7 +62,7 @@ export function InstructorStockFilters({ assignedLabs }: { assignedLabs: Assigne
             onChange={(e) => update('labId', e.target.value)}
             className={cn(
               controlClass,
-              'w-full max-w-[240px] min-w-[180px] cursor-pointer pr-8 sm:w-auto',
+              'read-only:bg-surface! read-only:text-ink! w-full max-w-[240px] min-w-[180px] cursor-pointer pr-8 sm:w-auto',
             )}
           >
             <option value="">All assigned campuses</option>
@@ -86,7 +86,7 @@ export function InstructorStockFilters({ assignedLabs }: { assignedLabs: Assigne
           onChange={(e) => update('status', e.target.value)}
           className={cn(
             controlClass,
-            'w-full max-w-[230px] min-w-[175px] cursor-pointer pr-8 sm:w-auto',
+            'read-only:bg-surface! read-only:text-ink! w-full max-w-[230px] min-w-[175px] cursor-pointer pr-8 sm:w-auto',
           )}
         >
           <option value="">All statuses</option>
@@ -102,7 +102,7 @@ export function InstructorStockFilters({ assignedLabs }: { assignedLabs: Assigne
         <button
           type="button"
           onClick={clearSelectFilters}
-          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy"
+          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy"
         >
           <RotateCcw aria-hidden="true" size={13} strokeWidth={1.75} />
           Clear filters

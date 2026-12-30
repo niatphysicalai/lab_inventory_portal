@@ -4,11 +4,6 @@ import { StudentSidebar } from '@/components/student/StudentSidebar';
 import { ChangePasswordButton } from '@/components/layout/ChangePasswordButton';
 import { SignOutButton } from '@/components/layout/SignOutButton';
 import { ToastProvider } from '@/components/ui/Toast';
-import {
-  isDemoStudentPreviewEmail,
-  isDemoStudentPreviewEnabled,
-} from '@/server/auth/dev-student-preview';
-import { StudentPreviewNotice } from './StudentPreviewNotice';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +14,6 @@ export const dynamic = 'force-dynamic';
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
   const { user, lab } = await requireStudent();
   const counts = await getStudentNavCounts();
-  const isDemoPreview = isDemoStudentPreviewEnabled() && isDemoStudentPreviewEmail(user.email);
 
   return (
     <ToastProvider>
@@ -37,15 +31,14 @@ export default async function StudentLayout({ children }: { children: React.Reac
             user={user}
           />
           <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-            <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-end gap-2 border-b border-line bg-surface/95 px-4 backdrop-blur-[2px] sm:px-6">
+            <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-end gap-2 bg-canvas/90 px-4 text-sm backdrop-blur-[6px] sm:px-6">
               <ChangePasswordButton />
               <SignOutButton />
             </header>
-            {isDemoPreview ? <StudentPreviewNotice /> : null}
             <main
               id="main"
               tabIndex={-1}
-              className="mx-auto w-full max-w-[1200px] min-w-0 flex-1 px-4 pt-5 pb-12 focus:outline-none sm:px-6"
+              className="mx-auto w-full max-w-[1560px] min-w-0 flex-1 px-4 pt-3 pb-12 focus:outline-none sm:px-6"
             >
               {children}
             </main>
