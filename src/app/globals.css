@@ -2,78 +2,87 @@
 @import 'tailwindcss' source('..');
 
 /*
- * NxtWave Robotics Lab Portal — Master Design Tokens
- * Brand palette derived from official NxtWave logo (#02294A Deep Navy + #036DC7 Brand Blue).
- * Calibrated for WCAG AA+ contrast and dense enterprise operational interfaces (UI/UX Pro Max).
+ * 5.0 Lab Manager look. Token names are unchanged so every screen picks up the new values.
  */
 @theme {
   --color-*: initial;
-  --color-white: #f7f8f6;
+  --color-white: #ffffff;
+  --color-black: #000000;
   --color-canvas: #f7f8f6;
-  --color-surface: #f7f8f6;
-  --color-subtle: #eef0ec;
-  --color-selected: #e6eef7;
-  --color-brand-surface: #f4f8fc;
-  --color-line: #dfe5ee;
-  --color-line-strong: #94a3b8;
+  --color-surface: #ffffff;
+  --color-subtle: #eff1ee;
+  --color-selected: #e8f4fe;
+  --color-brand-surface: #f7f7f5;
+  --color-line: rgb(0 0 0 / 0.1);
+  --color-line-strong: rgb(0 0 0 / 0.2);
 
-  --color-brand-navy: #02294a;
-  --color-ink: #0f172a;
-  --color-ink-2: #475569;
-  --color-ink-3: #64748b;
-  --color-ink-disabled: #94a3b8;
+  --color-brand-navy: #141413;
+  --color-ink: #141413;
+  --color-ink-2: #5e5e5a;
+  --color-ink-3: #686864;
+  --color-ink-disabled: #a3a39f;
 
-  --color-accent: #035ca8;
-  --color-accent-hover: #024a87;
-  --color-accent-bright: #036dc7;
-  --color-accent-subtle: #ebf4fc;
-  --color-accent-line: #bbd8f2;
-  --color-scrim: rgb(2 41 74 / 0.42);
+  --color-accent: #1d5570;
+  --color-accent-hover: #123d52;
+  --color-accent-bright: #7cc4fa;
+  --color-accent-subtle: #e8f4fe;
+  --color-accent-line: #bce6fa;
+  --color-scrim: rgb(34 35 33 / 0.45);
 
   /* Semantic status palette — strictly separated from brand accent */
-  --color-neutral-fg: #334155;
-  --color-neutral-bg: #f1f5f9;
-  --color-neutral-line: #cbd5e1;
-  --color-success-fg: #116236;
-  --color-success-bg: #e8f6ee;
-  --color-success-line: #b2dfc5;
-  --color-info-fg: #035ca8;
-  --color-info-bg: #ebf4fc;
-  --color-info-line: #bbd8f2;
-  --color-warning-fg: #8a4b00;
-  --color-warning-bg: #fef5e7;
-  --color-warning-line: #f3d299;
-  --color-reserved-fg: #5b32a8;
-  --color-reserved-bg: #f3eefc;
-  --color-reserved-line: #d5c4f2;
-  --color-danger-fg: #a61b1b;
-  --color-danger-bg: #fdf0f0;
-  --color-danger-line: #f3c1c1;
-  --color-danger-solid: #b42318;
+  --color-neutral-fg: #141413;
+  --color-neutral-bg: #eaeae6;
+  --color-neutral-line: rgb(0 0 0 / 0.1);
+  --color-success-fg: #3e6b48;
+  --color-success-bg: #e2efe3;
+  --color-success-line: #aac2aa;
+  --color-info-fg: #1d5570;
+  --color-info-bg: #e2f3fc;
+  --color-info-line: #bce6fa;
+  --color-warning-fg: #8c5811;
+  --color-warning-bg: #fbf0dc;
+  --color-warning-line: #f3bd77;
+  --color-reserved-fg: #5b4a8a;
+  --color-reserved-bg: #ece8f6;
+  --color-reserved-line: #d6cbee;
+  --color-danger-fg: #b33c17;
+  --color-danger-bg: #fde5dc;
+  --color-danger-line: #fa8e66;
+  --color-danger-solid: #b33c17;
 
   --font-sans: var(--font-dm-sans), system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
   --text-xs: 12px;
   --text-xs--line-height: 16px;
-  --text-sm: 13px;
-  --text-sm--line-height: 18px;
-  --text-base: 14px;
-  --text-base--line-height: 20px;
-  --text-lg: 16px;
-  --text-lg--line-height: 22px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 15px;
+  --text-base--line-height: 22px;
+  --text-lg: 17px;
+  --text-lg--line-height: 24px;
   --text-xl: 20px;
   --text-xl--line-height: 28px;
-  --text-2xl: 24px;
-  --text-2xl--line-height: 32px;
+  --text-2xl: 29px;
+  --text-2xl--line-height: 36px;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 22px;
 
-  --shadow-xs: 0 1px 2px rgb(2 41 74 / 0.05);
-  --shadow-card: 0 1px 2px rgb(2 41 74 / 0.04), 0 1px 3px rgb(2 41 74 / 0.03);
-  --shadow-overlay: 0 10px 28px rgb(2 41 74 / 0.14), 0 2px 6px rgb(2 41 74 / 0.06);
+  --shadow-xs: none;
+  --shadow-card: 0 2px 12px rgb(0 0 0 / 0.03);
+  --shadow-overlay: 0 20px 60px rgb(0 0 0 / 0.14), 0 2px 8px rgb(0 0 0 / 0.05);
+
+  /* 5.0 signature fills (badges, icon tiles, highlights): always with ink text */
+  --color-sky: #7cc4fa;
+  --color-sky-soft: #bce6fa;
+  --color-sage: #aac2aa;
+  --color-apricot: #f3bd77;
+  --color-coral: #fa8e66;
+  --color-lilac: #d6cbee;
+  --shadow-rail: 0 10px 30px rgb(0 0 0 / 0.045);
+  --shadow-active: 0 4px 12px rgb(124 196 250 / 0.38);
 
   --animate-drawer-in: drawer-in 160ms cubic-bezier(0.2, 0, 0, 1);
   @keyframes drawer-in {
@@ -97,15 +106,63 @@
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
   }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.025em;
+  }
+  ::selection {
+    background: #7cc4fa;
+    color: #000000;
+  }
   :focus-visible {
-    outline: 2px solid var(--color-accent-bright);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
   dialog::backdrop {
     background: var(--color-scrim);
   }
   dialog[data-variant='drawer']::backdrop {
-    background: rgb(2 41 74 / 0.28);
+    background: rgb(34 35 33 / 0.35);
+  }
+}
+
+/* Dotted board behind card groups. */
+@utility dot-board {
+  background-color: #f2f2ef;
+  background-image: radial-gradient(rgb(0 0 0 / 0.16) 1.15px, transparent 1.15px);
+  background-size: 20px 20px;
+}
+
+/* Black button with the diagonal colour sweep on hover. */
+@utility btn-sweep {
+  color: #ffffff;
+  background-color: #000000;
+  background-image: linear-gradient(
+    105deg,
+    #7cc4fa 0 40%,
+    #f3bd77 40% 45%,
+    #bce6fa 45% 50%,
+    #aac2aa 50% 55%,
+    #000000 55%
+  );
+  background-origin: border-box;
+  background-repeat: no-repeat;
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  transition:
+    background-position 0.55s cubic-bezier(0.76, 0, 0.24, 1),
+    color 0.3s ease;
+  &:hover:not(:disabled) {
+    color: #000000;
+    background-position: 0 0;
+  }
+  &:disabled {
+    color: var(--color-ink-disabled);
+    background: var(--color-neutral-bg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 

@@ -26,10 +26,10 @@ function useParamUpdater() {
 
 export function Toolbar({ children, count }: { children: ReactNode; count?: ReactNode }) {
   return (
-    <div className="mb-3.5 flex min-w-0 flex-wrap items-center gap-2.5">
+    <div className="mb-5 flex min-w-0 flex-wrap items-center gap-2.5 rounded-lg border border-line bg-surface p-3.5 shadow-card">
       {children}
       {count !== undefined ? (
-        <span aria-live="polite" className="tabular ml-auto text-xs font-medium text-ink-3">
+        <span aria-live="polite" className="tabular ml-auto px-1 text-xs font-medium text-ink-2">
           {count}
         </span>
       ) : null}
@@ -59,12 +59,12 @@ export function SearchField({
     [],
   );
   return (
-    <div className={cn('relative w-full max-w-[300px] min-w-[200px] sm:w-[260px]', className)}>
+    <div className={cn('relative w-full max-w-[380px] min-w-[200px] sm:w-[320px]', className)}>
       <Search
         aria-hidden
         size={15}
         strokeWidth={1.75}
-        className="pointer-events-none absolute top-[10px] left-3 text-ink-3"
+        className="pointer-events-none absolute top-[12px] left-3.5 text-ink-3"
       />
       <input
         type="search"
@@ -78,7 +78,7 @@ export function SearchField({
           if (timer.current) clearTimeout(timer.current);
           timer.current = setTimeout(() => update(param, v.trim() || null), 300);
         }}
-        className={cn(inputClass, 'pl-9')}
+        className={cn(inputClass, 'bg-subtle/70 pl-10')}
       />
     </div>
   );
@@ -144,7 +144,7 @@ export function DateFilter({ label, param }: { label: string; param: string }) {
 export function CheckboxFilter({ label, param }: { label: string; param: string }) {
   const { update, params } = useParamUpdater();
   return (
-    <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm text-ink transition-colors hover:border-line-strong">
+    <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm text-ink transition-colors hover:border-line-strong">
       <input
         type="checkbox"
         checked={params.get(param) === '1'}

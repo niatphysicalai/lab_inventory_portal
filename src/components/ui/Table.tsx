@@ -49,7 +49,7 @@ export function Th({
     <th
       scope="col"
       className={cn(
-        'h-10 border-b border-line bg-subtle px-3.5 text-xs font-semibold tracking-[0.015em] whitespace-nowrap text-ink-2 group-data-[sticky]/table:sticky group-data-[sticky]/table:top-0 group-data-[sticky]/table:z-[1]',
+        'h-10 border-b border-line bg-brand-surface px-4 text-[11px] font-semibold tracking-[0.06em] uppercase whitespace-nowrap text-ink-2 group-data-[sticky]/table:sticky group-data-[sticky]/table:top-0 group-data-[sticky]/table:z-[1]',
         align === 'right' ? 'text-right' : 'text-left',
         className,
       )}
@@ -74,7 +74,7 @@ export function Td({
   return (
     <td
       className={cn(
-        'h-12 border-b border-line px-3.5 py-2 align-middle text-ink transition-colors duration-150 group-last/row:border-b-0',
+        'h-14 border-b border-line px-4 py-2.5 align-middle text-ink transition-colors duration-150 group-last/row:border-b-0',
         align === 'right' && 'tabular text-right',
         truncate && 'max-w-0 truncate',
         className,

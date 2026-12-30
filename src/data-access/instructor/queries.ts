@@ -2,6 +2,7 @@ import 'server-only';
 import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { HistoryLineView, InventoryStatus, RequestStatus, UUID } from '@/contracts';
+import { groupRequests } from '@/client/request-flow';
 import { INVENTORY_STATUSES } from '@/contracts';
 import { allocations, historyLines, items, labs, users } from '@/server/db/schema';
 import { itemsRepository, labsRepository } from '@/server/repositories';
@@ -93,6 +94,7 @@ async function fetchRequestsForLabs(
         id: r.request.itemId,
         name: r.itemName,
         serialOrTag: r.serialOrTag ?? null,
+        imageUrl: r.imageUrl ?? null,
       },
       quantity: r.request.quantity,
       availableInLab: availMap.get(`${r.request.labId}:${r.request.itemId}`) ?? 0,
@@ -116,10 +118,14 @@ async function fetchRequestsForLabs(
     });
 }
 
+/** Parts one student asked for together count as one request, as on the Instructor's board. */
+export const groupPendingRequests = (requests: InstructorRequestSummary[]) =>
+  groupRequests(requests, (r) => `${r.student.id}:${r.lab.id}`);
+
 export async function getInstructorNavCounts(): Promise<InstructorNavCounts> {
   const { deps, assignedLabIds } = await requireInstructor();
   const pending = await fetchRequestsForLabs(deps.db, assignedLabIds, ['WAITING']);
-  return { pendingRequests: pending.length };
+  return { pendingRequests: groupPendingRequests(pending).length };
 }
 
 export async function getInstructorHome(labId?: string): Promise<InstructorHomeData> {

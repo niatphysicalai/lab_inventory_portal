@@ -5,13 +5,12 @@ import {
   Boxes,
   Building2,
   CalendarCheck,
+  Clock3,
   ClipboardCheck,
   House,
   Inbox,
   ListChecks,
   MessageSquareWarning,
-  PanelLeftClose,
-  PanelLeftOpen,
   Send,
   TriangleAlert,
   Upload,
@@ -22,6 +21,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
 import { BrandLogo } from '@/components/layout/BrandLogo';
+import { SidebarToggleButton } from '@/components/layout/SidebarToggle';
 import { cn } from '@/components/ui/cn';
 import { NotificationBadge } from '@/components/ui/NotificationBadge';
 
@@ -125,11 +125,12 @@ export function Sidebar({
       label: 'Labs',
       items: [
         { href: '/cm/labs', label: 'Labs', icon: Building2 },
+        { href: '/cm/follow-up', label: 'Student follow-up', icon: Clock3 },
         { href: '/cm/audits', label: 'Audits', icon: ClipboardCheck },
         { href: '/cm/day-end', label: 'Day-End Checklist', icon: CalendarCheck },
         {
           href: '/cm/student-issues',
-          label: 'Student issues',
+          label: 'Private reports',
           icon: MessageSquareWarning,
           count: studentIssues,
           tone: 'warning',
@@ -166,14 +167,14 @@ export function Sidebar({
       aria-label="Portal sidebar"
       data-collapsed={collapsed}
       className={cn(
-        'flex h-full shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-150',
-        collapsed ? 'w-[64px]' : 'w-[244px]',
+        'relative z-20 my-3.5 ml-3.5 flex shrink-0 flex-col rounded-[24px] bg-surface shadow-rail ring-1 ring-black/[0.06] transition-[width] duration-200 ease-out',
+        collapsed ? 'w-[68px]' : 'w-[240px]',
       )}
     >
       <div
         className={cn(
-          'flex h-14 shrink-0 items-center border-b border-line',
-          collapsed ? 'justify-center px-2' : 'px-4',
+          'flex h-16 shrink-0 items-center overflow-hidden',
+          collapsed ? 'justify-center px-2' : 'px-5',
         )}
       >
         <Link
@@ -185,7 +186,7 @@ export function Sidebar({
         </Link>
       </div>
 
-      <nav aria-label="Main" className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-2.5">
+      <nav aria-label="Main" className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-3">
         {groups.map((g, gi) => (
           <div
             key={gi}
@@ -199,7 +200,7 @@ export function Sidebar({
                 className={
                   collapsed
                     ? 'sr-only'
-                    : 'mx-2.5 mt-4 mb-1.5 text-[11px] font-semibold tracking-[0.06em] text-ink-3 uppercase'
+                    : 'mx-3.5 mt-3 mb-1 text-[11px] font-semibold tracking-[0.06em] text-ink-3 uppercase'
                 }
               >
                 {g.label}
@@ -215,18 +216,18 @@ export function Sidebar({
                   aria-current={isActive ? 'page' : undefined}
                   title={collapsed ? item.label : undefined}
                   className={cn(
-                    'relative my-0.5 flex h-9 cursor-pointer items-center rounded-md text-sm transition-colors duration-150',
-                    collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5',
+                    'relative my-0.5 flex h-10 cursor-pointer items-center rounded-full text-sm transition-colors duration-150',
+                    collapsed ? 'justify-center px-0' : 'gap-3 px-3.5',
                     isActive
-                      ? 'bg-accent-subtle font-semibold text-brand-navy before:absolute before:top-1.5 before:bottom-1.5 before:-left-2.5 before:w-[3px] before:rounded-r-sm before:bg-accent-bright'
+                      ? 'bg-sky font-semibold text-ink shadow-active'
                       : 'font-medium text-ink-2 hover:bg-subtle hover:text-brand-navy',
                   )}
                 >
                   <item.icon
                     aria-hidden
-                    size={17}
+                    size={18}
                     strokeWidth={isActive ? 2 : 1.75}
-                    className={cn('shrink-0', isActive ? 'text-accent' : 'text-ink-3')}
+                    className={cn('shrink-0', isActive ? 'text-ink' : 'text-ink-2')}
                   />
 
                   {collapsed ? (
@@ -266,39 +267,18 @@ export function Sidebar({
         ))}
       </nav>
 
-      <div className="shrink-0 border-t border-line p-2.5">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-expanded={!collapsed}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className={cn(
-            'flex h-8 w-full cursor-pointer items-center rounded-md text-sm font-medium text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy',
-            collapsed ? 'justify-center' : 'gap-2.5 px-2.5',
-          )}
-        >
-          {collapsed ? (
-            <PanelLeftOpen aria-hidden size={16} strokeWidth={1.75} />
-          ) : (
-            <>
-              <PanelLeftClose aria-hidden size={16} strokeWidth={1.75} />
-              <span>Collapse sidebar</span>
-            </>
-          )}
-        </button>
-      </div>
+      <SidebarToggleButton collapsed={collapsed} onToggle={toggle} />
 
       <div
         className={cn(
-          'flex shrink-0 items-center border-t border-line bg-brand-surface/60 py-3 text-sm',
+          'flex shrink-0 items-center overflow-hidden border-t border-line py-3 text-sm',
           collapsed ? 'justify-center px-2' : 'gap-2.5 px-4',
         )}
         title={collapsed ? `${user.name}, Central Manager` : undefined}
       >
         <span
           aria-hidden
-          className="grid size-8 shrink-0 place-items-center rounded-md bg-brand-navy text-xs font-semibold text-white"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-subtle text-xs font-semibold text-ink"
         >
           {initials}
         </span>

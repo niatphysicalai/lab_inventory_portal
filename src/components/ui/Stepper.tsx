@@ -30,9 +30,9 @@ export function Stepper({ steps, current }: { steps: string[]; current: number }
             >
               <span
                 className={cn(
-                  'tabular grid size-6 place-items-center rounded-md border text-xs font-semibold',
-                  state === 'current' && 'border-accent bg-accent text-white',
-                  state === 'done' && 'border-success-line bg-success-bg text-success-fg',
+                  'tabular grid size-7 place-items-center rounded-full border text-xs font-semibold',
+                  state === 'current' && 'border-transparent bg-sky text-ink',
+                  state === 'done' && 'border-transparent bg-sage/65 text-ink',
                   state === 'todo' && 'border-line-strong bg-surface text-ink-3',
                 )}
               >

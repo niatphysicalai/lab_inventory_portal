@@ -21,7 +21,7 @@ export function PageHeader({
   crumbs?: Crumb[];
 }) {
   return (
-    <div className="mb-5">
+    <div className="mb-6 border-b border-line pb-5">
       {crumbs?.length ? (
         <nav aria-label="Breadcrumb" className="mb-2">
           <ol className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink-3">
@@ -52,13 +52,15 @@ export function PageHeader({
           </ol>
         </nav>
       ) : null}
-      <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1">
-          <h1 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-2xl font-semibold tracking-[-0.02em] text-brand-navy">
+          <h1 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-2xl font-semibold tracking-[-0.03em] text-brand-navy">
             {title}
             {badge}
           </h1>
-          {description ? <div className="mt-1 text-sm text-ink-2">{description}</div> : null}
+          {description ? (
+            <div className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ink-2">{description}</div>
+          ) : null}
         </div>
         {actions ? (
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div>

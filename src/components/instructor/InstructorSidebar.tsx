@@ -2,17 +2,17 @@
 
 import {
   Boxes,
+  MessageSquareWarning,
   ClipboardCheck,
   House,
-  PanelLeftClose,
-  PanelLeftOpen,
   Users,
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useSearchParams, usePathname } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
 import { BrandLogo } from '@/components/layout/BrandLogo';
+import { SidebarToggleButton } from '@/components/layout/SidebarToggle';
 import { cn } from '@/components/ui/cn';
 import { NotificationBadge } from '@/components/ui/NotificationBadge';
 
@@ -68,6 +68,8 @@ function formatCampusSummary(assignedLabs: { name: string }[]): string {
 /** Instructor navigation: Home, Requests to approve, Stock, and Student records. */
 export function InstructorSidebar({ pendingRequests, assignedLabs, user }: InstructorSidebarProps) {
   const pathname = usePathname();
+  const campus = useSearchParams().get('labId');
+  const selected = assignedLabs.find((l) => l.id === campus);
   const collapsed = useSyncExternalStore(subscribe, readCollapsed, () => false);
 
   const toggle = () => {
@@ -95,6 +97,7 @@ export function InstructorSidebar({ pendingRequests, assignedLabs, user }: Instr
       icon: Boxes,
       also: ['/instructor/items'],
     },
+    { href: '/instructor/issues', label: 'Report an issue', icon: MessageSquareWarning },
     { href: '/instructor/students', label: 'Student records', icon: Users },
   ];
 
@@ -129,14 +132,14 @@ export function InstructorSidebar({ pendingRequests, assignedLabs, user }: Instr
       aria-label="Portal sidebar"
       data-collapsed={collapsed}
       className={cn(
-        'flex h-full shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-150',
-        collapsed ? 'w-[64px]' : 'w-[244px]',
+        'relative z-20 my-3.5 ml-3.5 flex shrink-0 flex-col rounded-[24px] bg-surface shadow-rail ring-1 ring-black/[0.06] transition-[width] duration-200 ease-out',
+        collapsed ? 'w-[68px]' : 'w-[240px]',
       )}
     >
       <div
         className={cn(
-          'flex h-14 shrink-0 items-center border-b border-line',
-          collapsed ? 'justify-center px-2' : 'px-4',
+          'flex h-16 shrink-0 items-center overflow-hidden',
+          collapsed ? 'justify-center px-2' : 'px-5',
         )}
       >
         <Link
@@ -148,28 +151,32 @@ export function InstructorSidebar({ pendingRequests, assignedLabs, user }: Instr
         </Link>
       </div>
 
-      <nav aria-label="Main" className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-2.5">
+      <nav aria-label="Main" className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-3">
         {items.map((item) => {
           const isActive = item === active;
           return (
             <Link
               key={item.href}
-              href={item.href}
+              href={
+                selected && item.href !== '/instructor/issues'
+                  ? `${item.href}?labId=${selected.id}`
+                  : item.href
+              }
               aria-current={isActive ? 'page' : undefined}
               title={collapsed ? item.label : undefined}
               className={cn(
-                'relative my-0.5 flex h-9 cursor-pointer items-center rounded-md text-sm transition-colors duration-150',
-                collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5',
+                'relative my-0.5 flex h-10 cursor-pointer items-center rounded-full text-sm transition-colors duration-150',
+                collapsed ? 'justify-center px-0' : 'gap-3 px-3.5',
                 isActive
-                  ? 'bg-accent-subtle font-semibold text-brand-navy before:absolute before:top-1.5 before:bottom-1.5 before:-left-2.5 before:w-[3px] before:rounded-r-sm before:bg-accent-bright'
+                  ? 'bg-sky font-semibold text-ink shadow-active'
                   : 'font-medium text-ink-2 hover:bg-subtle hover:text-brand-navy',
               )}
             >
               <item.icon
                 aria-hidden="true"
-                size={17}
-                strokeWidth={1.75}
-                className={cn('shrink-0', isActive ? 'text-accent' : 'text-ink-3')}
+                size={18}
+                strokeWidth={isActive ? 2 : 1.75}
+                className={cn('shrink-0', isActive ? 'text-ink' : 'text-ink-2')}
               />
 
               {collapsed ? (
@@ -207,39 +214,18 @@ export function InstructorSidebar({ pendingRequests, assignedLabs, user }: Instr
         })}
       </nav>
 
-      <div className="shrink-0 border-t border-line p-2.5">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-expanded={!collapsed}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className={cn(
-            'flex h-8 w-full cursor-pointer items-center rounded-md text-sm font-medium text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy',
-            collapsed ? 'justify-center' : 'gap-2.5 px-2.5',
-          )}
-        >
-          {collapsed ? (
-            <PanelLeftOpen aria-hidden="true" size={16} strokeWidth={1.75} />
-          ) : (
-            <>
-              <PanelLeftClose aria-hidden="true" size={16} strokeWidth={1.75} />
-              <span>Collapse sidebar</span>
-            </>
-          )}
-        </button>
-      </div>
+      <SidebarToggleButton collapsed={collapsed} onToggle={toggle} />
 
       <div
         className={cn(
-          'flex shrink-0 items-center border-t border-line bg-brand-surface/60 py-3 text-sm',
+          'flex shrink-0 items-center overflow-hidden border-t border-line py-3 text-sm',
           collapsed ? 'justify-center px-2' : 'gap-2.5 px-4',
         )}
         title={footerTitle}
       >
         <span
           aria-hidden="true"
-          className="grid size-8 shrink-0 place-items-center rounded-md bg-brand-navy text-xs font-semibold text-white"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-subtle text-xs font-semibold text-ink"
         >
           {initials}
         </span>

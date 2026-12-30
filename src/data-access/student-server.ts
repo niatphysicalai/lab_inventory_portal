@@ -22,6 +22,7 @@ export interface StudentContext {
   profile: {
     name: string;
     email: string | null;
+    phone: string | null;
     studentId: string | null;
     collegeId: string | null;
     collegeName: string | null;
@@ -71,6 +72,7 @@ export const requireStudent = cache(async (): Promise<StudentContext> => {
     profile: {
       name: row.name,
       email: row.email,
+      phone: row.phone ?? null,
       studentId: row.niatId ?? row.studentId,
       collegeId: row.collegeId,
       collegeName: row.collegeName,

@@ -6,8 +6,6 @@ import {
   House,
   MessageSquareWarning,
   PackageCheck,
-  PanelLeftClose,
-  PanelLeftOpen,
   User,
   type LucideIcon,
 } from 'lucide-react';
@@ -15,6 +13,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
 import { BrandLogo } from '@/components/layout/BrandLogo';
+import { SidebarToggleButton } from '@/components/layout/SidebarToggle';
 import { cn } from '@/components/ui/cn';
 import { NotificationBadge } from '@/components/ui/NotificationBadge';
 
@@ -117,14 +116,14 @@ export function StudentSidebar({ awaitingAcceptance, labName, user }: StudentSid
       aria-label="Portal sidebar"
       data-collapsed={collapsed}
       className={cn(
-        'flex h-full shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-150',
-        collapsed ? 'w-[64px]' : 'w-[244px]',
+        'relative z-20 my-3.5 ml-3.5 flex shrink-0 flex-col rounded-[24px] bg-surface shadow-rail ring-1 ring-black/[0.06] transition-[width] duration-200 ease-out',
+        collapsed ? 'w-[68px]' : 'w-[240px]',
       )}
     >
       <div
         className={cn(
-          'flex h-14 shrink-0 items-center border-b border-line',
-          collapsed ? 'justify-center px-2' : 'px-4',
+          'flex h-16 shrink-0 items-center overflow-hidden',
+          collapsed ? 'justify-center px-2' : 'px-5',
         )}
       >
         <Link
@@ -136,10 +135,7 @@ export function StudentSidebar({ awaitingAcceptance, labName, user }: StudentSid
         </Link>
       </div>
 
-      <nav
-        aria-label="Main"
-        className="min-h-0 flex-1 space-y-1 overflow-x-hidden overflow-y-auto p-3"
-      >
+      <nav aria-label="Main" className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 pb-3">
         {items.map((item) => {
           const isActive = item === active;
           return (
@@ -149,18 +145,18 @@ export function StudentSidebar({ awaitingAcceptance, labName, user }: StudentSid
               aria-current={isActive ? 'page' : undefined}
               title={collapsed ? item.label : undefined}
               className={cn(
-                'relative flex h-10 cursor-pointer items-center rounded-md text-sm transition-colors duration-150',
-                collapsed ? 'justify-center px-0' : 'gap-2.5 px-3',
+                'relative my-0.5 flex h-10 cursor-pointer items-center rounded-full text-sm transition-colors duration-150',
+                collapsed ? 'justify-center px-0' : 'gap-3 px-3.5',
                 isActive
-                  ? 'bg-accent-subtle font-semibold text-brand-navy before:absolute before:top-2 before:bottom-2 before:-left-3 before:w-[3px] before:rounded-r-sm before:bg-accent-bright'
+                  ? 'bg-sky font-semibold text-ink shadow-active'
                   : 'font-medium text-ink-2 hover:bg-subtle hover:text-brand-navy',
               )}
             >
               <item.icon
                 aria-hidden="true"
                 size={18}
-                strokeWidth={1.75}
-                className={cn('shrink-0', isActive ? 'text-accent' : 'text-ink-3')}
+                strokeWidth={isActive ? 2 : 1.75}
+                className={cn('shrink-0', isActive ? 'text-ink' : 'text-ink-2')}
               />
 
               {collapsed ? (
@@ -173,7 +169,7 @@ export function StudentSidebar({ awaitingAcceptance, labName, user }: StudentSid
                 collapsed ? (
                   <span
                     aria-hidden="true"
-                    className="absolute top-2 right-2 size-2 rounded-full bg-warning-fg ring-2 ring-surface"
+                    className="absolute top-1.5 right-2 size-2 rounded-full bg-warning-fg ring-2 ring-surface"
                   />
                 ) : null
               ) : null}
@@ -191,39 +187,18 @@ export function StudentSidebar({ awaitingAcceptance, labName, user }: StudentSid
         })}
       </nav>
 
-      <div className="shrink-0 border-t border-line p-2.5">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-expanded={!collapsed}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className={cn(
-            'flex h-8 w-full cursor-pointer items-center rounded-md text-sm font-medium text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy',
-            collapsed ? 'justify-center' : 'gap-2.5 px-2.5',
-          )}
-        >
-          {collapsed ? (
-            <PanelLeftOpen aria-hidden="true" size={16} strokeWidth={1.75} />
-          ) : (
-            <>
-              <PanelLeftClose aria-hidden="true" size={16} strokeWidth={1.75} />
-              <span>Collapse sidebar</span>
-            </>
-          )}
-        </button>
-      </div>
+      <SidebarToggleButton collapsed={collapsed} onToggle={toggle} />
 
       <div
         className={cn(
-          'flex shrink-0 items-center border-t border-line bg-brand-surface/50 py-3 text-sm',
+          'flex shrink-0 items-center overflow-hidden border-t border-line py-3 text-sm',
           collapsed ? 'justify-center px-2' : 'gap-2.5 px-4',
         )}
         title={footerTitle}
       >
         <span
           aria-hidden="true"
-          className="grid size-8 shrink-0 place-items-center rounded-md border border-accent-line bg-accent-subtle text-xs font-semibold text-brand-navy"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-subtle text-xs font-semibold text-ink"
         >
           {initials}
         </span>

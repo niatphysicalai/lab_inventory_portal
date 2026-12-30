@@ -32,7 +32,7 @@ export function Section({
 }) {
   const H = headingLevel === 2 ? 'h2' : 'h3';
   return (
-    <section className={cn('mb-5 min-w-0', className)}>
+    <section className={cn('mb-6 min-w-0', className)}>
       <div className="mb-2.5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <H className="text-lg font-semibold tracking-[-0.01em] text-brand-navy">{title}</H>
@@ -40,7 +40,7 @@ export function Section({
         </div>
         {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}
       </div>
-      <Card className={flush ? 'overflow-hidden' : 'p-5'}>{children}</Card>
+      <Card className={flush ? 'overflow-hidden' : 'p-5 sm:p-6'}>{children}</Card>
     </section>
   );
 }

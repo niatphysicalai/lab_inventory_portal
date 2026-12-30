@@ -55,6 +55,7 @@ export interface BorrowingRequestSummary {
 
 export interface BorrowingRequestDetail extends BorrowingRequestSummary {
   /** The four handover photos by position (D-030); empty before hand-over. */
+  returnPhotos: Partial<Record<PhotoPosition, BorrowingPhoto>>;
   handoverPhotos: Partial<Record<PhotoPosition, BorrowingPhoto>>;
   /**
    * Records handed over before D-030 (development seed) have one history photo and no four-photo set; it is
@@ -84,7 +85,7 @@ export interface HandOverResult {
 
 export interface AcceptReturnInput {
   version?: number;
-  photoId: string;
+  photos: Partial<Record<PhotoPosition, string>>;
   note?: string;
 }
 

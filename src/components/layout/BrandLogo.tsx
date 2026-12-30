@@ -22,7 +22,7 @@ export function BrandLogo({
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- static official logo PNG with preserved aspect ratio */}
         <img
-          src="/nxtwave-logo.png"
+          src="/images/brand/nxtwave-logo.webp"
           alt="NxtWave"
           width={355}
           height={179}
@@ -36,7 +36,7 @@ export function BrandLogo({
     <span className={cn('inline-flex min-w-0 items-center gap-2.5', className)}>
       {/* eslint-disable-next-line @next/next/no-img-element -- static official logo PNG with preserved aspect ratio */}
       <img
-        src="/nxtwave-logo.png"
+        src="/images/brand/nxtwave-logo.webp"
         alt="NxtWave"
         width={355}
         height={179}

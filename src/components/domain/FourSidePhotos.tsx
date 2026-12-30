@@ -4,7 +4,7 @@ import { Camera, CheckCircle2, ImageIcon, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_MAX_PHOTO_BYTES } from '@/contracts/api/photos';
 import { PHOTO_POSITIONS, type PhotoPosition } from '@/contracts/domain/enums';
-import { uploadHandoverPhoto } from '@/data-access/lm-client/borrowing';
+import { uploadStepPhoto } from '@/data-access/lm-client/borrowing';
 import { PHOTO_POSITION_LABEL } from '@/data-access/views-lm-borrowing';
 import { CameraDialog } from '@/components/domain/PhotoInput';
 import { Button } from '@/components/ui/Button';
@@ -33,14 +33,16 @@ async function sha256Hex(file: File): Promise<string | null> {
 /**
  * D-030 hand-over photos: four labelled slots (front, back, left side, right side). Each photo comes from the
  * computer's camera OR an image file (CLAUDE.md §12); if neither works the screen says so and the hand-over stays
- * open. Each photo is uploaded as soon as it is taken (step HAND_OVER) and the parent receives the ids.
+ * open. Each photo is uploaded as soon as it is taken (handover or return) and the parent receives the ids.
  * The browser warns about the same image in two slots; the server checks again. Nothing here judges which side a
  * photo shows or the item's condition: the Lab Manager confirms that.
  */
 export function FourSidePhotos({
+  step = 'HAND_OVER',
   onChange,
   disabled = false,
 }: {
+  step?: 'HAND_OVER' | 'RETURN';
   onChange: (photos: Partial<Record<PhotoPosition, string>>) => void;
   disabled?: boolean;
 }) {
@@ -89,7 +91,7 @@ export function FourSidePhotos({
     }
     setBusy(position);
     try {
-      const r = await uploadHandoverPhoto(file, crypto.randomUUID());
+      const r = await uploadStepPhoto(file, step, crypto.randomUUID());
       if (!r.ok) {
         problem(position, `${r.error.message}${r.error.action ? ` ${r.error.action}` : ''}`);
         return;
@@ -132,10 +134,7 @@ export function FourSidePhotos({
           return (
             <li
               key={position}
-              className={cn(
-                'min-w-0 rounded-md border bg-surface p-3',
-                slot ? 'border-success-line' : 'border-line',
-              )}
+              className={cn('min-w-0 rounded-2xl p-4', slot ? 'bg-success-bg' : 'bg-[#f4f5f1]')}
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-medium">{label}</h3>
@@ -144,10 +143,10 @@ export function FourSidePhotos({
                     <CheckCircle2 aria-hidden size={14} strokeWidth={1.5} /> Added
                   </span>
                 ) : (
-                  <span className="text-xs text-ink-3">Needed</span>
+                  <span className="text-xs text-ink-2">Needed</span>
                 )}
               </div>
-              <div className="mt-2 grid aspect-[4/3] place-items-center overflow-hidden rounded-sm border border-line bg-subtle text-ink-3">
+              <div className="mt-2 grid aspect-[4/3] place-items-center overflow-hidden rounded-xl bg-surface text-ink-3">
                 {slot ? (
                   // eslint-disable-next-line @next/next/no-img-element -- local preview of the photo just taken
                   <img
@@ -159,7 +158,7 @@ export function FourSidePhotos({
                   <ImageIcon aria-hidden size={20} strokeWidth={1.5} />
                 )}
               </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div className="mt-3 flex flex-wrap gap-1.5">
                 <Button
                   size="sm"
                   icon={Camera}
@@ -247,7 +246,7 @@ export function FourSidePhotos({
         )}
       </p>
       <p className="mt-1 text-xs text-ink-3">
-        If the camera doesn&apos;t work, choose image files instead. If neither works, the hand-over
+        If the camera doesn&apos;t work, choose image files instead. If neither works, this step
         can&apos;t be finished and nothing changes.
       </p>
       {camera ? (

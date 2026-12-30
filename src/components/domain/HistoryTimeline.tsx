@@ -85,7 +85,9 @@ export function HistoryTimeline({
                   ) : null}
                 </div>
                 {h.note ? (
-                  <p className="mt-1.5 border-l-2 border-line pl-2 text-ink-2">“{h.note}”</p>
+                  <p className="mt-1.5 rounded-xl bg-brand-surface px-3 py-1.5 text-ink-2">
+                    “{h.note}”
+                  </p>
                 ) : null}
                 {h.photoUrl ? (
                   <div className="mt-2">

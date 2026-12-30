@@ -81,6 +81,7 @@ async function fetchOwnBorrowingRecords(
           id: r.request.itemId,
           name: r.itemName,
           serialOrTag: r.serialOrTag ?? null,
+          imageUrl: r.imageUrl ?? null,
         },
         lab: { id: r.request.labId, name: r.labName },
         quantity: r.request.quantity,
@@ -89,7 +90,11 @@ async function fetchOwnBorrowingRecords(
         requestedAt: isoRequired(r.request.createdAt),
         decidedAt: iso(r.request.decidedAt),
         dueAt: iso(r.request.dueAt),
-        isOverdue: Boolean(r.request.dueAt && r.request.dueAt.getTime() < Date.now()),
+        isOverdue: Boolean(
+          (unitsByReq.get(id)?.WITH_STUDENT ?? 0) > 0 &&
+          r.request.dueAt &&
+          r.request.dueAt.getTime() < Date.now(),
+        ),
         handedOverAt: handed ? isoRequired(handed.at) : null,
         acceptedAt: accepted ? isoRequired(accepted.at) : null,
         returnStartedAt: retStarted ? isoRequired(retStarted.at) : null,
@@ -160,27 +165,11 @@ export async function getStudentHome(): Promise<StudentHomeData> {
   const { deps, user, lab, labActive } = await requireStudent();
   const records = await fetchOwnBorrowingRecords(deps.db, user.id);
 
-  const awaitingAcceptance = records.filter((r) => (r.units.HANDED_OVER ?? 0) > 0);
-  const currentlyHeld = records.filter((r) => (r.units.WITH_STUDENT ?? 0) > 0);
-  const returnsInProgress = records.filter((r) => (r.units.RETURNED ?? 0) > 0);
-  // Active requests: waiting for approval, approved awaiting handover, or recent decisions (rejected/cancelled).
-  const activeRequests = records.filter(
-    (r) =>
-      r.status === 'WAITING' ||
-      r.status === 'APPROVED' ||
-      r.status === 'REJECTED' ||
-      r.status === 'CANCELLED' ||
-      (r.units.HANDED_OVER ?? 0) > 0,
-  );
-
   return {
     student: { id: user.id, name: user.name },
     lab,
     labActive,
-    activeRequests: activeRequests.slice(0, 8),
-    awaitingAcceptance,
-    currentlyHeld,
-    returnsInProgress,
+    requests: records.filter((r) => r.status !== 'CANCELLED'),
   };
 }
 
@@ -213,7 +202,7 @@ export async function listStudentAvailableStock(q?: string): Promise<StudentStoc
 export async function getStudentRequestPageData(
   preselectedItemId?: string,
 ): Promise<StudentRequestPageData> {
-  const { deps, user, lab, labActive } = await requireStudent();
+  const { deps, user, profile, lab, labActive } = await requireStudent();
   const [availableItems, requests] = await Promise.all([
     lab && labActive ? fetchAvailableCatalog(deps.db, lab.id) : Promise.resolve([]),
     fetchOwnBorrowingRecords(deps.db, user.id),
@@ -229,6 +218,8 @@ export async function getStudentRequestPageData(
     availableItems,
     preselectedItemId: preselected,
     requests,
+    userPhone: profile.phone,
+    userEmail: profile.email,
   };
 }
 

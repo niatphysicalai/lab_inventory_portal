@@ -4,7 +4,7 @@ import { cn } from '@/components/ui/cn';
 
 /** Control styling without a width, for inline controls (filters, quantities). */
 export const controlClass =
-  'h-9 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink transition-colors duration-150 placeholder:text-ink-3 hover:border-brand-navy/45 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-bright/25 read-only:bg-subtle read-only:text-ink-2 disabled:cursor-not-allowed disabled:bg-subtle disabled:text-ink-disabled aria-invalid:border-danger-fg';
+  'h-10 rounded-md border border-line-strong bg-surface px-3.5 text-sm text-ink transition-colors duration-150 placeholder:text-ink-3 hover:border-ink/40 focus:border-ink focus:outline-none focus:ring-2 focus:ring-accent-bright/50 [&:read-only:not(select)]:bg-subtle [&:read-only:not(select)]:text-ink-2 disabled:cursor-not-allowed disabled:bg-subtle disabled:text-ink-disabled aria-invalid:border-danger-fg';
 
 /** Full-width form control. */
 export const inputClass = `${controlClass} w-full`;
@@ -63,7 +63,7 @@ export function TextInput({ className, ...rest }: ComponentProps<'input'>) {
 
 export function Select({ className, children, ...rest }: ComponentProps<'select'>) {
   return (
-    <select className={cn(inputClass, 'cursor-pointer pr-8', className)} {...rest}>
+    <select className={cn(inputClass, 'cursor-pointer pr-9', className)} {...rest}>
       {children}
     </select>
   );

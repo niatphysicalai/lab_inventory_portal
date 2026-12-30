@@ -79,7 +79,7 @@ export function GlobalSearch({
         aria-hidden
         size={16}
         strokeWidth={1.75}
-        className="pointer-events-none absolute top-[10px] left-3 text-ink-3"
+        className="pointer-events-none absolute top-[12px] left-4 text-ink-3"
       />
       <input
         ref={input}
@@ -111,18 +111,18 @@ export function GlobalSearch({
             setResults(null);
           }
         }}
-        className={cn(inputClass, 'bg-canvas pl-9 focus:bg-surface', shortcut && 'pr-9')}
+        className={cn(inputClass, 'rounded-full! pl-10', shortcut && 'pr-10')}
       />
       {shortcut ? (
         <kbd
           aria-hidden
-          className="pointer-events-none absolute top-[7px] right-2.5 rounded-sm border border-line bg-surface px-1.5 py-0.5 font-mono text-[11px] leading-none text-ink-3"
+          className="pointer-events-none absolute top-[10px] right-3.5 rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[11px] leading-none text-ink-3"
         >
           /
         </kbd>
       ) : null}
       {open ? (
-        <div className="absolute top-11 right-0 left-0 z-30 max-h-[380px] overflow-y-auto rounded-lg border border-line bg-surface shadow-overlay">
+        <div className="absolute top-12 right-0 left-0 z-30 max-h-[380px] overflow-y-auto rounded-2xl border border-line bg-surface shadow-overlay">
           {pending ? <p className="px-3.5 py-2.5 text-sm text-ink-2">Searching…</p> : null}
           <ul id={listId} role="listbox" aria-label="Items found">
             {results.length === 0 && !pending ? (

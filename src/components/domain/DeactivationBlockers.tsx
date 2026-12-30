@@ -18,7 +18,7 @@ export function DeactivationBlockers({
   return (
     <section
       aria-labelledby="blockers-title"
-      className="mb-5 overflow-hidden rounded-lg border border-l-[3px] border-warning-line border-l-warning-fg bg-surface shadow-card"
+      className="mb-5 overflow-hidden rounded-lg border border-warning-line bg-surface shadow-card"
     >
       <header className="border-b border-warning-line bg-warning-bg px-4 py-3 text-sm">
         <h2 id="blockers-title" className="text-base font-semibold text-ink">

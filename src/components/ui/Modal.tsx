@@ -72,16 +72,16 @@ export function Modal({
         if (dismissible) onClose();
       }}
       className={cn(
-        'flex-col overflow-hidden bg-surface p-0 text-ink shadow-overlay open:flex',
+        'flex-col overflow-hidden bg-surface p-0 text-left whitespace-normal text-ink shadow-overlay open:flex',
         width,
         variant === 'drawer'
-          ? 'animate-drawer-in fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh max-w-[calc(100vw-48px)] border-l border-line'
+          ? 'animate-drawer-in fixed inset-y-3 right-3 left-auto m-0 h-[calc(100dvh-24px)] max-h-none max-w-[calc(100vw-48px)] rounded-lg border border-line'
           : 'm-auto max-h-[calc(100dvh-64px)] max-w-[calc(100vw-48px)] rounded-lg border border-line',
       )}
     >
       <header
         className={cn(
-          'flex shrink-0 items-start gap-3 border-b border-line bg-brand-surface/50 px-6',
+          'flex shrink-0 items-start gap-3 border-b border-line px-6',
           variant === 'drawer' ? 'min-h-14 items-center py-3.5' : 'py-4',
         )}
       >
@@ -100,7 +100,7 @@ export function Modal({
           onClick={() => dismissible && onClose()}
           disabled={!dismissible}
           aria-label="Close"
-          className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-ink-2 transition-colors hover:bg-subtle hover:text-brand-navy disabled:cursor-not-allowed disabled:text-ink-disabled"
+          className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 transition-colors hover:bg-subtle hover:text-brand-navy disabled:cursor-not-allowed disabled:text-ink-disabled"
         >
           <X aria-hidden size={16} strokeWidth={1.75} />
         </button>
@@ -109,7 +109,7 @@ export function Modal({
         {open ? children : null}
       </div>
       {footer ? (
-        <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line bg-canvas/70 px-6 py-3.5">
+        <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line bg-brand-surface px-6 py-3.5">
           {footer}
         </footer>
       ) : null}

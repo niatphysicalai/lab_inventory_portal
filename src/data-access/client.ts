@@ -21,8 +21,11 @@ import type {
   Item,
   Lab,
   LabLifecycleCommand,
+  OtpChannel,
   PhotoUploadResponse,
   ReceiveShipmentRequest,
+  RecoveryLookupResponse,
+  RequestOtpResponse,
   SessionUser,
   Shipment,
   StaffSummary,
@@ -106,12 +109,58 @@ export async function signIn(niatId: string, password: string) {
   });
 }
 
-export async function changePassword(currentPassword: string, newPassword: string) {
-  return send<void>('POST', '/auth/change-password', { json: { currentPassword, newPassword } });
+export async function changePassword(
+  currentPasswordOrPayload:
+    | string
+    | {
+        currentPassword?: string;
+        newPassword: string;
+        email?: string | null;
+        phone?: string | null;
+      },
+  newPassword?: string,
+) {
+  const payload =
+    typeof currentPasswordOrPayload === 'string'
+      ? { currentPassword: currentPasswordOrPayload, newPassword: newPassword ?? '' }
+      : currentPasswordOrPayload;
+  return send<void>('POST', '/auth/change-password', { json: payload });
 }
 
-export async function skipPasswordChange() {
-  return send<void>('POST', '/auth/skip-password-change');
+export async function skipPasswordChange(contact?: {
+  email?: string | null;
+  phone?: string | null;
+}) {
+  return send<void>('POST', '/auth/skip-password-change', contact ? { json: contact } : undefined);
+}
+
+export async function getSession() {
+  return send<{ user: SessionUser; mustChangePassword: boolean }>('GET', '/auth/session');
+}
+
+export async function updateRecoveryContact(contact: {
+  email?: string | null;
+  phone?: string | null;
+}) {
+  return send<{ user: SessionUser }>('PATCH', '/auth/recovery/contact', { json: contact });
+}
+
+export async function lookupRecoveryChannels(niatId: string) {
+  return send<RecoveryLookupResponse>('POST', '/auth/recovery/lookup', { json: { niatId } });
+}
+
+export async function requestRecoveryOtp(niatId: string, channel: OtpChannel) {
+  return send<RequestOtpResponse>('POST', '/auth/recovery/request-otp', {
+    json: { niatId, channel },
+  });
+}
+
+export async function verifyRecoveryOtp(niatId: string, code: string) {
+  return send<{ user: SessionUser; mustChangePassword: boolean }>(
+    'POST',
+    '/auth/recovery/verify-otp',
+    { json: { niatId, code } },
+  );
 }
 
 export async function signOut() {
@@ -281,17 +330,12 @@ export const createCentralRequest = (body: CreateCentralRequestBody, key: string
 
 export interface CreateStudentIssueBody {
   category: 'LAB_MANAGER' | 'INSTRUCTOR' | 'LAB_FACILITIES';
-  subject: string;
+  subject?: string;
   description: string;
 }
 
 export const createStudentIssue = (body: CreateStudentIssueBody, key: string) =>
-  send<{ id: UUID; category: string; subject: string; status: string; createdAt: string }>(
-    'POST',
-    '/student-issues',
-    { json: body },
-    key,
-  );
+  send<{ submitted: true }>('POST', '/student-issues', { json: body }, key);
 
 export interface VerifyStudentIssueBody {
   status: 'VERIFIED' | 'RESOLVED';

@@ -13,17 +13,20 @@ export function Tabs({
   label?: string;
 }) {
   return (
-    <nav aria-label={label} className="mb-4 flex flex-wrap gap-6 border-b border-line">
+    <nav
+      aria-label={label}
+      className="mb-5 flex w-fit max-w-full flex-wrap gap-1 rounded-[24px] border border-line bg-neutral-bg p-1"
+    >
       {tabs.map((t) => (
         <Link
           key={t.key}
           href={t.href}
           aria-current={t.key === current ? 'page' : undefined}
           className={cn(
-            '-mb-px flex cursor-pointer items-center gap-1.5 border-b-2 py-2.5 text-sm font-medium transition-colors duration-150',
+            'flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-150',
             t.key === current
-              ? 'border-accent-bright font-semibold text-brand-navy'
-              : 'border-transparent text-ink-2 hover:border-line-strong hover:text-brand-navy',
+              ? 'bg-[#3c3c39] font-semibold text-white'
+              : 'text-ink-2 hover:bg-black/[0.05] hover:text-ink',
           )}
         >
           {t.label}

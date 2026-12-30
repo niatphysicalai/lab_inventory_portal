@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 /** What will change, shown before every state-changing confirmation (PRD §7; COMPONENT_SPECIFICATIONS §14). */
 export function ChangeSummary({ rows }: { rows: [label: string, value: ReactNode][] }) {
   return (
-    <dl className="mt-3 grid grid-cols-[130px_1fr] gap-x-3 gap-y-2 rounded-md border border-line bg-subtle p-3 text-sm">
+    <dl className="mt-3 grid grid-cols-[130px_1fr] gap-x-3 gap-y-2 rounded-2xl border border-line bg-brand-surface p-4 text-sm">
       {rows.map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-ink-2">{label}</dt>

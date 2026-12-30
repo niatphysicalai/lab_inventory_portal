@@ -7,22 +7,21 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dang
 export type ButtonSize = 'md' | 'sm';
 
 const base =
-  'inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md border font-medium transition-colors duration-150 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed';
+  'inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border font-semibold transition-colors duration-150 disabled:cursor-not-allowed aria-disabled:cursor-not-allowed';
 const variants: Record<ButtonVariant, string> = {
-  primary:
-    'border-accent bg-accent text-white shadow-xs hover:border-accent-hover hover:bg-accent-hover disabled:border-line disabled:bg-subtle disabled:text-ink-disabled disabled:shadow-none',
+  primary: 'btn-sweep border-transparent',
   secondary:
-    'border-line-strong bg-surface text-ink shadow-xs hover:border-brand-navy/40 hover:bg-subtle disabled:border-line disabled:bg-subtle disabled:text-ink-disabled disabled:shadow-none',
+    'border-line-strong bg-surface text-ink hover:border-ink/40 hover:bg-brand-surface disabled:border-line disabled:bg-subtle disabled:text-ink-disabled disabled:shadow-none',
   ghost:
     'border-transparent bg-transparent text-ink-2 hover:bg-subtle hover:text-brand-navy disabled:text-ink-disabled',
   danger:
-    'border-danger-solid bg-danger-solid text-white shadow-xs hover:brightness-95 disabled:border-line disabled:bg-subtle disabled:text-ink-disabled disabled:shadow-none',
+    'border-black/10 bg-coral text-ink hover:bg-[#f57b4e] disabled:border-line disabled:bg-subtle disabled:text-ink-disabled disabled:shadow-none',
   'danger-text':
     'border-danger-line bg-surface text-danger-fg hover:bg-danger-bg disabled:border-line disabled:bg-subtle disabled:text-ink-disabled',
 };
 const sizes: Record<ButtonSize, string> = {
-  md: 'h-9 px-3.5 text-sm',
-  sm: 'h-8 px-2.5 text-sm',
+  md: 'h-10 px-5 text-sm',
+  sm: 'h-[34px] px-3.5 text-[13px]',
 };
 
 export function buttonClass(
@@ -98,7 +97,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        'grid size-8 cursor-pointer place-items-center rounded-md text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy disabled:cursor-not-allowed disabled:text-ink-disabled disabled:hover:bg-transparent',
+        'grid size-9 cursor-pointer place-items-center rounded-full text-ink-2 transition-colors duration-150 hover:bg-subtle hover:text-brand-navy disabled:cursor-not-allowed disabled:text-ink-disabled disabled:hover:bg-transparent',
         className,
       )}
       {...rest}

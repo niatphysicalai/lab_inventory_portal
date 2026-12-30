@@ -30,7 +30,7 @@ export interface InstructorRequestSummary {
   status: RequestStatus;
   lab: { id: UUID; name: string };
   student: { id: UUID; name: string; studentNumber: string | null };
-  item: { id: UUID; name: string; serialOrTag: string | null };
+  item: { id: UUID; name: string; serialOrTag: string | null; imageUrl?: string | null };
   quantity: number;
   /** Current units In lab at this campus right now (advisory; backend revalidates under lock on approve). */
   availableInLab: number;
@@ -161,6 +161,7 @@ export interface InstructorStudentDetailData {
     id: UUID;
     name: string;
     studentId: string | null;
+    phone?: string | null;
     collegeName: string | null;
     lab: { id: UUID; name: string } | null;
   };

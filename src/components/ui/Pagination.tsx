@@ -33,7 +33,7 @@ export function Pagination({
   const to = Math.min(page.total, page.page * page.pageSize);
   const href = (p: number) => withParams(path, params, { page: p === 1 ? null : String(p) });
   const cell =
-    'grid h-8 min-w-8 cursor-pointer place-items-center rounded-md border border-line bg-surface px-2.5 text-sm transition-colors duration-150 hover:border-line-strong hover:bg-subtle';
+    'grid h-9 min-w-9 cursor-pointer place-items-center rounded-full border border-line bg-surface px-2.5 text-sm transition-colors duration-150 hover:border-line-strong hover:bg-subtle';
   return (
     <nav
       aria-label="Pagination"
@@ -72,8 +72,7 @@ export function Pagination({
                   className={cn(
                     cell,
                     'tabular',
-                    p === page.page &&
-                      'border-accent bg-accent-subtle font-semibold text-brand-navy hover:border-accent hover:bg-accent-subtle',
+                    p === page.page && 'border-transparent! bg-sky! font-semibold text-ink',
                   )}
                   href={href(p)}
                   aria-current={p === page.page ? 'page' : undefined}

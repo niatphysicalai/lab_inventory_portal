@@ -41,7 +41,7 @@ export interface StudentBorrowingRecord {
   id: UUID;
   version: number;
   status: RequestStatus;
-  item: { id: UUID; name: string; serialOrTag: string | null };
+  item: { id: UUID; name: string; serialOrTag: string | null; imageUrl?: string | null };
   lab: { id: UUID; name: string };
   quantity: number;
   reason: string;
@@ -76,10 +76,8 @@ export interface StudentHomeData {
   student: { id: UUID; name: string };
   lab: StudentLabContext | null;
   labActive: boolean;
-  activeRequests: StudentBorrowingRecord[];
-  awaitingAcceptance: StudentBorrowingRecord[];
-  currentlyHeld: StudentBorrowingRecord[];
-  returnsInProgress: StudentBorrowingRecord[];
+  /** Every request except cancelled ones, newest first. */
+  requests: StudentBorrowingRecord[];
 }
 
 export interface StudentStockPageData {
@@ -96,6 +94,8 @@ export interface StudentRequestPageData {
   availableItems: StudentCatalogItem[];
   preselectedItemId: UUID | null;
   requests: StudentBorrowingRecord[];
+  userPhone: string | null;
+  userEmail: string | null;
 }
 
 export interface StudentMyItemsPageData {
@@ -109,6 +109,7 @@ export interface StudentMyItemsPageData {
 export interface StudentProfileData {
   name: string;
   email: string | null;
+  phone: string | null;
   studentId: string | null;
   collegeId: string | null;
   collegeName: string | null;

@@ -1,3 +1,6 @@
+'use client';
+import { useState } from 'react';
+import { Modal } from '@/components/ui/Modal';
 /* eslint-disable @next/next/no-img-element */
 import { Package } from 'lucide-react';
 import { cn } from '@/components/ui/cn';
@@ -27,6 +30,7 @@ export function ItemThumbnail({
   showPlaceholder?: boolean;
   className?: string;
 }) {
+  const [open, setOpen] = useState(false);
   if (!src) {
     if (!showPlaceholder) return null;
     return (
@@ -44,14 +48,22 @@ export function ItemThumbnail({
   }
 
   return (
-    <div
-      className={cn(
-        'flex shrink-0 items-center justify-center overflow-hidden border border-line bg-surface',
-        SIZE_CLASSES[size],
-        className,
-      )}
-    >
-      <img src={src} alt={alt} loading="lazy" className="max-h-full max-w-full object-contain" />
-    </div>
+    <>
+      <button
+        type="button"
+        aria-label={`Enlarge ${alt}`}
+        onClick={() => setOpen(true)}
+        className={cn(
+          'flex cursor-zoom-in hover:border-accent shrink-0 items-center justify-center overflow-hidden border border-line bg-surface',
+          SIZE_CLASSES[size],
+          className,
+        )}
+      >
+        <img src={src} alt={alt} loading="lazy" className="max-h-full max-w-full object-contain" />
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} title={alt} size="lg">
+        <img src={src} alt={alt} className="h-[65vh] w-full object-contain" />
+      </Modal>
+    </>
   );
 }

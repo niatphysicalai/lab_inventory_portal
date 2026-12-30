@@ -98,6 +98,7 @@ export interface StudentLogView {
     id: UUID;
     name: string;
     studentId: string | null;
+    phone?: string | null;
     collegeName: string | null;
     lab: NamedRef | null;
   };
