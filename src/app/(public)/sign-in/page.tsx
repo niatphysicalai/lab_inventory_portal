@@ -7,12 +7,6 @@ import { BrandLogo } from '@/components/layout/BrandLogo';
 import { Banner } from '@/components/ui/Banner';
 import { SignInForm } from '@/app/(public)/sign-in/SignInForm';
 import { ChangePasswordForm } from '@/app/(public)/sign-in/ChangePasswordForm';
-import { StudentPreviewPicker } from '@/components/student/StudentPreviewPicker';
-import {
-  isDemoStudentPreviewEnabled,
-  listDemoStudentPreviewAccounts,
-} from '@/server/auth/dev-student-preview';
-import { getHttpRuntime } from '@/server/http/runtime';
 
 export const metadata: Metadata = { title: 'Sign in' };
 export const dynamic = 'force-dynamic';
@@ -31,37 +25,38 @@ export default async function SignInPage({
     redirect(ownHome);
   }
   const mustChange = access.kind === 'change-password';
-  const demoStudentsEnabled = isDemoStudentPreviewEnabled();
-  const demoStudents = demoStudentsEnabled
-    ? await listDemoStudentPreviewAccounts((await getHttpRuntime()).deps.db)
-    : [];
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-canvas">
-      <div className="h-1 w-full bg-brand-navy" aria-hidden />
+    <div className="dot-board flex min-h-dvh flex-col">
+      <header className="mx-auto w-full max-w-[1160px] px-8 py-6">
+        <BrandLogo variant="full" />
+      </header>
 
-      <main className="relative z-10 mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 items-center gap-8 p-6 md:grid-cols-[minmax(0,400px)_auto_1fr] md:gap-10 md:px-10">
-        <div className="w-full max-w-[400px] justify-self-center rounded-lg border border-line bg-surface p-8 shadow-card md:justify-self-start">
-          <div className="mb-6">
-            <BrandLogo variant="full" />
-          </div>
+      <main className="mx-auto grid w-full max-w-[1160px] flex-1 grid-cols-1 items-center gap-8 px-8 pb-14 md:grid-cols-[minmax(0,520px)_auto_1fr] md:gap-10">
+        <div className="w-full max-w-[520px] justify-self-center rounded-[28px] border border-line-strong bg-surface p-10 shadow-[0_20px_60px_rgb(0_0_0/0.06)] md:justify-self-start">
           <div>
             {mustChange ? (
               <>
-                <h1 className="mb-1.5 text-2xl font-semibold tracking-[-0.02em] text-brand-navy">
+                <h1 className="mb-1.5 text-[32px] leading-[1.1] font-medium tracking-[-0.03em] text-ink">
                   Set a new password
                 </h1>
-                <p className="mb-6 text-sm text-ink-2">
-                  You signed in with the default password. Choose your own password, or skip for now
-                  to continue.
+                <p className="mb-7 text-base text-ink-2">
+                  {access.viaOtp
+                    ? 'You signed in with a one-time code. Choose a new password now, or skip to go straight to your workspace.'
+                    : 'You signed in with the default password. Choose your own password and add a recovery email or phone number, or skip for now.'}
                 </p>
-                <ChangePasswordForm niatId={access.user.niatId} email={access.user.email} />
+                <ChangePasswordForm
+                  niatId={access.user.niatId}
+                  email={access.user.email}
+                  phone={access.user.phone}
+                  viaOtp={access.viaOtp}
+                />
               </>
             ) : (
               <>
-                <h1 className="mb-1 text-2xl font-semibold tracking-[-0.02em] text-brand-navy">
+                <h1 className="mb-1 text-[32px] leading-[1.1] font-medium tracking-[-0.03em] text-ink">
                   Sign in
                 </h1>
-                <p className="mb-6 text-sm text-ink-2">Sign in with your NIAT ID and password.</p>
+                <p className="mb-7 text-base text-ink-2">Sign in with your NIAT ID and password.</p>
                 {reason === 'no-lab' ? (
                   <Banner
                     tone="info"
@@ -91,28 +86,6 @@ export default async function SignInPage({
                   </Banner>
                 ) : null}
                 <SignInForm />
-                {demoStudentsEnabled ? (
-                  <section
-                    aria-labelledby="student-preview-heading"
-                    className="mt-5 rounded-md border border-warning-line bg-warning-bg/35 p-4"
-                  >
-                    <h2 id="student-preview-heading" className="text-sm font-semibold text-ink">
-                      Test the student interface
-                    </h2>
-                    <p className="mt-1 mb-3 text-xs leading-relaxed text-ink-2">
-                      Development-only demo access. Anyone with this preview link can open one of
-                      these test student accounts. No password or real SSO is used.
-                    </p>
-                    <StudentPreviewPicker
-                      variant="compact"
-                      students={demoStudents.map(({ id, name, email }) => ({
-                        id,
-                        name,
-                        email: email ?? '',
-                      }))}
-                    />
-                  </section>
-                ) : null}
               </>
             )}
           </div>

@@ -1,12 +1,14 @@
 'use client';
 
 import { homePathFor } from '@/contracts/auth/home-path';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { signIn } from '@/data-access/client';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { Field, TextInput, describedBy } from '@/components/ui/Field';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 import { focusFirstInvalid } from '@/components/ui/FieldError';
 
 export function SignInForm() {
@@ -32,12 +34,9 @@ export function SignInForm() {
         try {
           const result = await signIn(niatId.trim(), password);
           if (result.ok) {
-            // Optional password change prompt on first sign-in.
-            router.replace(
-              result.data.mustChangePassword
-                ? '/sign-in?reason=change-password'
-                : (homePathFor(result.data.user.role) ?? '/sign-in?reason=role'),
-            );
+            // Let users enter the portal directly with their normal/initial password;
+            // phone number is enforced when raising requests, and password can be changed anytime in Account security.
+            router.replace(homePathFor(result.data.user.role) ?? '/sign-in?reason=role');
             router.refresh();
             return;
           }
@@ -60,18 +59,29 @@ export function SignInForm() {
         />
       </Field>
       <Field id="password" label="Password" error={errors.password}>
-        <TextInput
+        <PasswordInput
           {...describedBy('password', errors.password)}
-          type="password"
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
       </Field>
+      <div className="-mt-2 mb-5 flex justify-end">
+        <Link
+          href={
+            niatId.trim()
+              ? `/forgot-password?niatId=${encodeURIComponent(niatId.trim())}`
+              : '/forgot-password'
+          }
+          className="cursor-pointer text-sm font-medium text-accent transition-colors duration-150 hover:text-accent-hover hover:underline"
+        >
+          Forgot password?
+        </Link>
+      </div>
       <Button
         type="submit"
         variant="primary"
-        className="w-full"
+        className="h-[52px]! w-full text-base!"
         pending={pending}
         pendingLabel="Signing in…"
       >
